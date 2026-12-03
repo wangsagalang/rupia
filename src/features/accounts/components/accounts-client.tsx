@@ -1,9 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Archive, RotateCcw, Wallet } from "lucide-react";
+import { Archive, Pencil, RotateCcw, Wallet } from "lucide-react";
 import { useState, useTransition } from "react";
-import { useForm, type Resolver } from "react-hook-form";
+import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +13,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -27,24 +34,27 @@ import { EmptyState } from "@/components/shared/empty-state";
 import {
   createAccountAction,
   toggleArchiveAccountAction,
+  updateAccountAction,
 } from "@/features/accounts/actions";
 import { FormNotice, type Notice } from "@/features/auth/components/auth-ui";
 import { applyFieldErrors } from "@/lib/forms";
 import {
   createAccountSchema,
+  updateAccountSchema,
   type CreateAccountValues,
+  type UpdateAccountValues,
 } from "@/lib/validations/accounts";
 import type { Tables } from "@/types/db";
 
 type AccountRow = Tables<"accounts">;
 
 const ACCOUNT_TYPE_LABELS: Record<AccountRow["type"], string> = {
-  cash: "Tunai",
   bank: "Rekening Bank",
   e_wallet: "E-Wallet",
+  cash: "Kas Tunai",
   savings: "Tabungan",
-  investment: "Investasi",
   credit_card: "Kartu Kredit",
+  investment: "Investasi",
   other: "Lainnya",
 };
 
@@ -58,14 +68,14 @@ export function AccountsClient({
   defaultCurrency,
 }: AccountsClientProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [showArchived, setShowArchived] = useState(false);
+  const [editingAccount, setEditingAccount] = useState<AccountRow | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const {
     register,
+    control,
     handleSubmit,
     setValue,
-    watch,
     reset,
     setError,
     formState: { errors },
@@ -73,25 +83,31 @@ export function AccountsClient({
     resolver: zodResolver(createAccountSchema) as Resolver<CreateAccountValues>,
     defaultValues: {
       name: "",
-      type: "cash",
+      type: "bank",
       initialBalance: 0,
-      currency: defaultCurrency || "IDR",
     },
   });
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const selectedType = watch("type");
+  const editForm = useForm<UpdateAccountValues>({
+    resolver: zodResolver(updateAccountSchema) as Resolver<UpdateAccountValues>,
+    defaultValues: {
+      id: "",
+      name: "",
+      type: "bank",
+      initialBalance: 0,
+    },
+  });
+
+  const selectedType = useWatch({ control, name: "type" });
+  const editType = useWatch({ control: editForm.control, name: "type" });
 
   const activeAccounts = accounts.filter((item) => !item.is_archived);
-  const archivedAccounts = accounts.filter((item) => item.is_archived);
-  const visibleAccounts = showArchived ? archivedAccounts : activeAccounts;
-
-  const totalInitialBalance = activeAccounts.reduce(
+  const totalBalance = activeAccounts.reduce(
     (sum, item) => sum + Number(item.initial_balance || 0),
     0,
   );
 
-  const onCreateSubmit = (values: CreateAccountValues) => {
+  const onSubmit = (values: CreateAccountValues) => {
     setNotice(null);
     startTransition(async () => {
       const result = await createAccountAction(values);
@@ -101,12 +117,32 @@ export function AccountsClient({
         return;
       }
       setNotice({ type: "success", text: result.message });
-      reset({
-        name: "",
-        type: values.type,
-        initialBalance: 0,
-        currency: values.currency,
-      });
+      reset({ name: "", type: values.type, initialBalance: 0 });
+    });
+  };
+
+  const openEditDialog = (acc: AccountRow) => {
+    setNotice(null);
+    setEditingAccount(acc);
+    editForm.reset({
+      id: acc.id,
+      name: acc.name,
+      type: acc.type,
+      initialBalance: Number(acc.initial_balance || 0),
+    });
+  };
+
+  const onEditSubmit = (values: UpdateAccountValues) => {
+    setNotice(null);
+    startTransition(async () => {
+      const result = await updateAccountAction(values);
+      if (!result.ok) {
+        setNotice({ type: "error", text: result.error });
+        applyFieldErrors(editForm.setError, result.fieldErrors);
+        return;
+      }
+      setEditingAccount(null);
+      setNotice({ type: "success", text: result.message });
     });
   };
 
@@ -124,13 +160,13 @@ export function AccountsClient({
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Total saldo awal (aktif)</CardDescription>
+            <CardDescription>Total saldo awal rekening aktif</CardDescription>
             <CardTitle className="font-heading text-2xl">
               <CurrencyDisplay
-                amount={totalInitialBalance}
+                amount={totalBalance}
                 currency={defaultCurrency || "IDR"}
                 size="lg"
                 tone="auto"
@@ -142,15 +178,7 @@ export function AccountsClient({
           <CardHeader className="pb-2">
             <CardDescription>Rekening aktif</CardDescription>
             <CardTitle className="font-heading text-2xl">
-              {activeAccounts.length}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Rekening diarsipkan</CardDescription>
-            <CardTitle className="font-heading text-2xl">
-              {archivedAccounts.length}
+              {activeAccounts.length} rekening
             </CardTitle>
           </CardHeader>
         </Card>
@@ -163,12 +191,12 @@ export function AccountsClient({
           <CardHeader>
             <CardTitle className="font-heading">Tambah rekening</CardTitle>
             <CardDescription>
-              Daftarkan dompet tunai, rekening bank, atau e-wallet Anda.
+              Catat rekening bank, dompet digital, atau kas tunai Anda.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form
-              onSubmit={handleSubmit(onCreateSubmit)}
+              onSubmit={handleSubmit(onSubmit)}
               className="space-y-4"
               noValidate
             >
@@ -177,7 +205,7 @@ export function AccountsClient({
                 <Input
                   id="name"
                   type="text"
-                  placeholder="Contoh: BCA Utama atau Dompet Tunai"
+                  placeholder="Contoh: BCA Utama atau GoPay"
                   aria-invalid={Boolean(errors.name)}
                   {...register("name")}
                 />
@@ -197,7 +225,9 @@ export function AccountsClient({
                   }
                 >
                   <SelectTrigger id="type" className="w-full">
-                    <SelectValue placeholder="Pilih jenis rekening" />
+                    <SelectValue placeholder="Pilih jenis rekening">
+                      {ACCOUNT_TYPE_LABELS[selectedType]}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {Object.entries(ACCOUNT_TYPE_LABELS).map(
@@ -214,39 +244,21 @@ export function AccountsClient({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-                <div className="space-y-1.5 sm:col-span-2 xl:col-span-2">
-                  <Label htmlFor="initialBalance">Saldo awal</Label>
-                  <Input
-                    id="initialBalance"
-                    type="number"
-                    step="any"
-                    inputMode="decimal"
-                    aria-invalid={Boolean(errors.initialBalance)}
-                    {...register("initialBalance")}
-                  />
-                  {errors.initialBalance && (
-                    <p className="text-xs text-expense">
-                      {errors.initialBalance.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="currency">Mata uang</Label>
-                  <Input
-                    id="currency"
-                    type="text"
-                    maxLength={6}
-                    aria-invalid={Boolean(errors.currency)}
-                    {...register("currency")}
-                  />
-                  {errors.currency && (
-                    <p className="text-xs text-expense">
-                      {errors.currency.message}
-                    </p>
-                  )}
-                </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="initialBalance">Saldo awal</Label>
+                <Input
+                  id="initialBalance"
+                  type="number"
+                  step="any"
+                  inputMode="decimal"
+                  aria-invalid={Boolean(errors.initialBalance)}
+                  {...register("initialBalance")}
+                />
+                {errors.initialBalance && (
+                  <p className="text-xs text-expense">
+                    {errors.initialBalance.message}
+                  </p>
+                )}
               </div>
 
               <Button type="submit" className="w-full" disabled={isPending}>
@@ -257,57 +269,25 @@ export function AccountsClient({
         </Card>
 
         <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
-            <div>
-              <CardTitle className="font-heading">
-                {showArchived ? "Rekening arsip" : "Daftar rekening aktif"}
-              </CardTitle>
-              <CardDescription>
-                {showArchived
-                  ? "Rekening yang disembunyikan dari daftar aktif."
-                  : "Kelola rekening yang digunakan untuk pencatatan transaksi."}
-              </CardDescription>
-            </div>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant={!showArchived ? "default" : "outline"}
-                size="sm"
-                onClick={() => setShowArchived(false)}
-              >
-                Aktif ({activeAccounts.length})
-              </Button>
-              <Button
-                type="button"
-                variant={showArchived ? "default" : "outline"}
-                size="sm"
-                onClick={() => setShowArchived(true)}
-              >
-                Arsip ({archivedAccounts.length})
-              </Button>
-            </div>
+          <CardHeader>
+            <CardTitle className="font-heading">Daftar rekening</CardTitle>
+            <CardDescription>
+              Kelola atau arsipkan rekening yang sudah tidak digunakan.
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            {visibleAccounts.length === 0 ? (
+            {accounts.length === 0 ? (
               <EmptyState
                 icon={Wallet}
-                title={
-                  showArchived
-                    ? "Belum ada rekening diarsipkan"
-                    : "Belum ada rekening aktif"
-                }
-                description={
-                  showArchived
-                    ? "Rekening yang Anda arsipkan akan muncul di tab ini."
-                    : "Tambahkan rekening pertama Anda melalui form di samping untuk mulai mencatat keuangan."
-                }
+                title="Belum ada rekening"
+                description="Tambahkan rekening pertama Anda di formulir sebelah kiri untuk mulai mencatat transaksi."
               />
             ) : (
               <ul className="divide-y">
-                {visibleAccounts.map((account) => (
+                {accounts.map((account) => (
                   <li
                     key={account.id}
-                    className="flex flex-wrap items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0"
+                    className="flex items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
@@ -324,7 +304,7 @@ export function AccountsClient({
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
                       <CurrencyDisplay
                         amount={Number(account.initial_balance || 0)}
                         currency={account.currency}
@@ -333,27 +313,31 @@ export function AccountsClient({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
+                        size="icon-sm"
+                        disabled={isPending}
+                        onClick={() => openEditDialog(account)}
+                        aria-label="Edit rekening"
+                      >
+                        <Pencil className="size-4 text-muted-foreground" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
                         disabled={isPending}
                         onClick={() =>
                           handleToggleArchive(account.id, !account.is_archived)
                         }
                         aria-label={
                           account.is_archived
-                            ? `Aktifkan kembali ${account.name}`
-                            : `Arsipkan ${account.name}`
+                            ? "Aktifkan rekening"
+                            : "Arsipkan rekening"
                         }
                       >
                         {account.is_archived ? (
-                          <>
-                            <RotateCcw className="mr-1.5 size-4" />
-                            Pulihkan
-                          </>
+                          <RotateCcw className="size-4 text-muted-foreground" />
                         ) : (
-                          <>
-                            <Archive className="mr-1.5 size-4" />
-                            Arsipkan
-                          </>
+                          <Archive className="size-4 text-muted-foreground" />
                         )}
                       </Button>
                     </div>
@@ -364,6 +348,108 @@ export function AccountsClient({
           </CardContent>
         </Card>
       </div>
+
+      <Dialog
+        open={Boolean(editingAccount)}
+        onOpenChange={(open) => {
+          if (!open) setEditingAccount(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="font-heading">Edit rekening</DialogTitle>
+            <DialogDescription>
+              Perbarui nama, jenis, atau saldo awal rekening Anda.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form
+            onSubmit={editForm.handleSubmit(onEditSubmit)}
+            className="space-y-4"
+            noValidate
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-account-name">Nama rekening</Label>
+              <Input
+                id="edit-account-name"
+                type="text"
+                aria-invalid={Boolean(editForm.formState.errors.name)}
+                {...editForm.register("name")}
+              />
+              {editForm.formState.errors.name && (
+                <p className="text-xs text-expense">
+                  {editForm.formState.errors.name.message}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-account-type">Jenis rekening</Label>
+              <Select
+                value={editType}
+                onValueChange={(val) =>
+                  editForm.setValue(
+                    "type",
+                    val as UpdateAccountValues["type"],
+                    {
+                      shouldValidate: true,
+                    },
+                  )
+                }
+              >
+                <SelectTrigger id="edit-account-type" className="w-full">
+                  <SelectValue placeholder="Pilih jenis rekening">
+                    {ACCOUNT_TYPE_LABELS[editType]}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(ACCOUNT_TYPE_LABELS).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {editForm.formState.errors.type && (
+                <p className="text-xs text-expense">
+                  {editForm.formState.errors.type.message}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-account-balance">Saldo awal</Label>
+              <Input
+                id="edit-account-balance"
+                type="number"
+                step="any"
+                inputMode="decimal"
+                aria-invalid={Boolean(editForm.formState.errors.initialBalance)}
+                {...editForm.register("initialBalance")}
+              />
+              {editForm.formState.errors.initialBalance && (
+                <p className="text-xs text-expense">
+                  {editForm.formState.errors.initialBalance.message}
+                </p>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditingAccount(null)}
+                disabled={isPending}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Menyimpan…" : "Simpan perubahan"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
