@@ -1,0 +1,1 @@
+-- Seed data ditambahkan di Topik 3.
