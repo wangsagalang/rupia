@@ -1,7 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeftRight, ReceiptText, Trash2 } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Pencil,
+  ReceiptText,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { useState, useTransition } from "react";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +19,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -28,11 +41,14 @@ import { FormNotice, type Notice } from "@/features/auth/components/auth-ui";
 import {
   createTransactionAction,
   deleteTransactionAction,
+  updateTransactionAction,
 } from "@/features/transactions/actions";
 import { applyFieldErrors } from "@/lib/forms";
 import {
   createTransactionSchema,
+  updateTransactionSchema,
   type CreateTransactionValues,
+  type UpdateTransactionValues,
 } from "@/lib/validations/transactions";
 import type { Tables } from "@/types/db";
 
@@ -63,6 +79,9 @@ export function TransactionsClient({
   const [filterType, setFilterType] = useState<"all" | TransactionRow["type"]>(
     "all",
   );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterMonth, setFilterMonth] = useState("");
+  const [editingTx, setEditingTx] = useState<TransactionRow | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const activeAccounts = accounts.filter((item) => !item.is_archived);
@@ -91,6 +110,22 @@ export function TransactionsClient({
     },
   });
 
+  const editForm = useForm<UpdateTransactionValues>({
+    resolver: zodResolver(
+      updateTransactionSchema,
+    ) as Resolver<UpdateTransactionValues>,
+    defaultValues: {
+      id: "",
+      type: "expense",
+      accountId: "",
+      transferAccountId: "",
+      categoryId: "",
+      amount: 0,
+      occurredOn: todayIso,
+      note: "",
+    },
+  });
+
   const selectedType = useWatch({ control, name: "type" });
   const selectedAccountId = useWatch({ control, name: "accountId" });
   const selectedTransferAccountId = useWatch({
@@ -99,29 +134,49 @@ export function TransactionsClient({
   });
   const selectedCategoryId = useWatch({ control, name: "categoryId" });
 
+  const editType = useWatch({ control: editForm.control, name: "type" });
+  const editAccountId = useWatch({
+    control: editForm.control,
+    name: "accountId",
+  });
+  const editTransferAccountId = useWatch({
+    control: editForm.control,
+    name: "transferAccountId",
+  });
+  const editCategoryId = useWatch({
+    control: editForm.control,
+    name: "categoryId",
+  });
+
   const accountMap = new Map(accounts.map((acc) => [acc.id, acc]));
   const categoryMap = new Map(categories.map((cat) => [cat.id, cat]));
 
-  const selectedAccountLabel = selectedAccountId
-    ? (() => {
-        const acc = accountMap.get(selectedAccountId);
-        return acc ? `${acc.name} (${acc.currency})` : undefined;
-      })()
-    : undefined;
+  const formatAccountLabel = (id: string | undefined) => {
+    if (!id) return undefined;
+    const acc = accountMap.get(id);
+    return acc ? `${acc.name} (${acc.currency})` : undefined;
+  };
 
-  const selectedTransferAccountLabel = selectedTransferAccountId
-    ? (() => {
-        const acc = accountMap.get(selectedTransferAccountId);
-        return acc ? `${acc.name} (${acc.currency})` : undefined;
-      })()
-    : undefined;
-
+  const selectedAccountLabel = formatAccountLabel(selectedAccountId);
+  const selectedTransferAccountLabel = formatAccountLabel(
+    selectedTransferAccountId,
+  );
   const selectedCategoryLabel = selectedCategoryId
     ? categoryMap.get(selectedCategoryId)?.name
     : undefined;
 
+  const editAccountLabel = formatAccountLabel(editAccountId);
+  const editTransferAccountLabel = formatAccountLabel(editTransferAccountId);
+  const editCategoryLabel = editCategoryId
+    ? categoryMap.get(editCategoryId)?.name
+    : undefined;
+
   const matchingCategories = categories.filter((cat) =>
     selectedType === "income" ? cat.kind === "income" : cat.kind === "expense",
+  );
+
+  const editMatchingCategories = categories.filter((cat) =>
+    editType === "income" ? cat.kind === "income" : cat.kind === "expense",
   );
 
   const totalIncome = transactions
@@ -132,10 +187,28 @@ export function TransactionsClient({
     .filter((tx) => tx.type === "expense")
     .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
 
-  const visibleTransactions =
-    filterType === "all"
-      ? transactions
-      : transactions.filter((tx) => tx.type === filterType);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleTransactions = transactions.filter((tx) => {
+    if (filterType !== "all" && tx.type !== filterType) return false;
+    if (filterMonth && !tx.occurred_on.startsWith(filterMonth)) return false;
+    if (normalizedQuery) {
+      const noteText = (tx.note ?? "").toLowerCase();
+      const accName = (accountMap.get(tx.account_id)?.name ?? "").toLowerCase();
+      const targetName = tx.transfer_account_id
+        ? (accountMap.get(tx.transfer_account_id)?.name ?? "").toLowerCase()
+        : "";
+      const catName = tx.category_id
+        ? (categoryMap.get(tx.category_id)?.name ?? "").toLowerCase()
+        : "";
+      const matches =
+        noteText.includes(normalizedQuery) ||
+        accName.includes(normalizedQuery) ||
+        targetName.includes(normalizedQuery) ||
+        catName.includes(normalizedQuery);
+      if (!matches) return false;
+    }
+    return true;
+  });
 
   const onSubmit = (values: CreateTransactionValues) => {
     setNotice(null);
@@ -156,6 +229,35 @@ export function TransactionsClient({
         occurredOn: values.occurredOn,
         note: "",
       });
+    });
+  };
+
+  const openEditDialog = (tx: TransactionRow) => {
+    setNotice(null);
+    setEditingTx(tx);
+    editForm.reset({
+      id: tx.id,
+      type: tx.type,
+      accountId: tx.account_id,
+      transferAccountId: tx.transfer_account_id ?? "",
+      categoryId: tx.category_id ?? "",
+      amount: Number(tx.amount || 0),
+      occurredOn: tx.occurred_on,
+      note: tx.note ?? "",
+    });
+  };
+
+  const onEditSubmit = (values: UpdateTransactionValues) => {
+    setNotice(null);
+    startTransition(async () => {
+      const result = await updateTransactionAction(values);
+      if (!result.ok) {
+        setNotice({ type: "error", text: result.error });
+        applyFieldErrors(editForm.setError, result.fieldErrors);
+        return;
+      }
+      setEditingTx(null);
+      setNotice({ type: "success", text: result.message });
     });
   };
 
@@ -420,42 +522,77 @@ export function TransactionsClient({
           </Card>
 
           <Card className="lg:col-span-2">
-            <CardHeader className="flex flex-wrap items-center justify-between gap-3 space-y-0">
-              <div>
-                <CardTitle className="font-heading">
-                  Riwayat transaksi
-                </CardTitle>
-                <CardDescription>
-                  Menampilkan {visibleTransactions.length} transaksi tercatat.
-                </CardDescription>
+            <CardHeader className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="font-heading">
+                    Riwayat transaksi
+                  </CardTitle>
+                  <CardDescription>
+                    Menampilkan {visibleTransactions.length} dari{" "}
+                    {transactions.length} transaksi.
+                  </CardDescription>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      ["all", "Semua"],
+                      ["expense", "Pengeluaran"],
+                      ["income", "Pemasukan"],
+                      ["transfer", "Transfer"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <Button
+                      key={key}
+                      type="button"
+                      size="sm"
+                      variant={filterType === key ? "default" : "outline"}
+                      onClick={() => setFilterType(key)}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </div>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {(
-                  [
-                    ["all", "Semua"],
-                    ["expense", "Pengeluaran"],
-                    ["income", "Pemasukan"],
-                    ["transfer", "Transfer"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <Button
-                    key={key}
-                    type="button"
-                    size="sm"
-                    variant={filterType === key ? "default" : "outline"}
-                    onClick={() => setFilterType(key)}
-                  >
-                    {label}
-                  </Button>
-                ))}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="relative sm:col-span-2">
+                  <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
+                  <Input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Cari catatan, rekening, atau kategori..."
+                    className="pl-9"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="month"
+                    value={filterMonth}
+                    onChange={(e) => setFilterMonth(e.target.value)}
+                    aria-label="Filter bulan transaksi"
+                  />
+                  {filterMonth ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setFilterMonth("")}
+                    >
+                      Reset
+                    </Button>
+                  ) : null}
+                </div>
               </div>
             </CardHeader>
+
             <CardContent>
               {visibleTransactions.length === 0 ? (
                 <EmptyState
                   icon={ReceiptText}
-                  title="Belum ada transaksi"
-                  description="Catat transaksi pertama Anda melalui form di samping untuk mulai memantau arus kas."
+                  title="Tidak ada transaksi yang cocok"
+                  description="Catat transaksi baru atau sesuaikan filter pencarian di atas."
                 />
               ) : (
                 <ul className="divide-y">
@@ -516,7 +653,7 @@ export function TransactionsClient({
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2">
                           <CurrencyDisplay
                             amount={signedAmount}
                             currency={
@@ -526,6 +663,16 @@ export function TransactionsClient({
                             tone={tx.type === "transfer" ? "neutral" : "auto"}
                             signed={tx.type !== "transfer"}
                           />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            disabled={isPending}
+                            onClick={() => openEditDialog(tx)}
+                            aria-label="Edit transaksi"
+                          >
+                            <Pencil className="size-4 text-muted-foreground" />
+                          </Button>
                           <Button
                             type="button"
                             variant="ghost"
@@ -546,6 +693,208 @@ export function TransactionsClient({
           </Card>
         </div>
       )}
+
+      <Dialog
+        open={Boolean(editingTx)}
+        onOpenChange={(open) => {
+          if (!open) setEditingTx(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="font-heading">Edit transaksi</DialogTitle>
+            <DialogDescription>
+              Perbarui detail nominal, rekening, kategori, atau tanggal
+              transaksi.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form
+            onSubmit={editForm.handleSubmit(onEditSubmit)}
+            className="space-y-4"
+            noValidate
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-type">Jenis transaksi</Label>
+              <Select
+                value={editType}
+                onValueChange={(val) => {
+                  editForm.setValue(
+                    "type",
+                    val as UpdateTransactionValues["type"],
+                    { shouldValidate: true },
+                  );
+                  editForm.setValue("categoryId", "");
+                }}
+              >
+                <SelectTrigger id="edit-type" className="w-full">
+                  <SelectValue placeholder="Pilih jenis transaksi">
+                    {TYPE_LABELS[editType]}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(TYPE_LABELS).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-accountId">
+                {editType === "transfer" ? "Rekening asal" : "Rekening"}
+              </Label>
+              <Select
+                value={editAccountId}
+                onValueChange={(val) =>
+                  editForm.setValue("accountId", val ?? "", {
+                    shouldValidate: true,
+                  })
+                }
+              >
+                <SelectTrigger id="edit-accountId" className="w-full">
+                  <SelectValue placeholder="Pilih rekening">
+                    {editAccountLabel}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {accounts.map((acc) => (
+                    <SelectItem key={acc.id} value={acc.id}>
+                      {acc.name} ({acc.currency})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {editForm.formState.errors.accountId && (
+                <p className="text-xs text-expense">
+                  {editForm.formState.errors.accountId.message}
+                </p>
+              )}
+            </div>
+
+            {editType === "transfer" ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-transferAccountId">Rekening tujuan</Label>
+                <Select
+                  value={editTransferAccountId ?? ""}
+                  onValueChange={(val) =>
+                    editForm.setValue("transferAccountId", val ?? "", {
+                      shouldValidate: true,
+                    })
+                  }
+                >
+                  <SelectTrigger id="edit-transferAccountId" className="w-full">
+                    <SelectValue placeholder="Pilih rekening tujuan">
+                      {editTransferAccountLabel}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {accounts.map((acc) => (
+                      <SelectItem key={acc.id} value={acc.id}>
+                        {acc.name} ({acc.currency})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {editForm.formState.errors.transferAccountId && (
+                  <p className="text-xs text-expense">
+                    {editForm.formState.errors.transferAccountId.message}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-categoryId">Kategori (opsional)</Label>
+                <Select
+                  value={editCategoryId ?? ""}
+                  onValueChange={(val) =>
+                    editForm.setValue("categoryId", val ?? "", {
+                      shouldValidate: true,
+                    })
+                  }
+                >
+                  <SelectTrigger id="edit-categoryId" className="w-full">
+                    <SelectValue placeholder="Tanpa kategori">
+                      {editCategoryLabel}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {editMatchingCategories.map((cat) => (
+                      <SelectItem key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-amount">Nominal</Label>
+              <Input
+                id="edit-amount"
+                type="number"
+                min="1"
+                step="any"
+                inputMode="decimal"
+                aria-invalid={Boolean(editForm.formState.errors.amount)}
+                {...editForm.register("amount")}
+              />
+              {editForm.formState.errors.amount && (
+                <p className="text-xs text-expense">
+                  {editForm.formState.errors.amount.message}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-occurredOn">Tanggal transaksi</Label>
+              <Input
+                id="edit-occurredOn"
+                type="date"
+                aria-invalid={Boolean(editForm.formState.errors.occurredOn)}
+                {...editForm.register("occurredOn")}
+              />
+              {editForm.formState.errors.occurredOn && (
+                <p className="text-xs text-expense">
+                  {editForm.formState.errors.occurredOn.message}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-note">Catatan (opsional)</Label>
+              <Input
+                id="edit-note"
+                type="text"
+                aria-invalid={Boolean(editForm.formState.errors.note)}
+                {...editForm.register("note")}
+              />
+              {editForm.formState.errors.note && (
+                <p className="text-xs text-expense">
+                  {editForm.formState.errors.note.message}
+                </p>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditingTx(null)}
+                disabled={isPending}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Menyimpan…" : "Simpan perubahan"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
