@@ -1,7 +1,67 @@
-import { ModulePlaceholder } from "@/components/shared/module-placeholder";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { PageHeader } from "@/components/shared/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TransactionsClient } from "@/features/transactions/components/transactions-client";
+import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Transaksi" };
+export const metadata: Metadata = { title: "Transaksi" };
 
-export default function Page() {
-  return <ModulePlaceholder href="/transactions" />;
+async function TransactionsContent() {
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId =
+    typeof claimsData?.claims?.sub === "string" ? claimsData.claims.sub : null;
+
+  if (!userId) {
+    return null;
+  }
+
+  const [
+    { data: accounts },
+    { data: categories },
+    { data: transactions },
+    { data: profile },
+  ] = await Promise.all([
+    supabase
+      .from("accounts")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("categories")
+      .select("*")
+      .eq("is_archived", false)
+      .order("name", { ascending: true }),
+    supabase
+      .from("transactions")
+      .select("*")
+      .eq("user_id", userId)
+      .order("occurred_on", { ascending: false })
+      .order("created_at", { ascending: false }),
+    supabase.from("profiles").select("currency").eq("id", userId).maybeSingle(),
+  ]);
+
+  return (
+    <TransactionsClient
+      accounts={accounts ?? []}
+      categories={categories ?? []}
+      transactions={transactions ?? []}
+      defaultCurrency={profile?.currency ?? "IDR"}
+    />
+  );
+}
+
+export default function TransactionsPage() {
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Transaksi"
+        description="Catat pemasukan, pengeluaran, dan perpindahan saldo antar-rekening."
+      />
+      <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
+        <TransactionsContent />
+      </Suspense>
+    </div>
+  );
 }
