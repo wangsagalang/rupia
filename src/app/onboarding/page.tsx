@@ -1,46 +1,49 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { buttonVariants } from "@/components/ui/button";
 import { AuthCard } from "@/features/auth/components/auth-ui";
-import { LogoutButton } from "@/features/auth/components/logout-button";
-import { getAuthUserState } from "@/features/auth/session";
+import { OnboardingForm } from "@/features/onboarding/components/onboarding-form";
 import { POST_AUTH_PATH } from "@/lib/auth/redirects";
-import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { LIFE_STAGE_VALUES } from "@/lib/validations/onboarding";
 
-export const metadata: Metadata = { title: "Mulai Onboarding" };
+export const metadata: Metadata = { title: "Onboarding Profil" };
 
 async function OnboardingContent() {
-  const state = await getAuthUserState();
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId =
+    typeof claimsData?.claims?.sub === "string" ? claimsData.claims.sub : null;
 
-  if (!state.authenticated) {
-    redirect("/login");
+  if (!userId) {
+    redirect("/login?next=/onboarding");
   }
 
-  if (state.onboarded) {
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("display_name, life_stage, currency, timezone, onboarded_at")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (profile?.onboarded_at) {
     redirect(POST_AUTH_PATH);
   }
 
+  const initialLifeStage =
+    profile?.life_stage &&
+    (LIFE_STAGE_VALUES as readonly string[]).includes(profile.life_stage)
+      ? profile.life_stage
+      : "high_school";
+
   return (
-    <AuthCard
-      title="Lengkapi profil awal"
-      description="Akun Anda terdeteksi belum menyelesaikan tahap onboarding (onboarded_at masih kosong)."
-      footer={<LogoutButton />}
-    >
-      <p className="text-sm text-muted-foreground">
-        Halaman dashboard dilindungi hingga proses onboarding selesai dan kolom{" "}
-        <code className="rounded bg-muted px-1 py-0.5 text-xs">
-          onboarded_at
-        </code>{" "}
-        pada profil terisi.
-      </p>
-      <Link
-        href={POST_AUTH_PATH}
-        className={buttonVariants({ variant: "outline", className: "w-full" })}
-      >
-        Coba buka /overview
-      </Link>
-    </AuthCard>
+    <OnboardingForm
+      defaultValues={{
+        displayName: profile?.display_name ?? "",
+        lifeStage: initialLifeStage,
+        currency: profile?.currency ?? "IDR",
+        timezone: profile?.timezone ?? "Asia/Jakarta",
+      }}
+    />
   );
 }
 
@@ -50,10 +53,10 @@ export default function OnboardingPage() {
       <Suspense
         fallback={
           <AuthCard
-            title="Memeriksa profil"
-            description="Memverifikasi status onboarding…"
+            title="Memuat onboarding"
+            description="Memeriksa data profil Anda…"
           >
-            <div className="h-24 animate-pulse rounded-lg bg-muted" />
+            <div className="h-44 animate-pulse rounded-lg bg-muted" />
           </AuthCard>
         }
       >
