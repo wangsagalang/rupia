@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { NAV_ITEMS, isNavActive } from "@/components/layout/nav-config";
 import { Wordmark } from "@/components/shared/wordmark";
+import { LogoutButton } from "@/features/auth/components/logout-button";
 
 export function AppHeader() {
   const pathname = usePathname();
@@ -14,6 +15,9 @@ export function AppHeader() {
       <p className="hidden font-heading text-base font-semibold lg:block">
         {current?.label ?? ""}
       </p>
+      <div className="ml-auto">
+        <LogoutButton />
+      </div>
     </header>
   );
 }
