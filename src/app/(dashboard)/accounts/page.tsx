@@ -1,7 +1,49 @@
-import { ModulePlaceholder } from "@/components/shared/module-placeholder";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { PageHeader } from "@/components/shared/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AccountsClient } from "@/features/accounts/components/accounts-client";
+import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Akun" };
+export const metadata: Metadata = { title: "Rekening" };
 
-export default function Page() {
-  return <ModulePlaceholder href="/accounts" />;
+async function AccountsContent() {
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId =
+    typeof claimsData?.claims?.sub === "string" ? claimsData.claims.sub : null;
+
+  if (!userId) {
+    return null;
+  }
+
+  const [{ data: accounts }, { data: profile }] = await Promise.all([
+    supabase
+      .from("accounts")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false }),
+    supabase.from("profiles").select("currency").eq("id", userId).maybeSingle(),
+  ]);
+
+  return (
+    <AccountsClient
+      accounts={accounts ?? []}
+      defaultCurrency={profile?.currency ?? "IDR"}
+    />
+  );
+}
+
+export default function AccountsPage() {
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Rekening"
+        description="Kelola dompet tunai, rekening bank, e-wallet, dan sumber dana Anda."
+      />
+      <Suspense fallback={<Skeleton className="h-72 w-full rounded-xl" />}>
+        <AccountsContent />
+      </Suspense>
+    </div>
+  );
 }
