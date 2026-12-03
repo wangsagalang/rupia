@@ -1,0 +1,571 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  CheckCircle2,
+  PauseCircle,
+  PlayCircle,
+  Target,
+  Trash2,
+} from "lucide-react";
+import { useState, useTransition } from "react";
+import { useForm, useWatch, type Resolver } from "react-hook-form";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { CurrencyDisplay } from "@/components/shared/currency-display";
+import { EmptyState } from "@/components/shared/empty-state";
+import { FormNotice, type Notice } from "@/features/auth/components/auth-ui";
+import {
+  addGoalContributionAction,
+  createSavingGoalAction,
+  deleteSavingGoalAction,
+  updateSavingGoalStatusAction,
+} from "@/features/saving-goals/actions";
+import { applyFieldErrors } from "@/lib/forms";
+import {
+  addGoalContributionSchema,
+  createSavingGoalSchema,
+  type AddGoalContributionValues,
+  type CreateSavingGoalValues,
+} from "@/lib/validations/saving-goals";
+import type { Tables } from "@/types/db";
+
+type SavingGoalRow = Tables<"saving_goals">;
+type ContributionRow = Pick<
+  Tables<"goal_contributions">,
+  "amount" | "contributed_on" | "goal_id" | "id" | "note"
+>;
+
+const STATUS_LABELS: Record<SavingGoalRow["status"], string> = {
+  active: "Aktif",
+  completed: "Tercapai",
+  paused: "Dijeda",
+  cancelled: "Dibatalkan",
+};
+
+interface SavingGoalsClientProps {
+  goals: SavingGoalRow[];
+  contributions: ContributionRow[];
+  defaultCurrency: string;
+}
+
+export function SavingGoalsClient({
+  goals,
+  contributions,
+  defaultCurrency,
+}: SavingGoalsClientProps) {
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const openGoals = goals.filter((g) => g.status !== "cancelled");
+
+  const goalForm = useForm<CreateSavingGoalValues>({
+    resolver: zodResolver(
+      createSavingGoalSchema,
+    ) as Resolver<CreateSavingGoalValues>,
+    defaultValues: {
+      name: "",
+      targetAmount: 0,
+      targetDate: "",
+      note: "",
+    },
+  });
+
+  const contribForm = useForm<AddGoalContributionValues>({
+    resolver: zodResolver(
+      addGoalContributionSchema,
+    ) as Resolver<AddGoalContributionValues>,
+    defaultValues: {
+      goalId: openGoals[0]?.id ?? "",
+      amount: 0,
+      contributedOn: todayIso,
+      note: "",
+    },
+  });
+
+  const selectedGoalId = useWatch({
+    control: contribForm.control,
+    name: "goalId",
+  });
+
+  const goalMap = new Map(goals.map((g) => [g.id, g]));
+  const selectedGoalLabel = selectedGoalId
+    ? goalMap.get(selectedGoalId)?.name
+    : undefined;
+
+  const savedByGoal = new Map<string, number>();
+  for (const c of contributions) {
+    savedByGoal.set(
+      c.goal_id,
+      (savedByGoal.get(c.goal_id) ?? 0) + Number(c.amount || 0),
+    );
+  }
+
+  const totalTarget = openGoals.reduce(
+    (sum, g) => sum + Number(g.target_amount || 0),
+    0,
+  );
+  const totalSaved = openGoals.reduce(
+    (sum, g) => sum + (savedByGoal.get(g.id) ?? 0),
+    0,
+  );
+
+  const onCreateGoal = (values: CreateSavingGoalValues) => {
+    setNotice(null);
+    startTransition(async () => {
+      const result = await createSavingGoalAction(values);
+      if (!result.ok) {
+        setNotice({ type: "error", text: result.error });
+        applyFieldErrors(goalForm.setError, result.fieldErrors);
+        return;
+      }
+      setNotice({ type: "success", text: result.message });
+      goalForm.reset({
+        name: "",
+        targetAmount: 0,
+        targetDate: "",
+        note: "",
+      });
+    });
+  };
+
+  const onAddContribution = (values: AddGoalContributionValues) => {
+    setNotice(null);
+    startTransition(async () => {
+      const result = await addGoalContributionAction(values);
+      if (!result.ok) {
+        setNotice({ type: "error", text: result.error });
+        applyFieldErrors(contribForm.setError, result.fieldErrors);
+        return;
+      }
+      setNotice({ type: "success", text: result.message });
+      contribForm.reset({
+        goalId: values.goalId,
+        amount: 0,
+        contributedOn: values.contributedOn,
+        note: "",
+      });
+    });
+  };
+
+  const handleStatusChange = (
+    goalId: string,
+    nextStatus: "active" | "paused" | "completed",
+  ) => {
+    setNotice(null);
+    startTransition(async () => {
+      const result = await updateSavingGoalStatusAction(goalId, nextStatus);
+      if (!result.ok) {
+        setNotice({ type: "error", text: result.error });
+        return;
+      }
+      setNotice({ type: "success", text: result.message });
+    });
+  };
+
+  const handleDelete = (goalId: string) => {
+    setNotice(null);
+    startTransition(async () => {
+      const result = await deleteSavingGoalAction(goalId);
+      if (!result.ok) {
+        setNotice({ type: "error", text: result.error });
+        return;
+      }
+      setNotice({ type: "success", text: result.message });
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Total target tabungan</CardDescription>
+            <CardTitle className="font-heading text-2xl">
+              <CurrencyDisplay
+                amount={totalTarget}
+                currency={defaultCurrency}
+                size="lg"
+                tone="auto"
+              />
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Terkumpul sejauh ini</CardDescription>
+            <CardTitle className="font-heading text-2xl">
+              <CurrencyDisplay
+                amount={totalSaved}
+                currency={defaultCurrency}
+                size="lg"
+                tone="income"
+              />
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Sisa menuju target</CardDescription>
+            <CardTitle className="font-heading text-2xl">
+              <CurrencyDisplay
+                amount={Math.max(0, totalTarget - totalSaved)}
+                currency={defaultCurrency}
+                size="lg"
+                tone="neutral"
+              />
+            </CardTitle>
+          </CardHeader>
+        </Card>
+      </div>
+
+      <FormNotice notice={notice} />
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-1">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading">Buat target baru</CardTitle>
+              <CardDescription>
+                Rencanakan dana darurat, gadget, atau tujuan finansial Anda.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form
+                onSubmit={goalForm.handleSubmit(onCreateGoal)}
+                className="space-y-4"
+                noValidate
+              >
+                <div className="space-y-1.5">
+                  <Label htmlFor="goalName">Nama target</Label>
+                  <Input
+                    id="goalName"
+                    type="text"
+                    placeholder="Contoh: Dana Darurat atau Laptop"
+                    aria-invalid={Boolean(goalForm.formState.errors.name)}
+                    {...goalForm.register("name")}
+                  />
+                  {goalForm.formState.errors.name && (
+                    <p className="text-xs text-expense">
+                      {goalForm.formState.errors.name.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="targetAmount">Target nominal</Label>
+                  <Input
+                    id="targetAmount"
+                    type="number"
+                    min="1"
+                    step="any"
+                    inputMode="decimal"
+                    aria-invalid={Boolean(
+                      goalForm.formState.errors.targetAmount,
+                    )}
+                    {...goalForm.register("targetAmount")}
+                  />
+                  {goalForm.formState.errors.targetAmount && (
+                    <p className="text-xs text-expense">
+                      {goalForm.formState.errors.targetAmount.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="targetDate">Target tanggal (opsional)</Label>
+                  <Input
+                    id="targetDate"
+                    type="date"
+                    aria-invalid={Boolean(goalForm.formState.errors.targetDate)}
+                    {...goalForm.register("targetDate")}
+                  />
+                  {goalForm.formState.errors.targetDate && (
+                    <p className="text-xs text-expense">
+                      {goalForm.formState.errors.targetDate.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="goalNote">Catatan (opsional)</Label>
+                  <Input
+                    id="goalNote"
+                    type="text"
+                    placeholder="Catatan singkat tujuan"
+                    aria-invalid={Boolean(goalForm.formState.errors.note)}
+                    {...goalForm.register("note")}
+                  />
+                  {goalForm.formState.errors.note && (
+                    <p className="text-xs text-expense">
+                      {goalForm.formState.errors.note.message}
+                    </p>
+                  )}
+                </div>
+
+                <Button type="submit" className="w-full" disabled={isPending}>
+                  {isPending ? "Menyimpan…" : "Simpan target"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          {openGoals.length > 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="font-heading">Catat setoran</CardTitle>
+                <CardDescription>
+                  Tambahkan dana ke salah satu target tabungan Anda.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form
+                  onSubmit={contribForm.handleSubmit(onAddContribution)}
+                  className="space-y-4"
+                  noValidate
+                >
+                  <div className="space-y-1.5">
+                    <Label htmlFor="contribGoalId">Pilih target</Label>
+                    <Select
+                      value={selectedGoalId}
+                      onValueChange={(val) =>
+                        contribForm.setValue("goalId", val ?? "", {
+                          shouldValidate: true,
+                        })
+                      }
+                    >
+                      <SelectTrigger id="contribGoalId" className="w-full">
+                        <SelectValue placeholder="Pilih target tabungan">
+                          {selectedGoalLabel}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {openGoals.map((g) => (
+                          <SelectItem key={g.id} value={g.id}>
+                            {g.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {contribForm.formState.errors.goalId && (
+                      <p className="text-xs text-expense">
+                        {contribForm.formState.errors.goalId.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="contribAmount">Nominal setoran</Label>
+                    <Input
+                      id="contribAmount"
+                      type="number"
+                      min="1"
+                      step="any"
+                      inputMode="decimal"
+                      aria-invalid={Boolean(
+                        contribForm.formState.errors.amount,
+                      )}
+                      {...contribForm.register("amount")}
+                    />
+                    {contribForm.formState.errors.amount && (
+                      <p className="text-xs text-expense">
+                        {contribForm.formState.errors.amount.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="contribDate">Tanggal setoran</Label>
+                    <Input
+                      id="contribDate"
+                      type="date"
+                      aria-invalid={Boolean(
+                        contribForm.formState.errors.contributedOn,
+                      )}
+                      {...contribForm.register("contributedOn")}
+                    />
+                    {contribForm.formState.errors.contributedOn && (
+                      <p className="text-xs text-expense">
+                        {contribForm.formState.errors.contributedOn.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="contribNote">Catatan (opsional)</Label>
+                    <Input
+                      id="contribNote"
+                      type="text"
+                      placeholder="Contoh: Sisihan uang mingguan"
+                      aria-invalid={Boolean(contribForm.formState.errors.note)}
+                      {...contribForm.register("note")}
+                    />
+                  </div>
+
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    className="w-full"
+                    disabled={isPending}
+                  >
+                    {isPending ? "Mencatat…" : "Tambah setoran"}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          ) : null}
+        </div>
+
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="font-heading">
+              Daftar target tabungan
+            </CardTitle>
+            <CardDescription>
+              Pantau pencapaian masing-masing target secara real-time.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {goals.length === 0 ? (
+              <EmptyState
+                icon={Target}
+                title="Belum ada target tabungan"
+                description="Buat target tabungan pertama Anda di kolom sebelah kiri."
+              />
+            ) : (
+              <ul className="divide-y">
+                {goals.map((goal) => {
+                  const target = Number(goal.target_amount || 0);
+                  const saved = savedByGoal.get(goal.id) ?? 0;
+                  const pct =
+                    target > 0
+                      ? Math.min(100, Math.round((saved / target) * 100))
+                      : 0;
+
+                  return (
+                    <li
+                      key={goal.id}
+                      className="space-y-3 py-4 first:pt-0 last:pb-0"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium">{goal.name}</span>
+                            <Badge variant="secondary">
+                              {STATUS_LABELS[goal.status]}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            {goal.note || "Target tabungan pribadi"}
+                            {goal.target_date
+                              ? ` · Target ${goal.target_date}`
+                              : ""}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                          {goal.status !== "completed" ? (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              disabled={isPending}
+                              onClick={() =>
+                                handleStatusChange(goal.id, "completed")
+                              }
+                              aria-label="Tandai tercapai"
+                            >
+                              <CheckCircle2 className="size-4 text-muted-foreground" />
+                            </Button>
+                          ) : null}
+                          {goal.status === "active" ? (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              disabled={isPending}
+                              onClick={() =>
+                                handleStatusChange(goal.id, "paused")
+                              }
+                              aria-label="Jeda target"
+                            >
+                              <PauseCircle className="size-4 text-muted-foreground" />
+                            </Button>
+                          ) : goal.status === "paused" ? (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              disabled={isPending}
+                              onClick={() =>
+                                handleStatusChange(goal.id, "active")
+                              }
+                              aria-label="Aktifkan target"
+                            >
+                              <PlayCircle className="size-4 text-muted-foreground" />
+                            </Button>
+                          ) : null}
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            disabled={isPending}
+                            onClick={() => handleDelete(goal.id)}
+                            aria-label="Hapus target"
+                          >
+                            <Trash2 className="size-4 text-muted-foreground" />
+                          </Button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Progress value={pct} />
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                          <span>
+                            Terkumpul{" "}
+                            <CurrencyDisplay
+                              amount={saved}
+                              currency={defaultCurrency}
+                              size="sm"
+                              tone="income"
+                            />{" "}
+                            dari{" "}
+                            <CurrencyDisplay
+                              amount={target}
+                              currency={defaultCurrency}
+                              size="sm"
+                              tone="neutral"
+                            />
+                          </span>
+                          <span>{pct}%</span>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

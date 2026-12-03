@@ -1,7 +1,60 @@
-import { ModulePlaceholder } from "@/components/shared/module-placeholder";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { PageHeader } from "@/components/shared/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SavingGoalsClient } from "@/features/saving-goals/components/saving-goals-client";
+import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Target Tabungan" };
+export const metadata: Metadata = { title: "Target Tabungan" };
 
-export default function Page() {
-  return <ModulePlaceholder href="/saving-goals" />;
+async function SavingGoalsContent() {
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId =
+    typeof claimsData?.claims?.sub === "string" ? claimsData.claims.sub : null;
+
+  if (!userId) {
+    return null;
+  }
+
+  const [{ data: goals }, { data: contributions }, { data: profile }] =
+    await Promise.all([
+      supabase
+        .from("saving_goals")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("goal_contributions")
+        .select("id, goal_id, amount, contributed_on, note")
+        .eq("user_id", userId)
+        .order("contributed_on", { ascending: false }),
+      supabase
+        .from("profiles")
+        .select("currency")
+        .eq("id", userId)
+        .maybeSingle(),
+    ]);
+
+  return (
+    <SavingGoalsClient
+      goals={goals ?? []}
+      contributions={contributions ?? []}
+      defaultCurrency={profile?.currency ?? "IDR"}
+    />
+  );
+}
+
+export default function SavingGoalsPage() {
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Target Tabungan"
+        description="Tetapkan target dana dan catat setoran tabungan secara bertahap."
+      />
+      <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
+        <SavingGoalsContent />
+      </Suspense>
+    </div>
+  );
 }
