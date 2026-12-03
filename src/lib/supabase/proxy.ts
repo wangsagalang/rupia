@@ -1,14 +1,29 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { POST_AUTH_PATH, safeNextPath } from "@/lib/auth/redirects";
 import { env } from "@/lib/env";
+
+const GUEST_ONLY_PATHS = new Set(["/login", "/register"]);
+
+const PUBLIC_PATHS = new Set([
+  "/",
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+  "/auth/confirm",
+  "/auth/error",
+]);
+
+function isPublicPath(pathname: string): boolean {
+  if (PUBLIC_PATHS.has(pathname)) return true;
+  if (pathname.startsWith("/auth/")) return true;
+  return false;
+}
 
 /**
  * Menyegarkan token sesi pada setiap permintaan dan meneruskan cookie baru
- * ke Server Component dan ke browser.
- *
- * PENTING: kembalikan objek `supabaseResponse` apa adanya. Jika suatu saat
- * perlu membuat respons lain (mis. redirect), salin cookie dan header cache
- * dari `supabaseResponse` ke respons itu, atau sesi pengguna akan terputus.
+ * ke Server Component dan ke browser, sekaligus menerapkan redirect rute dasar.
  */
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -39,7 +54,34 @@ export async function updateSession(request: NextRequest) {
 
   // Memverifikasi token dan menyegarkannya bila hampir kedaluwarsa.
   // Jangan memakai getSession() di sini: isinya tidak divalidasi ulang.
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+  const isAuthenticated = Boolean(data?.claims?.sub);
+  const { pathname, search } = request.nextUrl;
+
+  function buildRedirect(targetUrl: URL) {
+    const redirectResponse = NextResponse.redirect(targetUrl);
+    for (const cookie of supabaseResponse.cookies.getAll()) {
+      redirectResponse.cookies.set(cookie);
+    }
+    for (const [key, value] of supabaseResponse.headers.entries()) {
+      if (key.toLowerCase() === "set-cookie") continue;
+      redirectResponse.headers.set(key, value);
+    }
+    return redirectResponse;
+  }
+
+  if (!isAuthenticated && !isPublicPath(pathname)) {
+    const loginUrl = new URL("/login", request.url);
+    const nextCandidate = safeNextPath(`${pathname}${search}`, POST_AUTH_PATH);
+    if (nextCandidate !== POST_AUTH_PATH) {
+      loginUrl.searchParams.set("next", nextCandidate);
+    }
+    return buildRedirect(loginUrl);
+  }
+
+  if (isAuthenticated && GUEST_ONLY_PATHS.has(pathname)) {
+    return buildRedirect(new URL(POST_AUTH_PATH, request.url));
+  }
 
   return supabaseResponse;
 }
