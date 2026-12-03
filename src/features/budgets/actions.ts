@@ -5,7 +5,9 @@ import { failure, success, type ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 import {
   createBudgetSchema,
+  updateBudgetSchema,
   type CreateBudgetValues,
+  type UpdateBudgetValues,
 } from "@/lib/validations/budgets";
 
 async function getAuthenticatedUserId() {
@@ -54,6 +56,46 @@ export async function createBudgetAction(
   revalidatePath("/budgets");
   revalidatePath("/overview");
   return success("Anggaran berhasil ditambahkan.");
+}
+
+export async function updateBudgetAction(
+  rawInput: UpdateBudgetValues,
+): Promise<ActionResult> {
+  const parsed = updateBudgetSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return failure("Periksa kembali perubahan anggaran Anda.", {
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    });
+  }
+
+  const { supabase, userId } = await getAuthenticatedUserId();
+  if (!userId) {
+    return failure("Sesi berakhir. Silakan masuk kembali.");
+  }
+
+  const { error: updateError } = await supabase
+    .from("budgets")
+    .update({
+      category_id: parsed.data.categoryId ? parsed.data.categoryId : null,
+      amount: parsed.data.amount,
+      period: parsed.data.period,
+      starts_on: parsed.data.startsOn,
+      ends_on: parsed.data.endsOn ? parsed.data.endsOn : null,
+    })
+    .eq("id", parsed.data.id)
+    .eq("user_id", userId);
+
+  if (updateError) {
+    console.error(
+      "[budgets] gagal memperbarui anggaran:",
+      updateError.code ?? updateError.message,
+    );
+    return failure("Gagal memperbarui anggaran. Silakan coba lagi.");
+  }
+
+  revalidatePath("/budgets");
+  revalidatePath("/overview");
+  return success("Perubahan anggaran berhasil disimpan.");
 }
 
 export async function toggleBudgetActiveAction(

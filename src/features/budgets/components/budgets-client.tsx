@@ -1,7 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { PauseCircle, PiggyBank, PlayCircle, Trash2 } from "lucide-react";
+import {
+  PauseCircle,
+  Pencil,
+  PiggyBank,
+  PlayCircle,
+  Trash2,
+} from "lucide-react";
 import { useState, useTransition } from "react";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +19,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
@@ -30,11 +43,14 @@ import {
   createBudgetAction,
   deleteBudgetAction,
   toggleBudgetActiveAction,
+  updateBudgetAction,
 } from "@/features/budgets/actions";
 import { applyFieldErrors } from "@/lib/forms";
 import {
   createBudgetSchema,
+  updateBudgetSchema,
   type CreateBudgetValues,
+  type UpdateBudgetValues,
 } from "@/lib/validations/budgets";
 import type { Tables } from "@/types/db";
 
@@ -78,6 +94,7 @@ export function BudgetsClient({
   defaultCurrency,
 }: BudgetsClientProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [editingBudget, setEditingBudget] = useState<BudgetRow | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const firstDayOfMonth = `${new Date().toISOString().slice(0, 7)}-01`;
@@ -101,12 +118,34 @@ export function BudgetsClient({
     },
   });
 
+  const editForm = useForm<UpdateBudgetValues>({
+    resolver: zodResolver(updateBudgetSchema) as Resolver<UpdateBudgetValues>,
+    defaultValues: {
+      id: "",
+      categoryId: "",
+      amount: 0,
+      period: "monthly",
+      startsOn: firstDayOfMonth,
+      endsOn: "",
+    },
+  });
+
   const selectedCategoryId = useWatch({ control, name: "categoryId" });
   const selectedPeriod = useWatch({ control, name: "period" });
+
+  const editCategoryId = useWatch({
+    control: editForm.control,
+    name: "categoryId",
+  });
+  const editPeriod = useWatch({ control: editForm.control, name: "period" });
 
   const categoryMap = new Map(categories.map((cat) => [cat.id, cat]));
   const selectedCategoryLabel = selectedCategoryId
     ? categoryMap.get(selectedCategoryId)?.name
+    : "Semua Pengeluaran";
+
+  const editCategoryLabel = editCategoryId
+    ? categoryMap.get(editCategoryId)?.name
     : "Semua Pengeluaran";
 
   const activeBudgets = budgets.filter((b) => b.is_active);
@@ -136,6 +175,33 @@ export function BudgetsClient({
         startsOn: values.startsOn,
         endsOn: "",
       });
+    });
+  };
+
+  const openEditDialog = (budget: BudgetRow) => {
+    setNotice(null);
+    setEditingBudget(budget);
+    editForm.reset({
+      id: budget.id,
+      categoryId: budget.category_id ?? "",
+      amount: Number(budget.amount || 0),
+      period: budget.period,
+      startsOn: budget.starts_on,
+      endsOn: budget.ends_on ?? "",
+    });
+  };
+
+  const onEditSubmit = (values: UpdateBudgetValues) => {
+    setNotice(null);
+    startTransition(async () => {
+      const result = await updateBudgetAction(values);
+      if (!result.ok) {
+        setNotice({ type: "error", text: result.error });
+        applyFieldErrors(editForm.setError, result.fieldErrors);
+        return;
+      }
+      setEditingBudget(null);
+      setNotice({ type: "success", text: result.message });
     });
   };
 
@@ -399,6 +465,16 @@ export function BudgetsClient({
                             variant="ghost"
                             size="icon-sm"
                             disabled={isPending}
+                            onClick={() => openEditDialog(budget)}
+                            aria-label="Edit anggaran"
+                          >
+                            <Pencil className="size-4 text-muted-foreground" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            disabled={isPending}
                             onClick={() =>
                               handleToggleActive(budget.id, !budget.is_active)
                             }
@@ -457,6 +533,146 @@ export function BudgetsClient({
           </CardContent>
         </Card>
       </div>
+
+      <Dialog
+        open={Boolean(editingBudget)}
+        onOpenChange={(open) => {
+          if (!open) setEditingBudget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="font-heading">Edit anggaran</DialogTitle>
+            <DialogDescription>
+              Perbarui kategori, periode, batas nominal, atau rentang tanggal
+              anggaran.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form
+            onSubmit={editForm.handleSubmit(onEditSubmit)}
+            className="space-y-4"
+            noValidate
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-budget-category">Kategori pengeluaran</Label>
+              <Select
+                value={editCategoryId ?? ""}
+                onValueChange={(val) =>
+                  editForm.setValue("categoryId", val ?? "", {
+                    shouldValidate: true,
+                  })
+                }
+              >
+                <SelectTrigger id="edit-budget-category" className="w-full">
+                  <SelectValue placeholder="Semua Pengeluaran">
+                    {editCategoryLabel}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Semua Pengeluaran</SelectItem>
+                  {categories.map((cat) => (
+                    <SelectItem key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-budget-period">Periode</Label>
+              <Select
+                value={editPeriod}
+                onValueChange={(val) =>
+                  editForm.setValue(
+                    "period",
+                    val as UpdateBudgetValues["period"],
+                    { shouldValidate: true },
+                  )
+                }
+              >
+                <SelectTrigger id="edit-budget-period" className="w-full">
+                  <SelectValue placeholder="Pilih periode">
+                    {PERIOD_LABELS[editPeriod]}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(PERIOD_LABELS).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-budget-amount">Batas nominal</Label>
+              <Input
+                id="edit-budget-amount"
+                type="number"
+                min="1"
+                step="any"
+                inputMode="decimal"
+                aria-invalid={Boolean(editForm.formState.errors.amount)}
+                {...editForm.register("amount")}
+              />
+              {editForm.formState.errors.amount && (
+                <p className="text-xs text-expense">
+                  {editForm.formState.errors.amount.message}
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-budget-starts">Mulai tanggal</Label>
+                <Input
+                  id="edit-budget-starts"
+                  type="date"
+                  aria-invalid={Boolean(editForm.formState.errors.startsOn)}
+                  {...editForm.register("startsOn")}
+                />
+                {editForm.formState.errors.startsOn && (
+                  <p className="text-xs text-expense">
+                    {editForm.formState.errors.startsOn.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-budget-ends">Selesai (opsional)</Label>
+                <Input
+                  id="edit-budget-ends"
+                  type="date"
+                  aria-invalid={Boolean(editForm.formState.errors.endsOn)}
+                  {...editForm.register("endsOn")}
+                />
+                {editForm.formState.errors.endsOn && (
+                  <p className="text-xs text-expense">
+                    {editForm.formState.errors.endsOn.message}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditingBudget(null)}
+                disabled={isPending}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Menyimpan…" : "Simpan perubahan"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
