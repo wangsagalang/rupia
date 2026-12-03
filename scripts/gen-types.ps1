@@ -10,7 +10,7 @@ if ($types.Length -lt 500 -or $types -notmatch 'export type Database') {
   throw "gen types gagal atau keluaran tidak valid. Jalankan perintahnya manual tanpa 2>`$null untuk melihat error."
 }
 
-$header = "/* eslint-disable */`n// Dihasilkan otomatis oleh npm run db:types. Jangan diedit manual.`n"
+$header = "// Dihasilkan otomatis oleh npm run db:types. Jangan diedit manual.`n"
 $full = Join-Path (Get-Location) "src/types/database.ts"
 [System.IO.File]::WriteAllText($full, $header + $types + "`n", (New-Object System.Text.UTF8Encoding($false)))
 Write-Host "OK  src/types/database.ts ($($types.Length) karakter)"

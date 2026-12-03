@@ -1,4 +1,3 @@
-/* eslint-disable */
 // Dihasilkan otomatis oleh npm run db:types. Jangan diedit manual.
 export type Json =
   | string
