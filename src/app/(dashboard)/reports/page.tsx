@@ -13,9 +13,20 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ExportReportsButton,
+  type ExportAccountSummary,
+  type ExportTransactionRow,
+} from "@/features/reports/components/export-reports-button";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Laporan" };
+
+const TYPE_LABELS: Record<string, string> = {
+  income: "Pemasukan",
+  expense: "Pengeluaran",
+  transfer: "Transfer",
+};
 
 async function ReportsContent() {
   const supabase = await createClient();
@@ -42,9 +53,10 @@ async function ReportsContent() {
       supabase
         .from("transactions")
         .select(
-          "id, account_id, transfer_account_id, type, amount, occurred_on",
+          "id, account_id, transfer_account_id, type, amount, occurred_on, note",
         )
-        .eq("user_id", userId),
+        .eq("user_id", userId)
+        .order("occurred_on", { ascending: false }),
     ]);
 
   const defaultCurrency = profile?.currency ?? "IDR";
@@ -92,6 +104,27 @@ async function ReportsContent() {
       }
     }
   }
+
+  const accountNameMap = new Map(accountList.map((a) => [a.id, a.name]));
+
+  const exportAccounts: ExportAccountSummary[] = accountList.map((acc) => ({
+    name: acc.name,
+    status: acc.is_archived ? "Diarsipkan" : "Aktif",
+    currency: acc.currency,
+    initialBalance: Number(acc.initial_balance || 0),
+    currentBalance: balanceByAccount.get(acc.id) ?? 0,
+  }));
+
+  const exportTransactions: ExportTransactionRow[] = txList.map((tx) => ({
+    occurredOn: tx.occurred_on,
+    type: TYPE_LABELS[tx.type] ?? tx.type,
+    accountName: accountNameMap.get(tx.account_id) ?? "Rekening",
+    transferAccountName: tx.transfer_account_id
+      ? (accountNameMap.get(tx.transfer_account_id) ?? "")
+      : "",
+    amount: Number(tx.amount || 0),
+    note: tx.note ?? "",
+  }));
 
   return (
     <div className="space-y-6">
@@ -149,14 +182,20 @@ async function ReportsContent() {
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="font-heading">
-            Ringkasan posisi saldo per rekening
-          </CardTitle>
-          <CardDescription>
-            Reconciliasi saldo awal, mutasi transaksi, dan status arsip setiap
-            rekening.
-          </CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+          <div>
+            <CardTitle className="font-heading">
+              Ringkasan posisi saldo per rekening
+            </CardTitle>
+            <CardDescription>
+              Reconciliasi saldo awal, mutasi transaksi, dan status arsip setiap
+              rekening.
+            </CardDescription>
+          </div>
+          <ExportReportsButton
+            accounts={exportAccounts}
+            transactions={exportTransactions}
+          />
         </CardHeader>
         <CardContent>
           {accountList.length === 0 ? (
