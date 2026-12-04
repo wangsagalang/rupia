@@ -1,90 +1,12 @@
-@import "tailwindcss";
-@import "tw-animate-css";
+﻿@import "tailwindcss";
 
-@custom-variant dark (&:is(.dark *));
-
-:root {
-  --radius: 0.75rem;
-
-  /* Warna merek (tetap, tidak berubah antar tema) */
-  --forest: #193d32;
-  --sage: #a9c5a0;
-  --cream: #f5f4ef;
-  --soft-orange: #e6a36b;
-  --muted-red: #d66b64;
-
-  /* Semantik: light */
-  --background: #f5f4ef;
-  --foreground: #193d32;
-  --card: #ffffff;
-  --card-foreground: #193d32;
-  --popover: #ffffff;
-  --popover-foreground: #193d32;
-  --primary: #193d32;
-  --primary-foreground: #f5f4ef;
-  --secondary: #e6ede1;
-  --secondary-foreground: #193d32;
-  --muted: #eceae2;
-  --muted-foreground: #5b6a63;
-  --accent: #e6ede1;
-  --accent-foreground: #193d32;
-  --destructive: #c0524b;
-  --destructive-foreground: #ffffff;
-  --border: #e0ded4;
-  --input: #d5d3c8;
-  --ring: #7fa37a;
-
-  --chart-1: #193d32;
-  --chart-2: #a9c5a0;
-  --chart-3: #e6a36b;
-  --chart-4: #d66b64;
-  --chart-5: #6e8f7a;
-
-  /* Status keuangan */
-  --income: #2e6b4d;
-  --income-soft: #e1eddc;
-  --expense: #b24b45;
-  --expense-soft: #f6e1de;
-  --warning: #9a5a1f;
-  --warning-soft: #f8e8d8;
-}
-
-.dark {
-  --background: #0e1f1a;
-  --foreground: #f5f4ef;
-  --card: #15302a;
-  --card-foreground: #f5f4ef;
-  --popover: #15302a;
-  --popover-foreground: #f5f4ef;
-  --primary: #a9c5a0;
-  --primary-foreground: #0e1f1a;
-  --secondary: #1d3a32;
-  --secondary-foreground: #f5f4ef;
-  --muted: #1a3530;
-  --muted-foreground: #9fb1a8;
-  --accent: #1d3a32;
-  --accent-foreground: #f5f4ef;
-  --destructive: #cf625b;
-  --destructive-foreground: #ffffff;
-  --border: #27463d;
-  --input: #2e5046;
-  --ring: #a9c5a0;
-
-  --chart-1: #a9c5a0;
-  --chart-2: #e6a36b;
-  --chart-3: #d66b64;
-  --chart-4: #6e8f7a;
-  --chart-5: #c9d8c3;
-
-  --income: #a9c5a0;
-  --income-soft: #1f3d33;
-  --expense: #e58b85;
-  --expense-soft: #3a2323;
-  --warning: #e6a36b;
-  --warning-soft: #3a2c1c;
-}
+@custom-variant dark (&:where(.dark, .dark *, .dark-theme, .dark-theme *));
 
 @theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -104,11 +26,6 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
 
   --color-income: var(--income);
   --color-income-soft: var(--income-soft);
@@ -117,43 +34,105 @@
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
 
-  --color-forest: var(--forest);
-  --color-sage: var(--sage);
-  --color-cream: var(--cream);
-  --color-soft-orange: var(--soft-orange);
-  --color-muted-red: var(--muted-red);
-
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: calc(var(--radius) - 2px);
+  --radius-xl: var(--radius);
 }
 
-/* Angka finansial: Manrope, tebal, lebar digit sama agar sejajar */
-@utility amount {
-  font-family: var(--font-heading);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+:root {
+  --radius: 0.875rem;
+
+  --background: #F7F7F4;
+  --foreground: #242824;
+
+  --card: #FFFFFF;
+  --card-foreground: #242824;
+
+  --popover: #FFFFFF;
+  --popover-foreground: #242824;
+
+  --primary: #192B26;
+  --primary-foreground: #F7F7F4;
+
+  --secondary: #EEF0EA;
+  --secondary-foreground: #242824;
+
+  --muted: #EFF0EC;
+  --muted-foreground: #5C635E;
+
+  --accent: #76A88A;
+  --accent-foreground: #192B26;
+
+  --destructive: #B84A39;
+  --destructive-foreground: #FFFFFF;
+
+  --border: #E7E8E3;
+  --input: #C8CBC4;
+  --ring: #192B26;
+
+  --income: #2E6F56;
+  --income-soft: #E5F1EC;
+  --expense: #B84A39;
+  --expense-soft: #F9E6E3;
+  --warning: #9A6712;
+  --warning-soft: #FBF1DC;
+}
+
+.dark {
+  --background: #111615;
+  --foreground: #ECEFEA;
+
+  --card: #171E1C;
+  --card-foreground: #ECEFEA;
+
+  --popover: #171E1C;
+  --popover-foreground: #ECEFEA;
+
+  --primary: #76A88A;
+  --primary-foreground: #111615;
+
+  --secondary: #1F2825;
+  --secondary-foreground: #ECEFEA;
+
+  --muted: #1D2522;
+  --muted-foreground: #9BA49F;
+
+  --accent: #273D35;
+  --accent-foreground: #DCECE3;
+
+  --destructive: #D46A58;
+  --destructive-foreground: #111615;
+
+  --border: #28332F;
+  --input: #364540;
+  --ring: #76A88A;
+
+  --income: #4FA07E;
+  --income-soft: #172B23;
+  --expense: #D46A58;
+  --expense-soft: #2E1B18;
+  --warning: #D69E36;
+  --warning-soft: #2C2312;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    border-color: var(--border);
   }
-  html {
-    -webkit-tap-highlight-color: transparent;
+
+  *:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
+
   body {
-    @apply bg-background font-sans text-foreground antialiased;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
-  h1,
-  h2,
-  h3,
-  h4 {
-    @apply font-heading tracking-tight;
-  }
+}
+
+.tabular-nums-finance {
+  font-variant-numeric: tabular-nums;
 }
