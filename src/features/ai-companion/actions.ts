@@ -164,35 +164,30 @@ export async function askAiCompanionAction(
   ] = await Promise.all([
     supabase
       .from("accounts")
-      .select("name, type, current_balance, is_archived")
+      .select("name, type")
       .eq("user_id", userId),
     supabase
       .from("transactions")
-      .select("type, amount, title, transaction_date")
+      .select("type, amount")
       .eq("user_id", userId)
-      .order("transaction_date", { ascending: false })
-      .limit(30),
+      .limit(50),
     supabase
       .from("budgets")
       .select("amount, is_active")
       .eq("user_id", userId),
     supabase
       .from("saving_goals")
-      .select("name, current_amount, target_amount, status")
+      .select("name, target_amount, status")
       .eq("user_id", userId),
     supabase
       .from("profiles")
-      .select("currency, full_name")
+      .select("currency")
       .eq("id", userId)
       .maybeSingle(),
   ]);
 
   const currency = profile?.currency ?? "IDR";
-  const activeAccounts = (accounts ?? []).filter((a) => !a.is_archived);
-  const totalBalance = activeAccounts.reduce(
-    (s, a) => s + Number(a.current_balance || 0),
-    0,
-  );
+  const accountList = accounts ?? [];
 
   const income = (txs ?? [])
     .filter((t) => t.type === "income")
@@ -206,51 +201,32 @@ export async function askAiCompanionAction(
   const activeGoals = (goals ?? []).filter((g) => g.status === "active");
 
   const accountLines =
-    activeAccounts.length > 0
-      ? activeAccounts
-          .map(
-            (a) =>
-              `- ${a.name} (${a.type}): Rp ${formatNumberId(Number(a.current_balance || 0))}`,
-          )
-          .join("\n")
-      : "- Belum ada rekening aktif";
-
-  const recentTxLines =
-    (txs ?? []).length > 0
-      ? (txs ?? [])
-          .slice(0, 10)
-          .map(
-            (t) =>
-              `- [${t.transaction_date}] ${t.title || t.type}: ${t.type === "income" ? "+" : "-"}Rp ${formatNumberId(Number(t.amount || 0))}`,
-          )
-          .join("\n")
-      : "- Belum ada transaksi";
+    accountList.length > 0
+      ? accountList.map((a) => `- ${a.name} (${a.type})`).join("\n")
+      : "- Belum ada rekening tercatat";
 
   const goalLines =
     activeGoals.length > 0
       ? activeGoals
           .map(
             (g) =>
-              `- ${g.name}: terkumpul Rp ${formatNumberId(Number(g.current_amount || 0))} dari target Rp ${formatNumberId(Number(g.target_amount || 0))}`,
+              `- ${g.name}: target Rp ${formatNumberId(Number(g.target_amount || 0))}`,
           )
           .join("\n")
       : "- Belum ada target tabungan aktif";
 
   const financialContext = [
-    `Nama pengguna: ${profile?.full_name || "Pengguna Rupia"}`,
     `Mata uang: ${currency}`,
-    `Total saldo seluruh rekening aktif: Rp ${formatNumberId(totalBalance)}`,
     `Daftar rekening:\n${accountLines}`,
-    `Ringkasan 30 transaksi terakhir -> Pemasukan: Rp ${formatNumberId(income)}, Pengeluaran: Rp ${formatNumberId(expense)}, Selisih: Rp ${formatNumberId(net)}`,
-    `10 transaksi terbaru:\n${recentTxLines}`,
+    `Ringkasan transaksi tercatat -> Pemasukan: Rp ${formatNumberId(income)}, Pengeluaran: Rp ${formatNumberId(expense)}, Selisih arus kas: Rp ${formatNumberId(net)}`,
     `Jumlah anggaran aktif: ${activeBudgets.length} rencana (total alokasi Rp ${formatNumberId(activeBudgets.reduce((s, b) => s + Number(b.amount || 0), 0))})`,
     `Target tabungan aktif:\n${goalLines}`,
   ].join("\n\n");
 
   const fallbackText = [
     `Berikut kondisi keuangan Anda (${currency}):`,
-    `• Total saldo rekening: Rp ${formatNumberId(totalBalance)} | Pemasukan: Rp ${formatNumberId(income)} | Pengeluaran: Rp ${formatNumberId(expense)}.`,
-    `• Selisih arus kas: Rp ${formatNumberId(net)} | Anggaran aktif: ${activeBudgets.length} | Target tabungan aktif: ${activeGoals.length}.`,
+    `• Pemasukan: Rp ${formatNumberId(income)} | Pengeluaran: Rp ${formatNumberId(expense)} | Selisih arus kas: Rp ${formatNumberId(net)}.`,
+    `• Anggaran aktif: ${activeBudgets.length} | Target tabungan aktif: ${activeGoals.length}.`,
     "Catatan: Pastikan GEMINI_API_KEY (AIza...) terpasang di environment server untuk jawaban percakapan AI dinamis.",
   ].join("\n");
 
