@@ -47,18 +47,24 @@ interface CalendarClientProps {
   transactions: CalendarTx[];
   accountNames: Record<string, string>;
   defaultCurrency: string;
+  today: string;
 }
 
 export function CalendarClient({
   transactions,
   accountNames,
   defaultCurrency,
+  today,
 }: CalendarClientProps) {
-  const now = new Date();
-  const todayIso = now.toISOString().slice(0, 10);
+  const todayIso = today || new Date().toISOString().slice(0, 10);
+  const [initYear, initMonth] = todayIso.split("-").map(Number);
 
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth());
+  const [year, setYear] = useState(initYear || new Date().getFullYear());
+  const [month, setMonth] = useState(
+    Number.isFinite(initMonth) && initMonth >= 1
+      ? initMonth - 1
+      : new Date().getMonth(),
+  );
   const [selectedDate, setSelectedDate] = useState(todayIso);
 
   const firstWeekday = new Date(year, month, 1).getDay();
@@ -127,8 +133,8 @@ export function CalendarClient({
               variant="outline"
               size="sm"
               onClick={() => {
-                setYear(now.getFullYear());
-                setMonth(now.getMonth());
+                setYear(initYear || new Date().getFullYear());
+                setMonth(Number.isFinite(initMonth) && initMonth >= 1 ? initMonth - 1 : new Date().getMonth());
                 setSelectedDate(todayIso);
               }}
             >

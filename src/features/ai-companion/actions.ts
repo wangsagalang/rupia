@@ -2,10 +2,22 @@
 
 import { revalidatePath } from "next/cache";
 import { failure, success, type ActionResult } from "@/lib/action-result";
+import { DEFAULT_TIMEZONE } from "@/lib/constants";
+import { toDateKey } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
+
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 5;
+const GEMINI_TIMEOUT_MS = 20_000;
 
 function formatNumberId(val: number) {
   return new Intl.NumberFormat("id-ID").format(Math.round(val));
+}
+
+function getDateDaysAgoKey(daysAgo: number, timeZone: string): string {
+  const now = new Date();
+  const shifted = new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000);
+  return toDateKey(shifted, timeZone) ?? shifted.toISOString().slice(0, 10);
 }
 
 interface GeminiResponse {
@@ -33,7 +45,7 @@ async function generateContextualReply(params: {
     "Jawab langsung pertanyaan terakhir pengguna dengan mempertimbangkan riwayat percakapan sebelumnya agar tidak mengulang jawaban yang sama.",
     "Gunakan format rupiah (Rp) dan poin-poin singkat yang mudah dibaca di layar ponsel.",
     "",
-    "=== DATA KEUANGAN PENGGUNA ===",
+    "=== DATA KEUANGAN PENGGUNA (30 HARI TERAKHIR) ===",
     params.financialContext,
   ].join("\n");
 
@@ -50,10 +62,14 @@ async function generateContextualReply(params: {
 
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
         body: JSON.stringify({
           systemInstruction: {
             parts: [{ text: systemInstruction }],
@@ -86,6 +102,36 @@ async function generateContextualReply(params: {
   }
 }
 
+export async function startNewConversationAction(): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { data: claimsData, error } = await supabase.auth.getClaims();
+  const userId =
+    !error && typeof claimsData?.claims?.sub === "string"
+      ? claimsData.claims.sub
+      : null;
+
+  if (!userId) {
+    return failure("Sesi berakhir. Silakan masuk kembali.");
+  }
+
+  const { error: archiveError } = await supabase
+    .from("ai_conversations")
+    .update({ is_archived: true })
+    .eq("user_id", userId)
+    .eq("is_archived", false);
+
+  if (archiveError) {
+    console.error(
+      "[ai-companion] gagal mengarsipkan percakapan:",
+      archiveError.code ?? archiveError.message,
+    );
+    return failure("Gagal memulai percakapan baru.");
+  }
+
+  revalidatePath("/ai-companion");
+  return success("Percakapan baru siap dimulai.");
+}
+
 export async function askAiCompanionAction(
   rawPrompt: string,
   existingConversationId?: string | null,
@@ -109,9 +155,66 @@ export async function askAiCompanionAction(
     return failure("Sesi berakhir. Silakan masuk kembali.");
   }
 
-  let conversationId = existingConversationId ?? null;
+  const windowStartIso = new Date(
+    Date.now() - RATE_LIMIT_WINDOW_MS,
+  ).toISOString();
 
-  if (!conversationId) {
+  const { count: recentCount, error: rateError } = await supabase
+    .from("ai_messages")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("role", "user")
+    .gte("created_at", windowStartIso);
+
+  if (!rateError && (recentCount ?? 0) >= RATE_LIMIT_MAX_REQUESTS) {
+    return failure(
+      "Terlalu banyak permintaan dalam 1 menit. Tunggu sebentar lalu coba lagi.",
+    );
+  }
+
+  const [
+    { data: accounts },
+    { data: budgets },
+    { data: goals },
+    { data: profile },
+  ] = await Promise.all([
+    supabase.from("accounts").select("name, type").eq("user_id", userId),
+    supabase.from("budgets").select("amount, is_active").eq("user_id", userId),
+    supabase
+      .from("saving_goals")
+      .select("name, target_amount, status")
+      .eq("user_id", userId),
+    supabase
+      .from("profiles")
+      .select("currency, timezone")
+      .eq("id", userId)
+      .maybeSingle(),
+  ]);
+
+  const currency = profile?.currency ?? "IDR";
+  const timeZone = profile?.timezone ?? DEFAULT_TIMEZONE;
+  const cutoffDateKey = getDateDaysAgoKey(30, timeZone);
+
+  const { data: txs } = await supabase
+    .from("transactions")
+    .select("type, amount, occurred_on, created_at")
+    .eq("user_id", userId)
+    .gte("occurred_on", cutoffDateKey)
+    .order("occurred_on", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  let conversationId = existingConversationId ?? null;
+  let prevMessages: Array<{ role: string; content: string }> = [];
+
+  if (conversationId) {
+    const { data: existingMsgs } = await supabase
+      .from("ai_messages")
+      .select("role, content")
+      .eq("conversation_id", conversationId)
+      .eq("user_id", userId)
+      .order("created_at", { ascending: true });
+    prevMessages = existingMsgs ?? [];
+  } else {
     const title = prompt.slice(0, 60);
     const { data: createdConv, error: convError } = await supabase
       .from("ai_conversations")
@@ -133,66 +236,12 @@ export async function askAiCompanionAction(
     conversationId = createdConv.id;
   }
 
-  const { data: prevMessages } = await supabase
-    .from("ai_messages")
-    .select("role, content")
-    .eq("conversation_id", conversationId)
-    .eq("user_id", userId)
-    .order("created_at", { ascending: true });
-
-  const { error: userMsgError } = await supabase.from("ai_messages").insert({
-    user_id: userId,
-    conversation_id: conversationId,
-    role: "user",
-    content: prompt,
-  });
-
-  if (userMsgError) {
-    console.error(
-      "[ai-companion] gagal menyimpan pesan pengguna:",
-      userMsgError.code ?? userMsgError.message,
-    );
-    return failure("Gagal mengirim pesan.");
-  }
-
-  const [
-    { data: accounts },
-    { data: txs },
-    { data: budgets },
-    { data: goals },
-    { data: profile },
-  ] = await Promise.all([
-    supabase
-      .from("accounts")
-      .select("name, type")
-      .eq("user_id", userId),
-    supabase
-      .from("transactions")
-      .select("type, amount")
-      .eq("user_id", userId)
-      .limit(50),
-    supabase
-      .from("budgets")
-      .select("amount, is_active")
-      .eq("user_id", userId),
-    supabase
-      .from("saving_goals")
-      .select("name, target_amount, status")
-      .eq("user_id", userId),
-    supabase
-      .from("profiles")
-      .select("currency")
-      .eq("id", userId)
-      .maybeSingle(),
-  ]);
-
-  const currency = profile?.currency ?? "IDR";
   const accountList = accounts ?? [];
-
-  const income = (txs ?? [])
+  const txList = txs ?? [];
+  const income = txList
     .filter((t) => t.type === "income")
     .reduce((s, t) => s + Number(t.amount || 0), 0);
-  const expense = (txs ?? [])
+  const expense = txList
     .filter((t) => t.type === "expense")
     .reduce((s, t) => s + Number(t.amount || 0), 0);
   const net = income - expense;
@@ -216,42 +265,54 @@ export async function askAiCompanionAction(
       : "- Belum ada target tabungan aktif";
 
   const financialContext = [
+    `Periode data: 30 hari terakhir (sejak ${cutoffDateKey}, zona waktu ${timeZone})`,
     `Mata uang: ${currency}`,
     `Daftar rekening:\n${accountLines}`,
-    `Ringkasan transaksi tercatat -> Pemasukan: Rp ${formatNumberId(income)}, Pengeluaran: Rp ${formatNumberId(expense)}, Selisih arus kas: Rp ${formatNumberId(net)}`,
+    `Ringkasan transaksi 30 hari -> Pemasukan: Rp ${formatNumberId(income)}, Pengeluaran: Rp ${formatNumberId(expense)}, Selisih arus kas: Rp ${formatNumberId(net)} (jumlah transaksi: ${txList.length})`,
     `Jumlah anggaran aktif: ${activeBudgets.length} rencana (total alokasi Rp ${formatNumberId(activeBudgets.reduce((s, b) => s + Number(b.amount || 0), 0))})`,
     `Target tabungan aktif:\n${goalLines}`,
   ].join("\n\n");
 
   const fallbackText = [
-    `Berikut kondisi keuangan Anda (${currency}):`,
-    `• Pemasukan: Rp ${formatNumberId(income)} | Pengeluaran: Rp ${formatNumberId(expense)} | Selisih arus kas: Rp ${formatNumberId(net)}.`,
-    `• Anggaran aktif: ${activeBudgets.length} | Target tabungan aktif: ${activeGoals.length}.`,
-    "Catatan: Pastikan GEMINI_API_KEY (AIza...) terpasang di environment server untuk jawaban percakapan AI dinamis.",
+    `Ringkasan keuangan 30 hari terakhir (${currency}):`,
+    `- Pemasukan: Rp ${formatNumberId(income)} | Pengeluaran: Rp ${formatNumberId(expense)} | Selisih arus kas: Rp ${formatNumberId(net)}`,
+    `- Anggaran aktif: ${activeBudgets.length} | Target tabungan aktif: ${activeGoals.length}`,
+    `Layanan AI sedang tidak dapat dijangkau saat ini. Silakan coba beberapa saat lagi.`,
   ].join("\n");
 
   const replyText = await generateContextualReply({
     prompt,
-    history: prevMessages ?? [],
+    history: prevMessages,
     financialContext,
     fallbackText,
   });
 
-  const { error: assistantMsgError } = await supabase
-    .from("ai_messages")
-    .insert({
+  const nowIso = new Date().toISOString();
+  const nextSeqIso = new Date(Date.now() + 1).toISOString();
+
+  const { error: insertPairError } = await supabase.from("ai_messages").insert([
+    {
+      user_id: userId,
+      conversation_id: conversationId,
+      role: "user",
+      content: prompt,
+      created_at: nowIso,
+    },
+    {
       user_id: userId,
       conversation_id: conversationId,
       role: "assistant",
       content: replyText,
-    });
+      created_at: nextSeqIso,
+    },
+  ]);
 
-  if (assistantMsgError) {
+  if (insertPairError) {
     console.error(
-      "[ai-companion] gagal menyimpan balasan asisten:",
-      assistantMsgError.code ?? assistantMsgError.message,
+      "[ai-companion] gagal menyimpan pasangan pesan:",
+      insertPairError.code ?? insertPairError.message,
     );
-    return failure("Gagal menghasilkan balasan asisten.");
+    return failure("Gagal menyimpan percakapan asisten.");
   }
 
   revalidatePath("/ai-companion");

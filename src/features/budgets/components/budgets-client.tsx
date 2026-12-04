@@ -9,7 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useState, useTransition } from "react";
-import { useForm, useWatch, type Resolver } from "react-hook-form";
+import { Controller, useForm, useWatch, type Resolver } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,6 +37,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
+import { CurrencyInput } from "@/components/shared/currency-input";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FormNotice, type Notice } from "@/features/auth/components/auth-ui";
 import {
@@ -67,10 +68,51 @@ const PERIOD_LABELS: Record<BudgetRow["period"], string> = {
   yearly: "Tahunan",
 };
 
-function computeBudgetSpent(budget: BudgetRow, expenses: ExpenseTxRow[]) {
+function addPeriod(
+  iso: string,
+  period: BudgetRow["period"],
+  steps: number,
+): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const date = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
+  if (period === "weekly") {
+    date.setUTCDate(date.getUTCDate() + 7 * steps);
+  } else if (period === "monthly") {
+    date.setUTCMonth(date.getUTCMonth() + steps);
+  } else {
+    date.setUTCFullYear(date.getUTCFullYear() + steps);
+  }
+  return date.toISOString().slice(0, 10);
+}
+
+export function currentBudgetWindow(budget: BudgetRow, today: string) {
+  const anchor = budget.starts_on;
+  if (!anchor || today < anchor) {
+    const start = anchor || today;
+    return { start, end: addPeriod(start, budget.period, 1) };
+  }
+
+  let i = 0;
+  while (addPeriod(anchor, budget.period, i + 1) <= today) {
+    i += 1;
+    if (i > 1000) break;
+  }
+
+  return {
+    start: addPeriod(anchor, budget.period, i),
+    end: addPeriod(anchor, budget.period, i + 1),
+  };
+}
+
+function computeBudgetSpent(
+  budget: BudgetRow,
+  expenses: ExpenseTxRow[],
+  today: string,
+) {
+  const { start, end } = currentBudgetWindow(budget, today);
   return expenses
     .filter((tx) => {
-      if (tx.occurred_on < budget.starts_on) return false;
+      if (tx.occurred_on < start || tx.occurred_on >= end) return false;
       if (budget.ends_on && tx.occurred_on > budget.ends_on) return false;
       if (budget.category_id && tx.category_id !== budget.category_id) {
         return false;
@@ -85,6 +127,7 @@ interface BudgetsClientProps {
   categories: CategoryRow[];
   expenses: ExpenseTxRow[];
   defaultCurrency: string;
+  today: string;
 }
 
 export function BudgetsClient({
@@ -92,12 +135,14 @@ export function BudgetsClient({
   categories,
   expenses,
   defaultCurrency,
+  today,
 }: BudgetsClientProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [editingBudget, setEditingBudget] = useState<BudgetRow | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const firstDayOfMonth = `${new Date().toISOString().slice(0, 7)}-01`;
+  const safeToday = today || new Date().toISOString().slice(0, 10);
+  const firstDayOfMonth = `${safeToday.slice(0, 7)}-01`;
 
   const {
     register,
@@ -111,7 +156,7 @@ export function BudgetsClient({
     resolver: zodResolver(createBudgetSchema) as Resolver<CreateBudgetValues>,
     defaultValues: {
       categoryId: "",
-      amount: 0,
+      amount: "" as unknown as number,
       period: "monthly",
       startsOn: firstDayOfMonth,
       endsOn: "",
@@ -123,7 +168,7 @@ export function BudgetsClient({
     defaultValues: {
       id: "",
       categoryId: "",
-      amount: 0,
+      amount: "" as unknown as number,
       period: "monthly",
       startsOn: firstDayOfMonth,
       endsOn: "",
@@ -154,7 +199,7 @@ export function BudgetsClient({
     0,
   );
   const totalSpent = activeBudgets.reduce(
-    (sum, b) => sum + computeBudgetSpent(b, expenses),
+    (sum, b) => sum + computeBudgetSpent(b, expenses, safeToday),
     0,
   );
 
@@ -170,7 +215,7 @@ export function BudgetsClient({
       setNotice({ type: "success", text: result.message });
       reset({
         categoryId: "",
-        amount: 0,
+        amount: "" as unknown as number,
         period: values.period,
         startsOn: values.startsOn,
         endsOn: "",
@@ -346,14 +391,17 @@ export function BudgetsClient({
 
               <div className="space-y-1.5">
                 <Label htmlFor="amount">Batas nominal</Label>
-                <Input
-                  id="amount"
-                  type="number"
-                  min="1"
-                  step="any"
-                  inputMode="decimal"
-                  aria-invalid={Boolean(errors.amount)}
-                  {...register("amount")}
+                <Controller
+                  control={control}
+                  name="amount"
+                  render={({ field }) => (
+                    <CurrencyInput
+                      id="amount"
+                      value={field.value}
+                      onValueChange={(val) => field.onChange(val)}
+                      aria-invalid={Boolean(errors.amount)}
+                    />
+                  )}
                 />
                 {errors.amount && (
                   <p className="text-xs text-expense">
@@ -395,7 +443,7 @@ export function BudgetsClient({
               </div>
 
               <Button type="submit" className="w-full" disabled={isPending}>
-                {isPending ? "Menyimpan…" : "Simpan anggaran"}
+                {isPending ? "MenyimpanÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦" : "Simpan anggaran"}
               </Button>
             </form>
           </CardContent>
@@ -423,7 +471,7 @@ export function BudgetsClient({
                     ? categoryMap.get(budget.category_id)
                     : null;
                   const limit = Number(budget.amount || 0);
-                  const spent = computeBudgetSpent(budget, expenses);
+                  const spent = computeBudgetSpent(budget, expenses, safeToday);
                   const pct =
                     limit > 0
                       ? Math.min(100, Math.round((spent / limit) * 100))
@@ -609,14 +657,17 @@ export function BudgetsClient({
 
             <div className="space-y-1.5">
               <Label htmlFor="edit-budget-amount">Batas nominal</Label>
-              <Input
-                id="edit-budget-amount"
-                type="number"
-                min="1"
-                step="any"
-                inputMode="decimal"
-                aria-invalid={Boolean(editForm.formState.errors.amount)}
-                {...editForm.register("amount")}
+              <Controller
+                control={editForm.control}
+                name="amount"
+                render={({ field }) => (
+                  <CurrencyInput
+                    id="edit-budget-amount"
+                    value={field.value}
+                    onValueChange={(val) => field.onChange(val)}
+                    aria-invalid={Boolean(editForm.formState.errors.amount)}
+                  />
+                )}
               />
               {editForm.formState.errors.amount && (
                 <p className="text-xs text-expense">
@@ -667,7 +718,7 @@ export function BudgetsClient({
                 Batal
               </Button>
               <Button type="submit" disabled={isPending}>
-                {isPending ? "Menyimpan…" : "Simpan perubahan"}
+                {isPending ? "MenyimpanÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦" : "Simpan perubahan"}
               </Button>
             </div>
           </form>

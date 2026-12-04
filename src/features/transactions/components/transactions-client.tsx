@@ -9,7 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useState, useTransition } from "react";
-import { useForm, useWatch, type Resolver } from "react-hook-form";
+import { Controller, useForm, useWatch, type Resolver } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,6 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
+import { CurrencyInput } from "@/components/shared/currency-input";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FormNotice, type Notice } from "@/features/auth/components/auth-ui";
 import {
@@ -67,6 +68,7 @@ interface TransactionsClientProps {
   categories: CategoryRow[];
   transactions: TransactionRow[];
   defaultCurrency: string;
+  today: string;
 }
 
 export function TransactionsClient({
@@ -74,6 +76,7 @@ export function TransactionsClient({
   categories,
   transactions,
   defaultCurrency,
+  today,
 }: TransactionsClientProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [filterType, setFilterType] = useState<"all" | TransactionRow["type"]>(
@@ -85,7 +88,7 @@ export function TransactionsClient({
   const [isPending, startTransition] = useTransition();
 
   const activeAccounts = accounts.filter((item) => !item.is_archived);
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = today || new Date().toISOString().slice(0, 10);
 
   const {
     register,
@@ -104,7 +107,7 @@ export function TransactionsClient({
       accountId: activeAccounts[0]?.id ?? "",
       transferAccountId: activeAccounts[1]?.id ?? "",
       categoryId: "",
-      amount: 0,
+      amount: "" as unknown as number,
       occurredOn: todayIso,
       note: "",
     },
@@ -120,7 +123,7 @@ export function TransactionsClient({
       accountId: "",
       transferAccountId: "",
       categoryId: "",
-      amount: 0,
+      amount: "" as unknown as number,
       occurredOn: todayIso,
       note: "",
     },
@@ -225,7 +228,7 @@ export function TransactionsClient({
         accountId: values.accountId,
         transferAccountId: values.transferAccountId,
         categoryId: "",
-        amount: 0,
+        amount: "" as unknown as number,
         occurredOn: values.occurredOn,
         note: "",
       });
@@ -467,14 +470,17 @@ export function TransactionsClient({
 
                 <div className="space-y-1.5">
                   <Label htmlFor="amount">Nominal</Label>
-                  <Input
-                    id="amount"
-                    type="number"
-                    min="1"
-                    step="any"
-                    inputMode="decimal"
-                    aria-invalid={Boolean(errors.amount)}
-                    {...register("amount")}
+                  <Controller
+                    control={control}
+                    name="amount"
+                    render={({ field }) => (
+                      <CurrencyInput
+                        id="amount"
+                        value={field.value}
+                        onValueChange={(val) => field.onChange(val)}
+                        aria-invalid={Boolean(errors.amount)}
+                      />
+                    )}
                   />
                   {errors.amount && (
                     <p className="text-xs text-expense">
@@ -515,7 +521,7 @@ export function TransactionsClient({
                 </div>
 
                 <Button type="submit" className="w-full" disabled={isPending}>
-                  {isPending ? "Menyimpan…" : "Simpan transaksi"}
+                  {isPending ? "MenyimpanÃ¢â‚¬Â¦" : "Simpan transaksi"}
                 </Button>
               </form>
             </CardContent>
@@ -640,7 +646,7 @@ export function TransactionsClient({
                           </div>
                           <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                             <span>{tx.occurred_on}</span>
-                            <span>·</span>
+                            <span>Ã‚Â·</span>
                             <span>
                               {sourceAccount?.name ?? "Rekening terhapus"}
                             </span>
@@ -833,14 +839,17 @@ export function TransactionsClient({
 
             <div className="space-y-1.5">
               <Label htmlFor="edit-amount">Nominal</Label>
-              <Input
-                id="edit-amount"
-                type="number"
-                min="1"
-                step="any"
-                inputMode="decimal"
-                aria-invalid={Boolean(editForm.formState.errors.amount)}
-                {...editForm.register("amount")}
+              <Controller
+                control={editForm.control}
+                name="amount"
+                render={({ field }) => (
+                  <CurrencyInput
+                    id="edit-amount"
+                    value={field.value}
+                    onValueChange={(val) => field.onChange(val)}
+                    aria-invalid={Boolean(editForm.formState.errors.amount)}
+                  />
+                )}
               />
               {editForm.formState.errors.amount && (
                 <p className="text-xs text-expense">
@@ -889,7 +898,7 @@ export function TransactionsClient({
                 Batal
               </Button>
               <Button type="submit" disabled={isPending}>
-                {isPending ? "Menyimpan…" : "Simpan perubahan"}
+                {isPending ? "MenyimpanÃ¢â‚¬Â¦" : "Simpan perubahan"}
               </Button>
             </div>
           </form>

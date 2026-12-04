@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SavingGoalsClient } from "@/features/saving-goals/components/saving-goals-client";
+import { DEFAULT_TIMEZONE } from "@/lib/constants";
+import { toDateKey } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Target Tabungan" };
@@ -31,16 +33,20 @@ async function SavingGoalsContent() {
         .order("contributed_on", { ascending: false }),
       supabase
         .from("profiles")
-        .select("currency")
+        .select("currency, timezone")
         .eq("id", userId)
         .maybeSingle(),
     ]);
+
+  const timeZone = profile?.timezone ?? DEFAULT_TIMEZONE;
+  const today = toDateKey(new Date(), timeZone) ?? "";
 
   return (
     <SavingGoalsClient
       goals={goals ?? []}
       contributions={contributions ?? []}
       defaultCurrency={profile?.currency ?? "IDR"}
+      today={today}
     />
   );
 }

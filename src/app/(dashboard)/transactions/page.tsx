@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TransactionsClient } from "@/features/transactions/components/transactions-client";
+import { DEFAULT_TIMEZONE } from "@/lib/constants";
+import { toDateKey } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Transaksi" };
@@ -39,8 +41,15 @@ async function TransactionsContent() {
       .eq("user_id", userId)
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false }),
-    supabase.from("profiles").select("currency").eq("id", userId).maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("currency, timezone")
+      .eq("id", userId)
+      .maybeSingle(),
   ]);
+
+  const timeZone = profile?.timezone ?? DEFAULT_TIMEZONE;
+  const today = toDateKey(new Date(), timeZone) ?? "";
 
   return (
     <TransactionsClient
@@ -48,6 +57,7 @@ async function TransactionsContent() {
       categories={categories ?? []}
       transactions={transactions ?? []}
       defaultCurrency={profile?.currency ?? "IDR"}
+      today={today}
     />
   );
 }

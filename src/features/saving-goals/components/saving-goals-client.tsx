@@ -9,7 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useState, useTransition } from "react";
-import { useForm, useWatch, type Resolver } from "react-hook-form";
+import { Controller, useForm, useWatch, type Resolver } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
+import { CurrencyInput } from "@/components/shared/currency-input";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FormNotice, type Notice } from "@/features/auth/components/auth-ui";
 import {
@@ -64,17 +65,19 @@ interface SavingGoalsClientProps {
   goals: SavingGoalRow[];
   contributions: ContributionRow[];
   defaultCurrency: string;
+  today: string;
 }
 
 export function SavingGoalsClient({
   goals,
   contributions,
   defaultCurrency,
+  today,
 }: SavingGoalsClientProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = today || new Date().toISOString().slice(0, 10);
   const openGoals = goals.filter((g) => g.status !== "cancelled");
 
   const goalForm = useForm<CreateSavingGoalValues>({
@@ -83,7 +86,7 @@ export function SavingGoalsClient({
     ) as Resolver<CreateSavingGoalValues>,
     defaultValues: {
       name: "",
-      targetAmount: 0,
+      targetAmount: "" as unknown as number,
       targetDate: "",
       note: "",
     },
@@ -95,7 +98,7 @@ export function SavingGoalsClient({
     ) as Resolver<AddGoalContributionValues>,
     defaultValues: {
       goalId: openGoals[0]?.id ?? "",
-      amount: 0,
+      amount: "" as unknown as number,
       contributedOn: todayIso,
       note: "",
     },
@@ -140,7 +143,7 @@ export function SavingGoalsClient({
       setNotice({ type: "success", text: result.message });
       goalForm.reset({
         name: "",
-        targetAmount: 0,
+        targetAmount: "" as unknown as number,
         targetDate: "",
         note: "",
       });
@@ -159,7 +162,7 @@ export function SavingGoalsClient({
       setNotice({ type: "success", text: result.message });
       contribForm.reset({
         goalId: values.goalId,
-        amount: 0,
+        amount: "" as unknown as number,
         contributedOn: values.contributedOn,
         note: "",
       });
@@ -272,16 +275,19 @@ export function SavingGoalsClient({
 
                 <div className="space-y-1.5">
                   <Label htmlFor="targetAmount">Target nominal</Label>
-                  <Input
-                    id="targetAmount"
-                    type="number"
-                    min="1"
-                    step="any"
-                    inputMode="decimal"
-                    aria-invalid={Boolean(
-                      goalForm.formState.errors.targetAmount,
+                  <Controller
+                    control={goalForm.control}
+                    name="targetAmount"
+                    render={({ field }) => (
+                      <CurrencyInput
+                        id="targetAmount"
+                        value={field.value}
+                        onValueChange={(val) => field.onChange(val)}
+                        aria-invalid={Boolean(
+                          goalForm.formState.errors.targetAmount,
+                        )}
+                      />
                     )}
-                    {...goalForm.register("targetAmount")}
                   />
                   {goalForm.formState.errors.targetAmount && (
                     <p className="text-xs text-expense">
@@ -322,7 +328,7 @@ export function SavingGoalsClient({
                 </div>
 
                 <Button type="submit" className="w-full" disabled={isPending}>
-                  {isPending ? "Menyimpan…" : "Simpan target"}
+                  {isPending ? "MenyimpanÃ¢â‚¬Â¦" : "Simpan target"}
                 </Button>
               </form>
             </CardContent>
@@ -374,16 +380,19 @@ export function SavingGoalsClient({
 
                   <div className="space-y-1.5">
                     <Label htmlFor="contribAmount">Nominal setoran</Label>
-                    <Input
-                      id="contribAmount"
-                      type="number"
-                      min="1"
-                      step="any"
-                      inputMode="decimal"
-                      aria-invalid={Boolean(
-                        contribForm.formState.errors.amount,
+                    <Controller
+                      control={contribForm.control}
+                      name="amount"
+                      render={({ field }) => (
+                        <CurrencyInput
+                          id="contribAmount"
+                          value={field.value}
+                          onValueChange={(val) => field.onChange(val)}
+                          aria-invalid={Boolean(
+                            contribForm.formState.errors.amount,
+                          )}
+                        />
                       )}
-                      {...contribForm.register("amount")}
                     />
                     {contribForm.formState.errors.amount && (
                       <p className="text-xs text-expense">
@@ -426,7 +435,7 @@ export function SavingGoalsClient({
                     className="w-full"
                     disabled={isPending}
                   >
-                    {isPending ? "Mencatat…" : "Tambah setoran"}
+                    {isPending ? "MencatatÃ¢â‚¬Â¦" : "Tambah setoran"}
                   </Button>
                 </form>
               </CardContent>
@@ -476,7 +485,7 @@ export function SavingGoalsClient({
                           <p className="text-xs text-muted-foreground">
                             {goal.note || "Target tabungan pribadi"}
                             {goal.target_date
-                              ? ` · Target ${goal.target_date}`
+                              ? ` Ã‚Â· Target ${goal.target_date}`
                               : ""}
                           </p>
                         </div>
