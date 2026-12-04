@@ -100,12 +100,23 @@ export async function askAiCompanionAction(
     .reduce((s, t) => s + Number(t.amount || 0), 0);
   const net = income - expense;
   const activeBudgets = (budgets ?? []).filter((b) => b.is_active).length;
-  const activeGoals = (goals ?? []).filter((g) => g.status === "active").length;
+  const activeGoals = (goals ?? []).filter((g) => g.status === "active");
+
+  const goalSummary =
+    activeGoals.length > 0
+      ? activeGoals
+          .slice(0, 3)
+          .map(
+            (g) =>
+              `${g.name} (target ${formatNumberId(Number(g.target_amount || 0))})`,
+          )
+          .join(", ")
+      : "belum ada target aktif";
 
   const replyText = [
     `Ringkasan kondisi keuangan Anda (${currency}) untuk pertanyaan "${prompt}":`,
     `• Pemasukan tercatat: ${formatNumberId(income)} | Pengeluaran tercatat: ${formatNumberId(expense)} | Selisih arus kas: ${formatNumberId(net)}.`,
-    `• Anggaran aktif: ${activeBudgets} rencana | Target tabungan aktif: ${activeGoals} target.`,
+    `• Anggaran aktif: ${activeBudgets} rencana | Target tabungan aktif: ${activeGoals.length} (${goalSummary}).`,
     net < 0
       ? "Saran: Pengeluaran saat ini melampaui pemasukan. Tinjau pos pengeluaran terbesar di menu Analitik dan batasi anggaran prioritas."
       : "Saran: Arus kas Anda positif. Pertimbangkan mengalokasikan sebagian selisih ke target tabungan aktif secara konsisten.",

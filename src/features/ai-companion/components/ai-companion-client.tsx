@@ -93,9 +93,9 @@ export function AiCompanionClient({
             placeholder="Tanyakan evaluasi arus kas atau anggaran..."
             disabled={isPending}
           />
-          <Button type="submit" disabled={isPending}>
+          <Button type="submit" disabled={isPending} className="shrink-0">
             <Send className="mr-1.5 size-4" />
-            {isPending ? "Mengirim…" : "Kirim"}
+            {isPending ? "Mengirim..." : "Kirim"}
           </Button>
         </form>
       </CardContent>
