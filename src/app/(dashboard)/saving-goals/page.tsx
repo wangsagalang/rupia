@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
+import { SavingGoalsOverview } from "@/components/shared/saving-goals-overview";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SavingGoalsClient } from "@/features/saving-goals/components/saving-goals-client";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
@@ -38,16 +39,26 @@ async function SavingGoalsContent() {
         .maybeSingle(),
     ]);
 
+  const goalList = goals ?? [];
+  const contributionList = contributions ?? [];
   const timeZone = profile?.timezone ?? DEFAULT_TIMEZONE;
   const today = toDateKey(new Date(), timeZone) ?? "";
+  const defaultCurrency = profile?.currency ?? "IDR";
 
   return (
-    <SavingGoalsClient
-      goals={goals ?? []}
-      contributions={contributions ?? []}
-      defaultCurrency={profile?.currency ?? "IDR"}
-      today={today}
-    />
+    <div className="space-y-6">
+      <SavingGoalsOverview
+        goals={goalList}
+        contributions={contributionList}
+        defaultCurrency={defaultCurrency}
+      />
+      <SavingGoalsClient
+        goals={goalList}
+        contributions={contributionList}
+        defaultCurrency={defaultCurrency}
+        today={today}
+      />
+    </div>
   );
 }
 

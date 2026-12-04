@@ -1,9 +1,11 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { FileSpreadsheet } from "lucide-react";
 import { Suspense } from "react";
+import { AmountText } from "@/components/shared/amount-text";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { StatBlock } from "@/components/shared/stat-block";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -18,6 +20,7 @@ import {
   type ExportAccountSummary,
   type ExportTransactionRow,
 } from "@/features/reports/components/export-reports-button";
+import { summarizeMonthlyCashflow } from "@/lib/finance-queries";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Laporan" };
@@ -62,6 +65,7 @@ async function ReportsContent() {
   const defaultCurrency = profile?.currency ?? "IDR";
   const accountList = accounts ?? [];
   const txList = transactions ?? [];
+  const monthlyCashflow = summarizeMonthlyCashflow(txList);
 
   const totalIncome = txList
     .filter((t) => t.type === "income")
@@ -128,7 +132,66 @@ async function ReportsContent() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatBlock
+          label="Pemasukan bulan ini"
+          value={
+            <AmountText
+              value={monthlyCashflow.monthlyIncome}
+              currency={defaultCurrency}
+              tone="income"
+              withSign
+            />
+          }
+          sublabel={`Periode ${monthlyCashflow.monthKey}`}
+          accent="income"
+        />
+
+        <StatBlock
+          label="Pengeluaran bulan ini"
+          value={
+            <AmountText
+              value={monthlyCashflow.monthlyExpense}
+              currency={defaultCurrency}
+              tone="expense"
+              withSign={monthlyCashflow.monthlyExpense > 0}
+            />
+          }
+          sublabel={`Periode ${monthlyCashflow.monthKey}`}
+          accent="expense"
+        />
+
+        <StatBlock
+          label="Arus kas bersih bulan ini"
+          value={
+            <AmountText
+              value={monthlyCashflow.monthlyNet}
+              currency={defaultCurrency}
+              tone="auto"
+              withSign
+            />
+          }
+          sublabel={`Periode ${monthlyCashflow.monthKey}`}
+          accent="sage"
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-semibold tracking-tight text-foreground sm:text-base">
+            Rekap Keseluruhan
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Total akumulasi transaksi dan saldo berjalan per rekening.
+          </p>
+        </div>
+        <ExportReportsButton
+          accounts={exportAccounts}
+          transactions={exportTransactions}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Akumulasi pemasukan</CardDescription>
@@ -159,97 +222,62 @@ async function ReportsContent() {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Total transfer antar-rekening</CardDescription>
+            <CardDescription>Akumulasi transfer</CardDescription>
             <CardTitle className="font-heading text-2xl">
               <CurrencyDisplay
                 amount={totalTransfer}
                 currency={defaultCurrency}
                 size="lg"
-                tone="neutral"
               />
-            </CardTitle>
-          </CardHeader>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Jumlah transaksi tercatat</CardDescription>
-            <CardTitle className="font-heading text-2xl">
-              {txList.length} transaksi
             </CardTitle>
           </CardHeader>
         </Card>
       </div>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-          <div>
-            <CardTitle className="font-heading">
-              Ringkasan posisi saldo per rekening
-            </CardTitle>
-            <CardDescription>
-              Reconciliasi saldo awal, mutasi transaksi, dan status arsip setiap
-              rekening.
-            </CardDescription>
-          </div>
-          <ExportReportsButton
-            accounts={exportAccounts}
-            transactions={exportTransactions}
-          />
+        <CardHeader>
+          <CardTitle>Ringkasan saldo rekening</CardTitle>
+          <CardDescription>
+            Perbandingan saldo awal dan saldo akhir seluruh rekening.
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          {accountList.length === 0 ? (
+          {exportAccounts.length === 0 ? (
             <EmptyState
               icon={FileSpreadsheet}
-              title="Belum ada data rekening"
-              description="Tambahkan rekening dan catat transaksi terlebih dahulu untuk menyusun laporan."
+              title="Belum ada rekening"
+              description="Tambahkan rekening terlebih dahulu untuk melihat laporan saldo."
             />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b text-xs text-muted-foreground">
-                    <th className="py-2.5 pr-4 font-medium">Rekening</th>
-                    <th className="px-4 py-2.5 font-medium">Status</th>
-                    <th className="px-4 py-2.5 text-right font-medium">
-                      Saldo Awal
-                    </th>
-                    <th className="py-2.5 pl-4 text-right font-medium">
-                      Saldo Akhir
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {accountList.map((acc) => (
-                    <tr key={acc.id}>
-                      <td className="py-3 pr-4 font-medium">{acc.name}</td>
-                      <td className="px-4 py-3">
-                        <Badge
-                          variant={acc.is_archived ? "outline" : "secondary"}
-                        >
-                          {acc.is_archived ? "Diarsipkan" : "Aktif"}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <CurrencyDisplay
-                          amount={Number(acc.initial_balance || 0)}
-                          currency={acc.currency}
-                          size="sm"
-                          tone="neutral"
-                        />
-                      </td>
-                      <td className="py-3 pl-4 text-right">
-                        <CurrencyDisplay
-                          amount={balanceByAccount.get(acc.id) ?? 0}
-                          currency={acc.currency}
-                          size="sm"
-                          tone="auto"
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="divide-y divide-border">
+              {exportAccounts.map((acc, idx) => (
+                <div
+                  key={`${acc.name}-${idx}`}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-medium text-foreground">
+                        {acc.name}
+                      </p>
+                      <Badge variant="secondary">{acc.status}</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Saldo awal:{" "}
+                      <CurrencyDisplay
+                        amount={acc.initialBalance}
+                        currency={acc.currency ?? defaultCurrency}
+                      />
+                    </p>
+                  </div>
+                  <AmountText
+                    value={acc.currentBalance}
+                    currency={acc.currency ?? defaultCurrency}
+                    tone="auto"
+                    className="text-sm sm:text-base"
+                  />
+                </div>
+              ))}
             </div>
           )}
         </CardContent>
@@ -263,7 +291,7 @@ export default function ReportsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Laporan"
-        description="Rekapitulasi arus kas dan posisi saldo akhir seluruh rekening Anda."
+        description="Pantau akumulasi arus kas, saldo rekening, dan unduh rekap laporan Anda."
       />
       <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
         <ReportsContent />

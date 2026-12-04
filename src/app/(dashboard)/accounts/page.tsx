@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AccountsOverviewList } from "@/components/shared/accounts-overview-list";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AccountsClient } from "@/features/accounts/components/accounts-client";
@@ -26,11 +27,20 @@ async function AccountsContent() {
     supabase.from("profiles").select("currency").eq("id", userId).maybeSingle(),
   ]);
 
+  const accountList = accounts ?? [];
+  const defaultCurrency = profile?.currency ?? "IDR";
+
   return (
-    <AccountsClient
-      accounts={accounts ?? []}
-      defaultCurrency={profile?.currency ?? "IDR"}
-    />
+    <div className="space-y-6">
+      <AccountsOverviewList
+        accounts={accountList}
+        defaultCurrency={defaultCurrency}
+      />
+      <AccountsClient
+        accounts={accountList}
+        defaultCurrency={defaultCurrency}
+      />
+    </div>
   );
 }
 

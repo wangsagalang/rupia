@@ -1,9 +1,11 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { BarChart3 } from "lucide-react";
 import { Suspense } from "react";
+import { AmountText } from "@/components/shared/amount-text";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { StatBlock } from "@/components/shared/stat-block";
 import {
   Card,
   CardContent,
@@ -13,6 +15,7 @@ import {
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { summarizeMonthlyCashflow } from "@/lib/finance-queries";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Analitik" };
@@ -74,6 +77,8 @@ async function AnalyticsContent() {
   const txList = transactions ?? [];
   const defaultCurrency = profile?.currency ?? "IDR";
   const categoryMap = new Map((categories ?? []).map((c) => [c.id, c.name]));
+
+  const monthlyCashflow = summarizeMonthlyCashflow(txList);
 
   const totalIncome = txList
     .filter((tx) => tx.type === "income")
@@ -146,6 +151,50 @@ async function AnalyticsContent() {
 
   return (
     <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatBlock
+          label="Pemasukan bulan ini"
+          value={
+            <AmountText
+              value={monthlyCashflow.monthlyIncome}
+              currency={defaultCurrency}
+              tone="income"
+              withSign
+            />
+          }
+          sublabel={`Periode ${monthlyCashflow.monthKey}`}
+          accent="income"
+        />
+
+        <StatBlock
+          label="Pengeluaran bulan ini"
+          value={
+            <AmountText
+              value={monthlyCashflow.monthlyExpense}
+              currency={defaultCurrency}
+              tone="expense"
+              withSign={monthlyCashflow.monthlyExpense > 0}
+            />
+          }
+          sublabel={`Periode ${monthlyCashflow.monthKey}`}
+          accent="expense"
+        />
+
+        <StatBlock
+          label="Arus kas bersih bulan ini"
+          value={
+            <AmountText
+              value={monthlyCashflow.monthlyNet}
+              currency={defaultCurrency}
+              tone="auto"
+              withSign
+            />
+          }
+          sublabel={`Periode ${monthlyCashflow.monthKey}`}
+          accent="sage"
+        />
+      </div>
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
@@ -158,137 +207,109 @@ async function AnalyticsContent() {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>
-              Rata-rata belanja harian (30 hari)
-            </CardDescription>
+            <CardDescription>Rata-rata pengeluaran harian (30 hari)</CardDescription>
             <CardTitle className="font-heading text-2xl">
-              <CurrencyDisplay
-                amount={dailyAvgExpense}
-                currency={defaultCurrency}
-                size="lg"
-                tone="expense"
-              />
+              <CurrencyDisplay amount={dailyAvgExpense} currency={defaultCurrency} />
             </CardTitle>
           </CardHeader>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Pos pengeluaran terbesar</CardDescription>
-            <CardTitle className="font-heading text-xl">
+            <CardDescription>Kategori pengeluaran terbesar</CardDescription>
+            <CardTitle className="font-heading text-2xl">
               {topCategory ? topCategory.name : "Belum ada data"}
             </CardTitle>
           </CardHeader>
         </Card>
       </div>
 
-      {txList.length === 0 ? (
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
-          <CardContent className="pt-6">
-            <EmptyState
-              icon={BarChart3}
-              title="Belum ada data untuk dianalisis"
-              description="Catat pemasukan dan pengeluaran di menu Transaksi untuk melihat distribusi kategori dan tren bulanan."
-            />
+          <CardHeader>
+            <CardTitle>Rincian pengeluaran per kategori</CardTitle>
+            <CardDescription>
+              Persentase porsi pengeluaran berdasarkan kategori.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {categoryBreakdown.length === 0 ? (
+              <EmptyState
+                icon={BarChart3}
+                title="Belum ada data pengeluaran"
+                description="Catat transaksi pengeluaran untuk melihat rincian per kategori."
+              />
+            ) : (
+              <div className="space-y-4">
+                {categoryBreakdown.map((item) => (
+                  <div key={item.id} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                      <span className="font-medium text-foreground">
+                        {item.name}
+                      </span>
+                      <span className="text-muted-foreground">
+                        <CurrencyDisplay
+                          amount={item.amount}
+                          currency={defaultCurrency}
+                        />{" "}
+                        ({item.pct}%)
+                      </span>
+                    </div>
+                    <Progress value={item.pct} />
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
-      ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-heading">
-                Distribusi pengeluaran per kategori
-              </CardTitle>
-              <CardDescription>
-                Proporsi belanja berdasarkan kategori yang tercatat.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {categoryBreakdown.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Belum ada catatan pengeluaran.
-                </p>
-              ) : (
-                <ul className="space-y-4">
-                  {categoryBreakdown.map((item) => (
-                    <li key={item.id} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="font-medium">{item.name}</span>
-                        <span className="text-muted-foreground">
-                          <CurrencyDisplay
-                            amount={item.amount}
-                            currency={defaultCurrency}
-                            size="sm"
-                            tone="neutral"
-                          />{" "}
-                          ({item.pct}%)
-                        </span>
-                      </div>
-                      <Progress value={item.pct} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-heading">
-                Arus kas bulanan (6 bulan terakhir)
-              </CardTitle>
-              <CardDescription>
-                Perbandingan pemasukan dan pengeluaran setiap bulan.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {monthlySeries.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Belum ada transaksi pemasukan atau pengeluaran.
-                </p>
-              ) : (
-                <ul className="divide-y">
-                  {monthlySeries.map(([ym, stats]) => {
-                    const net = stats.income - stats.expense;
-                    return (
-                      <li
-                        key={ym}
-                        className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                      >
-                        <div>
-                          <p className="font-medium">{formatMonthLabel(ym)}</p>
-                          <p className="text-xs text-muted-foreground">
-                            Masuk{" "}
-                            <CurrencyDisplay
-                              amount={stats.income}
-                              currency={defaultCurrency}
-                              size="sm"
-                              tone="income"
-                            />{" "}
-                            · Keluar{" "}
-                            <CurrencyDisplay
-                              amount={stats.expense}
-                              currency={defaultCurrency}
-                              size="sm"
-                              tone="expense"
-                            />
-                          </p>
-                        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Tren bulanan (6 periode terakhir)</CardTitle>
+            <CardDescription>
+              Perbandingan pemasukan dan pengeluaran per bulan.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {monthlySeries.length === 0 ? (
+              <EmptyState
+                icon={BarChart3}
+                title="Belum ada tren bulanan"
+                description="Riwayat transaksi lintas bulan akan muncul di sini."
+              />
+            ) : (
+              <div className="space-y-3">
+                {monthlySeries.map(([ym, values]) => (
+                  <div
+                    key={ym}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border p-3 text-sm"
+                  >
+                    <span className="font-medium text-foreground">
+                      {formatMonthLabel(ym)}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
+                      <span className="text-income">
+                        +
                         <CurrencyDisplay
-                          amount={net}
+                          amount={values.income}
                           currency={defaultCurrency}
-                          tone="auto"
-                          signed
                         />
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      )}
+                      </span>
+                      <span className="text-expense">
+                        -
+                        <CurrencyDisplay
+                          amount={values.expense}
+                          currency={defaultCurrency}
+                        />
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
@@ -298,7 +319,7 @@ export default function AnalyticsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Analitik"
-        description="Analisis pola pengeluaran, rasio tabungan, dan tren arus kas bulanan Anda."
+        description="Analisis rasio tabungan, rata-rata pengeluaran harian, kategori, dan tren bulanan."
       />
       <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
         <AnalyticsContent />

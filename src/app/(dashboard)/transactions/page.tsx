@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
+import { TransactionsFeedSection } from "@/components/shared/transactions-feed-section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TransactionsClient } from "@/features/transactions/components/transactions-client";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
@@ -48,17 +49,36 @@ async function TransactionsContent() {
       .maybeSingle(),
   ]);
 
+  const accountList = accounts ?? [];
+  const categoryList = categories ?? [];
+  const transactionList = transactions ?? [];
   const timeZone = profile?.timezone ?? DEFAULT_TIMEZONE;
   const today = toDateKey(new Date(), timeZone) ?? "";
+  const defaultCurrency = profile?.currency ?? "IDR";
+
+  const accountNamesById = Object.fromEntries(
+    accountList.map((acc) => [acc.id, acc.name]),
+  );
+  const categoryNamesById = Object.fromEntries(
+    categoryList.map((cat) => [cat.id, cat.name]),
+  );
 
   return (
-    <TransactionsClient
-      accounts={accounts ?? []}
-      categories={categories ?? []}
-      transactions={transactions ?? []}
-      defaultCurrency={profile?.currency ?? "IDR"}
-      today={today}
-    />
+    <div className="space-y-6">
+      <TransactionsFeedSection
+        transactions={transactionList}
+        accountNamesById={accountNamesById}
+        categoryNamesById={categoryNamesById}
+        defaultCurrency={defaultCurrency}
+      />
+      <TransactionsClient
+        accounts={accountList}
+        categories={categoryList}
+        transactions={transactionList}
+        defaultCurrency={defaultCurrency}
+        today={today}
+      />
+    </div>
   );
 }
 

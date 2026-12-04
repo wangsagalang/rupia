@@ -1,10 +1,13 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, Compass, Target } from "lucide-react";
+import { ArrowUpRight, Target } from "lucide-react";
 import { Suspense } from "react";
+import { AmountText } from "@/components/shared/amount-text";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
+import { DateText } from "@/components/shared/date-text";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { StatBlock } from "@/components/shared/stat-block";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -88,6 +91,10 @@ async function FinancialJourneyContent() {
     (sum, g) => sum + (savedByGoal.get(g.id) ?? 0),
     0,
   );
+  const totalTargetAllGoals = goalList.reduce(
+    (sum, g) => sum + Number(g.target_amount || 0),
+    0,
+  );
   const completedCount = goalList.filter(
     (g) => g.status === "completed",
   ).length;
@@ -95,52 +102,50 @@ async function FinancialJourneyContent() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Saldo awal rekening aktif</CardDescription>
-            <CardTitle className="font-heading text-2xl">
-              <CurrencyDisplay
-                amount={initialTotal}
-                currency={defaultCurrency}
-                size="lg"
-                tone="auto"
-              />
-            </CardTitle>
-          </CardHeader>
-        </Card>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatBlock
+          label="Saldo awal rekening aktif"
+          value={
+            <AmountText
+              value={initialTotal}
+              currency={defaultCurrency}
+              tone="auto"
+            />
+          }
+          sublabel={`${activeAccounts.length} rekening aktif`}
+          accent="forest"
+        />
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Akumulasi setoran target</CardDescription>
-            <CardTitle className="font-heading text-2xl">
-              <CurrencyDisplay
-                amount={totalSavedAllGoals}
-                currency={defaultCurrency}
-                size="lg"
-                tone="income"
-              />
-            </CardTitle>
-          </CardHeader>
-        </Card>
+        <StatBlock
+          label="Akumulasi setoran target"
+          value={
+            <AmountText
+              value={totalSavedAllGoals}
+              currency={defaultCurrency}
+              tone="income"
+            />
+          }
+          sublabel={`Dari ${goalList.length} target tabungan`}
+          accent="income"
+        />
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Target tercapai</CardDescription>
-            <CardTitle className="font-heading text-2xl">
-              {completedCount} / {goalList.length}
-            </CardTitle>
-          </CardHeader>
-        </Card>
+        <StatBlock
+          label="Target tercapai"
+          value={`${completedCount} / ${goalList.length}`}
+          sublabel="Status capaian tujuan"
+          accent="sage"
+        />
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Anggaran aktif</CardDescription>
-            <CardTitle className="font-heading text-2xl">
-              {activeBudgetCount} rencana
-            </CardTitle>
-          </CardHeader>
-        </Card>
+        <StatBlock
+          label="Anggaran aktif"
+          value={`${activeBudgetCount} rencana`}
+          sublabel={
+            totalTargetAllGoals > 0
+              ? `Target dana ${defaultCurrency}`
+              : "Belum ada batas target"
+          }
+          accent="forest"
+        />
       </div>
 
       <Card>
@@ -158,7 +163,7 @@ async function FinancialJourneyContent() {
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
             Kelola target
-            <ArrowUpRight className="ml-1 size-4" />
+            <ArrowUpRight className="ml-1 h-3.5 w-3.5" />
           </Link>
         </CardHeader>
         <CardContent>
@@ -166,10 +171,10 @@ async function FinancialJourneyContent() {
             <EmptyState
               icon={Target}
               title="Belum ada target tabungan"
-              description="Mulai tetapkan target tabungan di halaman Target Tabungan untuk memantau perjalanan finansial Anda."
+              description="Mulai buat target tabungan untuk memantau progres perjalanan keuangan Anda."
             />
           ) : (
-            <ul className="divide-y">
+            <div className="space-y-4">
               {goalList.map((goal) => {
                 const target = Number(goal.target_amount || 0);
                 const saved = savedByGoal.get(goal.id) ?? 0;
@@ -177,51 +182,56 @@ async function FinancialJourneyContent() {
                   target > 0
                     ? Math.min(100, Math.round((saved / target) * 100))
                     : 0;
+                const statusLabel =
+                  GOAL_STATUS_LABELS[String(goal.status ?? "active")] ??
+                  String(goal.status ?? "Aktif");
 
                 return (
-                  <li
+                  <div
                     key={goal.id}
-                    className="space-y-2.5 py-4 first:pt-0 last:pb-0"
+                    className="space-y-2 rounded-xl border border-border p-3.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Compass className="size-4 text-muted-foreground" />
-                        <span className="font-medium">{goal.name}</span>
-                        <Badge variant="secondary">
-                          {GOAL_STATUS_LABELS[goal.status] ?? goal.status}
-                        </Badge>
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-medium text-foreground">
+                            {goal.name || "Target Tabungan"}
+                          </p>
+                          <Badge variant="secondary">{statusLabel}</Badge>
+                        </div>
+                        {goal.target_date ? (
+                          <p className="text-xs text-muted-foreground">
+                            Target tanggal:{" "}
+                            <DateText value={goal.target_date} variant="medium" />
+                          </p>
+                        ) : null}
                       </div>
-                      <span className="text-xs text-muted-foreground">
-                        {goal.target_date
-                          ? `Target ${goal.target_date}`
-                          : "Tanpa tenggat tanggal"}
-                      </span>
-                    </div>
 
+                      <div className="text-right text-xs sm:text-sm">
+                        <span className="font-medium text-foreground">
+                          <CurrencyDisplay
+                            amount={saved}
+                            currency={defaultCurrency}
+                          />
+                        </span>
+                        <span className="text-muted-foreground">
+                          {" "}
+                          /{" "}
+                          <CurrencyDisplay
+                            amount={target}
+                            currency={defaultCurrency}
+                          />
+                        </span>
+                        <span className="ml-2 text-muted-foreground">
+                          ({pct}%)
+                        </span>
+                      </div>
+                    </div>
                     <Progress value={pct} />
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <span>
-                        <CurrencyDisplay
-                          amount={saved}
-                          currency={defaultCurrency}
-                          size="sm"
-                          tone="income"
-                        />{" "}
-                        /{" "}
-                        <CurrencyDisplay
-                          amount={target}
-                          currency={defaultCurrency}
-                          size="sm"
-                          tone="neutral"
-                        />
-                      </span>
-                      <span>{pct}% tercapai</span>
-                    </div>
-                  </li>
+                  </div>
                 );
               })}
-            </ul>
+            </div>
           )}
         </CardContent>
       </Card>
@@ -234,7 +244,7 @@ export default function FinancialJourneyPage() {
     <div className="space-y-6">
       <PageHeader
         title="Perjalanan Keuangan"
-        description="Pantau progres target tabungan, kesiapan anggaran, dan tonggak keuangan Anda."
+        description="Pantau progres jangka panjang saldo awal, target tabungan, dan rencana anggaran Anda."
       />
       <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
         <FinancialJourneyContent />
@@ -242,3 +252,4 @@ export default function FinancialJourneyPage() {
     </div>
   );
 }
+

@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { Suspense } from "react";
+import { BudgetsGoalsOverview } from "@/components/shared/budgets-goals-overview";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BudgetsClient } from "@/features/budgets/components/budgets-client";
@@ -48,17 +49,41 @@ async function BudgetsContent() {
       .maybeSingle(),
   ]);
 
+  const budgetList = budgets ?? [];
+  const categoryList = categories ?? [];
+  const expenseList = expenses ?? [];
   const timeZone = profile?.timezone ?? DEFAULT_TIMEZONE;
   const today = toDateKey(new Date(), timeZone) ?? "";
+  const defaultCurrency = profile?.currency ?? "IDR";
+
+  const categoryNamesById = Object.fromEntries(
+    categoryList.map((cat) => [cat.id, cat.name]),
+  );
+
+  const normalizedExpenseTransactions = expenseList.map((exp, idx) => ({
+    id: `exp-${idx}-${exp.occurred_on ?? ""}-${exp.category_id ?? "none"}`,
+    type: "expense" as const,
+    amount: Number(exp.amount || 0),
+    category_id: exp.category_id,
+    occurred_on: exp.occurred_on,
+  }));
 
   return (
-    <BudgetsClient
-      budgets={budgets ?? []}
-      categories={categories ?? []}
-      expenses={expenses ?? []}
-      defaultCurrency={profile?.currency ?? "IDR"}
-      today={today}
-    />
+    <div className="space-y-6">
+      <BudgetsGoalsOverview
+        budgets={budgetList}
+        transactions={normalizedExpenseTransactions}
+        categoryNamesById={categoryNamesById}
+        defaultCurrency={defaultCurrency}
+      />
+      <BudgetsClient
+        budgets={budgetList}
+        categories={categoryList}
+        expenses={expenseList}
+        defaultCurrency={defaultCurrency}
+        today={today}
+      />
+    </div>
   );
 }
 

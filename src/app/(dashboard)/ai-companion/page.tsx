@@ -1,8 +1,11 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AmountText } from "@/components/shared/amount-text";
 import { PageHeader } from "@/components/shared/page-header";
+import { StatBlock } from "@/components/shared/stat-block";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AiCompanionClient } from "@/features/ai-companion/components/ai-companion-client";
+import { summarizeMonthlyCashflow } from "@/lib/finance-queries";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Asisten AI" };
@@ -17,14 +20,34 @@ async function AiCompanionContent() {
     return null;
   }
 
-  const { data: latestConv } = await supabase
-    .from("ai_conversations")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("is_archived", false)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const [
+    { data: latestConv },
+    { data: accounts },
+    { data: transactions },
+    { data: profile },
+  ] = await Promise.all([
+    supabase
+      .from("ai_conversations")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("is_archived", false)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("accounts")
+      .select("id, name, initial_balance, is_archived")
+      .eq("user_id", userId),
+    supabase
+      .from("transactions")
+      .select("id, account_id, transfer_account_id, type, amount, occurred_on")
+      .eq("user_id", userId),
+    supabase
+      .from("profiles")
+      .select("currency")
+      .eq("id", userId)
+      .maybeSingle(),
+  ]);
 
   const messages = latestConv
     ? ((
@@ -37,11 +60,90 @@ async function AiCompanionContent() {
       ).data ?? [])
     : [];
 
+  const defaultCurrency = profile?.currency ?? "IDR";
+  const accountList = accounts ?? [];
+  const txList = transactions ?? [];
+
+  const balanceByAccount = new Map<string, number>();
+  for (const acc of accountList) {
+    balanceByAccount.set(acc.id, Number(acc.initial_balance || 0));
+  }
+  for (const tx of txList) {
+    const amt = Number(tx.amount || 0);
+    if (tx.type === "income") {
+      balanceByAccount.set(
+        tx.account_id,
+        (balanceByAccount.get(tx.account_id) ?? 0) + amt,
+      );
+    } else if (tx.type === "expense") {
+      balanceByAccount.set(
+        tx.account_id,
+        (balanceByAccount.get(tx.account_id) ?? 0) - amt,
+      );
+    } else if (tx.type === "transfer") {
+      balanceByAccount.set(
+        tx.account_id,
+        (balanceByAccount.get(tx.account_id) ?? 0) - amt,
+      );
+      if (tx.transfer_account_id) {
+        balanceByAccount.set(
+          tx.transfer_account_id,
+          (balanceByAccount.get(tx.transfer_account_id) ?? 0) + amt,
+        );
+      }
+    }
+  }
+
+  const activeAccounts = accountList.filter((a) => !a.is_archived);
+  const totalBalance = activeAccounts.reduce(
+    (sum, acc) => sum + (balanceByAccount.get(acc.id) ?? 0),
+    0,
+  );
+  const monthlyCashflow = summarizeMonthlyCashflow(txList);
+
   return (
-    <AiCompanionClient
-      conversationId={latestConv?.id ?? null}
-      initialMessages={messages}
-    />
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatBlock
+          label="Total saldo rekening aktif"
+          value={
+            <AmountText
+              value={totalBalance}
+              currency={defaultCurrency}
+              tone="auto"
+            />
+          }
+          sublabel={`${activeAccounts.length} rekening aktif`}
+          accent="forest"
+        />
+
+        <StatBlock
+          label="Arus kas bersih bulan ini"
+          value={
+            <AmountText
+              value={monthlyCashflow.monthlyNet}
+              currency={defaultCurrency}
+              tone="auto"
+              withSign
+            />
+          }
+          sublabel={`Periode ${monthlyCashflow.monthKey}`}
+          accent="sage"
+        />
+
+        <StatBlock
+          label="Konteks percakapan"
+          value={`${messages.length} pesan`}
+          sublabel={latestConv ? "Sesi aktif tersimpan" : "Sesi baru siap dimulai"}
+          accent="forest"
+        />
+      </div>
+
+      <AiCompanionClient
+        conversationId={latestConv?.id ?? null}
+        initialMessages={messages}
+      />
+    </div>
   );
 }
 
