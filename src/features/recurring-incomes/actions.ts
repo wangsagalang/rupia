@@ -1,0 +1,226 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import {
+  failure,
+  success,
+  type ActionFailure,
+  type ActionResult,
+} from "@/lib/action-result";
+import { createClient } from "@/lib/supabase/server";
+import {
+  recurringIncomeSchema,
+  type RecurringIncomeValues,
+} from "@/lib/validations/recurring-incomes";
+
+export type ProcessResult =
+  | ActionFailure
+  | { ok: true; message: string; created: number };
+
+async function getAuthenticatedUserId() {
+  const supabase = await createClient();
+  const { data: claimsData, error } = await supabase.auth.getClaims();
+  const userId =
+    !error && typeof claimsData?.claims?.sub === "string"
+      ? claimsData.claims.sub
+      : null;
+  return { supabase, userId };
+}
+
+function revalidateRecurringRoutes() {
+  revalidatePath("/overview");
+  revalidatePath("/transactions");
+  revalidatePath("/accounts");
+  revalidatePath("/saving-goals");
+  revalidatePath("/budgets");
+  revalidatePath("/analytics");
+  revalidatePath("/calendar");
+  revalidatePath("/reports");
+  revalidatePath("/financial-journey");
+}
+
+export async function upsertRecurringIncomeAction(
+  rawInput: RecurringIncomeValues,
+): Promise<ActionResult> {
+  const parsed = recurringIncomeSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return failure("Periksa kembali jadwal pemasukan Anda.", {
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    });
+  }
+  const d = parsed.data;
+
+  const { supabase, userId } = await getAuthenticatedUserId();
+  if (!userId) return failure("Sesi berakhir. Silakan masuk kembali.");
+
+  const { data: account } = await supabase
+    .from("accounts")
+    .select("id")
+    .eq("id", d.accountId)
+    .eq("user_id", userId)
+    .eq("is_archived", false)
+    .maybeSingle();
+  if (!account) {
+    return failure("Rekening tujuan tidak valid atau sudah diarsipkan.", {
+      fieldErrors: { accountId: ["Pilih rekening aktif"] },
+    });
+  }
+
+  if (d.savingGoalId) {
+    const { data: goal } = await supabase
+      .from("saving_goals")
+      .select("id")
+      .eq("id", d.savingGoalId)
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .maybeSingle();
+    if (!goal) {
+      return failure("Target tabungan tidak ditemukan atau tidak aktif.", {
+        fieldErrors: { savingGoalId: ["Pilih target tabungan aktif"] },
+      });
+    }
+  }
+
+  const isDaily = d.frequency === "daily";
+  const payload = {
+    account_id: d.accountId,
+    category_id: d.categoryId ? d.categoryId : null,
+    saving_goal_id: d.savingGoalId ? d.savingGoalId : null,
+    title: d.title,
+    amount: d.amount,
+    note: d.note ? d.note : null,
+    frequency: d.frequency,
+    active_days: isDaily
+      ? Array.from(new Set(d.activeDays)).sort((a, b) => a - b)
+      : [1, 2, 3, 4, 5],
+    day_of_month: isDaily || d.useLastDayOfMonth ? null : d.dayOfMonth,
+    use_last_day_of_month: !isDaily && d.useLastDayOfMonth,
+  };
+
+  const { error } = d.id
+    ? await supabase
+        .from("recurring_incomes")
+        .update(payload)
+        .eq("id", d.id)
+        .eq("user_id", userId)
+    : await supabase
+        .from("recurring_incomes")
+        .insert({ ...payload, user_id: userId });
+
+  if (error) {
+    console.error(
+      "[recurring-incomes] gagal menyimpan jadwal:",
+      error.code ?? error.message,
+    );
+    if (error.code === "23514") {
+      return failure("Kategori harus berjenis pemasukan.", {
+        fieldErrors: { categoryId: ["Pilih kategori pemasukan"] },
+      });
+    }
+    return failure("Gagal menyimpan jadwal. Silakan coba lagi.");
+  }
+
+  revalidateRecurringRoutes();
+  return success(
+    d.id ? "Jadwal pemasukan diperbarui." : "Jadwal pemasukan ditambahkan.",
+  );
+}
+
+export async function toggleRecurringIncomeAction(
+  id: string,
+  nextActive: boolean,
+): Promise<ActionResult> {
+  if (!id || typeof id !== "string") return failure("ID jadwal tidak valid.");
+
+  const { supabase, userId } = await getAuthenticatedUserId();
+  if (!userId) return failure("Sesi berakhir. Silakan masuk kembali.");
+
+  const { error } = await supabase
+    .from("recurring_incomes")
+    .update({ is_active: nextActive })
+    .eq("id", id)
+    .eq("user_id", userId);
+
+  if (error) {
+    console.error(
+      "[recurring-incomes] gagal mengubah status:",
+      error.code ?? error.message,
+    );
+    return failure("Gagal memperbarui status jadwal.");
+  }
+
+  revalidateRecurringRoutes();
+  return success(nextActive ? "Jadwal diaktifkan." : "Jadwal dijeda.");
+}
+
+export async function skipTodayRecurringIncomeAction(
+  id: string,
+): Promise<ActionResult> {
+  if (!id || typeof id !== "string") return failure("ID jadwal tidak valid.");
+
+  const { supabase, userId } = await getAuthenticatedUserId();
+  if (!userId) return failure("Sesi berakhir. Silakan masuk kembali.");
+
+  const { data, error } = await supabase.rpc("skip_recurring_income_today", {
+    p_id: id,
+  });
+
+  if (error || !data) {
+    console.error(
+      "[recurring-incomes] gagal melewati hari ini:",
+      error?.code ?? error?.message ?? "tidak ditemukan",
+    );
+    return failure("Gagal melewati jadwal hari ini.");
+  }
+
+  revalidateRecurringRoutes();
+  return success("Jadwal hari ini dilewati.");
+}
+
+export async function processDueRecurringIncomesAction(): Promise<ProcessResult> {
+  const { supabase, userId } = await getAuthenticatedUserId();
+  if (!userId) return failure("Sesi berakhir. Silakan masuk kembali.");
+
+  const { data, error } = await supabase.rpc("process_due_recurring_incomes");
+  if (error) {
+    console.error(
+      "[recurring-incomes] gagal memproses jadwal:",
+      error.code ?? error.message,
+    );
+    return failure("Gagal memproses pemasukan otomatis.");
+  }
+
+  const created = typeof data === "number" ? data : 0;
+  if (created > 0) revalidateRecurringRoutes();
+  return {
+    ok: true,
+    message: created > 0 ? `${created} pemasukan otomatis dicatat.` : "",
+    created,
+  };
+}
+
+export async function deleteRecurringIncomeAction(
+  id: string,
+): Promise<ActionResult> {
+  if (!id || typeof id !== "string") return failure("ID jadwal tidak valid.");
+
+  const { supabase, userId } = await getAuthenticatedUserId();
+  if (!userId) return failure("Sesi berakhir. Silakan masuk kembali.");
+
+  const { error } = await supabase
+    .from("recurring_incomes")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", userId);
+
+  if (error) {
+    console.error(
+      "[recurring-incomes] gagal menghapus jadwal:",
+      error.code ?? error.message,
+    );
+    return failure("Gagal menghapus jadwal.");
+  }
+
+  revalidateRecurringRoutes();
+  return success("Jadwal dihapus. Transaksi yang sudah tercatat tetap ada.");
+}

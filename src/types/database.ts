@@ -411,6 +411,93 @@ export type Database = {
         }
         Relationships: []
       }
+      recurring_incomes: {
+        Row: {
+          account_id: string
+          active_days: number[]
+          amount: number
+          category_id: string | null
+          created_at: string
+          day_of_month: number | null
+          frequency: string
+          id: string
+          is_active: boolean
+          last_generated_on: string | null
+          note: string | null
+          saving_goal_id: string | null
+          title: string
+          updated_at: string
+          use_last_day_of_month: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          active_days?: number[]
+          amount: number
+          category_id?: string | null
+          created_at?: string
+          day_of_month?: number | null
+          frequency: string
+          id?: string
+          is_active?: boolean
+          last_generated_on?: string | null
+          note?: string | null
+          saving_goal_id?: string | null
+          title: string
+          updated_at?: string
+          use_last_day_of_month?: boolean
+          user_id?: string
+        }
+        Update: {
+          account_id?: string
+          active_days?: number[]
+          amount?: number
+          category_id?: string | null
+          created_at?: string
+          day_of_month?: number | null
+          frequency?: string
+          id?: string
+          is_active?: boolean
+          last_generated_on?: string | null
+          note?: string | null
+          saving_goal_id?: string | null
+          title?: string
+          updated_at?: string
+          use_last_day_of_month?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recurring_incomes_account_fk"
+            columns: ["account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "account_balances"
+            referencedColumns: ["account_id", "user_id"]
+          },
+          {
+            foreignKeyName: "recurring_incomes_account_fk"
+            columns: ["account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "recurring_incomes_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_incomes_goal_fk"
+            columns: ["saving_goal_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "saving_goals"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       saving_goals: {
         Row: {
           completed_at: string | null
@@ -460,6 +547,7 @@ export type Database = {
           id: string
           note: string | null
           occurred_on: string
+          recurring_income_id: string | null
           transfer_account_id: string | null
           type: Database["public"]["Enums"]["transaction_type"]
           updated_at: string
@@ -474,6 +562,7 @@ export type Database = {
           id?: string
           note?: string | null
           occurred_on: string
+          recurring_income_id?: string | null
           transfer_account_id?: string | null
           type: Database["public"]["Enums"]["transaction_type"]
           updated_at?: string
@@ -487,6 +576,7 @@ export type Database = {
           id?: string
           note?: string | null
           occurred_on?: string
+          recurring_income_id?: string | null
           transfer_account_id?: string | null
           type?: Database["public"]["Enums"]["transaction_type"]
           updated_at?: string
@@ -513,6 +603,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "categories"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_recurring_income_fk"
+            columns: ["recurring_income_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "recurring_incomes"
+            referencedColumns: ["id", "user_id"]
           },
           {
             foreignKeyName: "transactions_transfer_account_fk"
@@ -594,6 +691,11 @@ export type Database = {
         Returns: boolean
       }
       is_valid_timezone: { Args: { tz: string }; Returns: boolean }
+      process_due_recurring_incomes: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      skip_recurring_income_today: { Args: { p_id: string }; Returns: boolean }
     }
     Enums: {
       account_type:
