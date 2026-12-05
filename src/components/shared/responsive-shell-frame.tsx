@@ -20,7 +20,7 @@ export function ResponsiveShellFrame({
     <div
       className={cn(
         "flex min-h-dvh w-full flex-col overflow-x-clip bg-background text-foreground",
-        className
+        className,
       )}
     >
       {topBar ? (
@@ -32,7 +32,7 @@ export function ResponsiveShellFrame({
       <main
         className={cn(
           "mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-24 sm:px-6 lg:pb-8",
-          contentClassName
+          contentClassName,
         )}
       >
         {children}

@@ -22,16 +22,13 @@ function SheetPortal({ ...props }: SheetPrimitive.Portal.Props) {
   return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />;
 }
 
-function SheetOverlay({
-  className,
-  ...props
-}: SheetPrimitive.Backdrop.Props) {
+function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
   return (
     <SheetPrimitive.Backdrop
       data-slot="sheet-overlay"
       className={cn(
         "fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0",
-        className
+        className,
       )}
       {...props}
     />
@@ -65,7 +62,7 @@ function SheetContent({
         className={cn(
           "fixed z-50 flex flex-col gap-4 overflow-y-auto overscroll-contain border-border bg-card p-5 text-card-foreground shadow-lg transition duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0",
           sideClasses,
-          className
+          className,
         )}
         {...props}
       >
@@ -99,7 +96,10 @@ function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-footer"
-      className={cn("mt-auto flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end", className)}
+      className={cn(
+        "mt-auto flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end",
+        className,
+      )}
       {...props}
     />
   );
@@ -109,7 +109,10 @@ function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn("text-base font-semibold leading-snug text-foreground", className)}
+      className={cn(
+        "text-base leading-snug font-semibold text-foreground",
+        className,
+      )}
       {...props}
     />
   );

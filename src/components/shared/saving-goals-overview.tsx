@@ -59,8 +59,7 @@ export function SavingGoalsOverview({
     const targetAmount = Number(goal.target_amount || 0);
     const storedCurrent = Number(goal.current_amount || 0);
     const summedContrib = contributionTotals.get(goal.id) ?? 0;
-    const currentAmount =
-      storedCurrent > 0 ? storedCurrent : summedContrib;
+    const currentAmount = storedCurrent > 0 ? storedCurrent : summedContrib;
 
     return {
       goal,
@@ -95,12 +94,7 @@ export function SavingGoalsOverview({
 
         <StatBlock
           label="Akumulasi target dana"
-          value={
-            <AmountText
-              value={totalTarget}
-              currency={defaultCurrency}
-            />
-          }
+          value={<AmountText value={totalTarget} currency={defaultCurrency} />}
           sublabel="Seluruh target tabungan aktif"
           accent="forest"
         />
@@ -132,18 +126,20 @@ export function SavingGoalsOverview({
           />
         ) : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {rows.map(({ goal, name, currentAmount, targetAmount, targetDate }) => (
-              <BudgetGoalCard
-                key={goal.id}
-                title={name}
-                subtitle={goal.note ?? null}
-                currentAmount={currentAmount}
-                targetAmount={targetAmount}
-                currency={defaultCurrency}
-                targetDate={targetDate}
-                actions={renderGoalActions ? renderGoalActions(goal) : null}
-              />
-            ))}
+            {rows.map(
+              ({ goal, name, currentAmount, targetAmount, targetDate }) => (
+                <BudgetGoalCard
+                  key={goal.id}
+                  title={name}
+                  subtitle={goal.note ?? null}
+                  currentAmount={currentAmount}
+                  targetAmount={targetAmount}
+                  currency={defaultCurrency}
+                  targetDate={targetDate}
+                  actions={renderGoalActions ? renderGoalActions(goal) : null}
+                />
+              ),
+            )}
           </div>
         )}
       </section>

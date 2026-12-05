@@ -37,7 +37,7 @@ export function ReportTableCard({
       aria-label={title}
       className={cn(
         "overflow-hidden rounded-xl border border-border bg-card text-card-foreground",
-        className
+        className,
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
@@ -67,10 +67,16 @@ export function ReportTableCard({
                 <th scope="col" className="px-4 py-2.5 font-medium">
                   Keterangan
                 </th>
-                <th scope="col" className="hidden px-4 py-2.5 font-medium md:table-cell">
+                <th
+                  scope="col"
+                  className="hidden px-4 py-2.5 font-medium md:table-cell"
+                >
                   Kategori & Rekening
                 </th>
-                <th scope="col" className="px-4 py-2.5 text-right font-medium sm:px-5">
+                <th
+                  scope="col"
+                  className="px-4 py-2.5 text-right font-medium sm:px-5"
+                >
                   Nominal
                 </th>
               </tr>
@@ -89,7 +95,7 @@ export function ReportTableCard({
                     key={row.id}
                     className="transition-colors hover:bg-secondary/35"
                   >
-                    <td className="whitespace-nowrap px-4 py-3 text-xs sm:px-5">
+                    <td className="px-4 py-3 text-xs whitespace-nowrap sm:px-5">
                       <DateText value={row.date} variant="medium" />
                     </td>
                     <td className="px-4 py-3">
@@ -100,19 +106,28 @@ export function ReportTableCard({
                         {isIncome ? (
                           <StatusBadge variant="income">Pemasukan</StatusBadge>
                         ) : isExpense ? (
-                          <StatusBadge variant="expense">Pengeluaran</StatusBadge>
+                          <StatusBadge variant="expense">
+                            Pengeluaran
+                          </StatusBadge>
                         ) : null}
                       </div>
                     </td>
                     <td className="hidden px-4 py-3 text-xs text-muted-foreground md:table-cell">
-                      {[row.category, row.account].filter(Boolean).join(" · ") ||
-                        "—"}
+                      {[row.category, row.account]
+                        .filter(Boolean)
+                        .join(" · ") || "—"}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right sm:px-5">
+                    <td className="px-4 py-3 text-right whitespace-nowrap sm:px-5">
                       <AmountText
                         value={signedAmount}
                         currency={row.currency ?? "IDR"}
-                        tone={isIncome ? "income" : isExpense ? "expense" : "neutral"}
+                        tone={
+                          isIncome
+                            ? "income"
+                            : isExpense
+                              ? "expense"
+                              : "neutral"
+                        }
                         withSign={isIncome || isExpense}
                       />
                     </td>

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -276,53 +276,55 @@ export function TransactionsClient({
     });
   };
 
+  const summaryCards = (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <Card>
+        <CardHeader className="pb-2">
+          <CardDescription>Total pemasukan</CardDescription>
+          <CardTitle className="font-heading text-2xl">
+            <CurrencyDisplay
+              amount={totalIncome}
+              currency={defaultCurrency || "IDR"}
+              size="lg"
+              tone="income"
+            />
+          </CardTitle>
+        </CardHeader>
+      </Card>
+      <Card>
+        <CardHeader className="pb-2">
+          <CardDescription>Total pengeluaran</CardDescription>
+          <CardTitle className="font-heading text-2xl">
+            <CurrencyDisplay
+              amount={totalExpense}
+              currency={defaultCurrency || "IDR"}
+              size="lg"
+              tone="expense"
+            />
+          </CardTitle>
+        </CardHeader>
+      </Card>
+      <Card>
+        <CardHeader className="pb-2">
+          <CardDescription>Selisih arus kas</CardDescription>
+          <CardTitle className="font-heading text-2xl">
+            <CurrencyDisplay
+              amount={totalIncome - totalExpense}
+              currency={defaultCurrency || "IDR"}
+              size="lg"
+              tone="auto"
+              signed
+            />
+          </CardTitle>
+        </CardHeader>
+      </Card>
+    </div>
+  );
+
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Total pemasukan</CardDescription>
-            <CardTitle className="font-heading text-2xl">
-              <CurrencyDisplay
-                amount={totalIncome}
-                currency={defaultCurrency || "IDR"}
-                size="lg"
-                tone="income"
-              />
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Total pengeluaran</CardDescription>
-            <CardTitle className="font-heading text-2xl">
-              <CurrencyDisplay
-                amount={totalExpense}
-                currency={defaultCurrency || "IDR"}
-                size="lg"
-                tone="expense"
-              />
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Selisih arus kas</CardDescription>
-            <CardTitle className="font-heading text-2xl">
-              <CurrencyDisplay
-                amount={totalIncome - totalExpense}
-                currency={defaultCurrency || "IDR"}
-                size="lg"
-                tone="auto"
-                signed
-              />
-            </CardTitle>
-          </CardHeader>
-        </Card>
-      </div>
-
+      {" "}
       <FormNotice notice={notice} />
-
       {activeAccounts.length === 0 ? (
         <Card>
           <CardContent className="pt-6">
@@ -334,8 +336,8 @@ export function TransactionsClient({
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <Card className="lg:col-span-1">
+        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+          <Card className="xl:sticky xl:top-20 xl:col-span-4 2xl:col-span-3">
             <CardHeader>
               <CardTitle className="font-heading">Catat transaksi</CardTitle>
               <CardDescription>
@@ -527,179 +529,181 @@ export function TransactionsClient({
             </CardContent>
           </Card>
 
-          <Card className="lg:col-span-2">
-            <CardHeader className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <CardTitle className="font-heading">
-                    Riwayat transaksi
-                  </CardTitle>
-                  <CardDescription>
-                    Menampilkan {visibleTransactions.length} dari{" "}
-                    {transactions.length} transaksi.
-                  </CardDescription>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {(
-                    [
-                      ["all", "Semua"],
-                      ["expense", "Pengeluaran"],
-                      ["income", "Pemasukan"],
-                      ["transfer", "Transfer"],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <Button
-                      key={key}
-                      type="button"
-                      size="sm"
-                      variant={filterType === key ? "default" : "outline"}
-                      onClick={() => setFilterType(key)}
-                    >
-                      {label}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="relative sm:col-span-2">
-                  <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
-                  <Input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari catatan, rekening, atau kategori..."
-                    className="pl-9"
-                  />
-                </div>
-                <div className="flex items-center gap-2">
-                  <Input
-                    type="month"
-                    value={filterMonth}
-                    onChange={(e) => setFilterMonth(e.target.value)}
-                    aria-label="Filter bulan transaksi"
-                  />
-                  {filterMonth ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setFilterMonth("")}
-                    >
-                      Reset
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-            </CardHeader>
-
-            <CardContent>
-              {visibleTransactions.length === 0 ? (
-                <EmptyState
-                  icon={ReceiptText}
-                  title="Tidak ada transaksi yang cocok"
-                  description="Catat transaksi baru atau sesuaikan filter pencarian di atas."
-                />
-              ) : (
-                <ul className="divide-y">
-                  {visibleTransactions.map((tx) => {
-                    const sourceAccount = accountMap.get(tx.account_id);
-                    const targetAccount = tx.transfer_account_id
-                      ? accountMap.get(tx.transfer_account_id)
-                      : null;
-                    const category = tx.category_id
-                      ? categoryMap.get(tx.category_id)
-                      : null;
-
-                    const signedAmount =
-                      tx.type === "income"
-                        ? Number(tx.amount)
-                        : tx.type === "expense"
-                          ? -Number(tx.amount)
-                          : Number(tx.amount);
-
-                    return (
-                      <li
-                        key={tx.id}
-                        className="flex flex-wrap items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0"
+          <div className="space-y-6 xl:col-span-8 2xl:col-span-9">
+            {summaryCards}
+            <Card>
+              <CardHeader className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <CardTitle className="font-heading">
+                      Riwayat transaksi
+                    </CardTitle>
+                    <CardDescription>
+                      Menampilkan {visibleTransactions.length} dari{" "}
+                      {transactions.length} transaksi.
+                    </CardDescription>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        ["all", "Semua"],
+                        ["expense", "Pengeluaran"],
+                        ["income", "Pemasukan"],
+                        ["transfer", "Transfer"],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <Button
+                        key={key}
+                        type="button"
+                        size="sm"
+                        variant={filterType === key ? "default" : "outline"}
+                        onClick={() => setFilterType(key)}
                       >
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-medium">
-                              {tx.note || TYPE_LABELS[tx.type]}
-                            </span>
-                            <Badge
-                              variant="secondary"
-                              className={
-                                tx.type === "income"
-                                  ? "bg-income-soft text-income"
-                                  : tx.type === "expense"
-                                    ? "bg-expense-soft text-expense"
-                                    : undefined
-                              }
-                            >
-                              {TYPE_LABELS[tx.type]}
-                            </Badge>
-                            {category ? (
-                              <Badge variant="outline">{category.name}</Badge>
-                            ) : null}
-                          </div>
-                          <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                            <span>{tx.occurred_on}</span>
-                            <span>Ã‚Â·</span>
-                            <span>
-                              {sourceAccount?.name ?? "Rekening terhapus"}
-                            </span>
-                            {tx.type === "transfer" && targetAccount ? (
-                              <>
-                                <ArrowLeftRight className="inline size-3" />
-                                <span>{targetAccount.name}</span>
-                              </>
-                            ) : null}
-                          </p>
-                        </div>
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
 
-                        <div className="flex items-center gap-2">
-                          <CurrencyDisplay
-                            amount={signedAmount}
-                            currency={
-                              sourceAccount?.currency ??
-                              (defaultCurrency || "IDR")
-                            }
-                            tone={tx.type === "transfer" ? "neutral" : "auto"}
-                            signed={tx.type !== "transfer"}
-                          />
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            disabled={isPending}
-                            onClick={() => openEditDialog(tx)}
-                            aria-label="Edit transaksi"
-                          >
-                            <Pencil className="size-4 text-muted-foreground" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            disabled={isPending}
-                            onClick={() => handleDelete(tx.id)}
-                            aria-label="Hapus transaksi"
-                          >
-                            <Trash2 className="size-4 text-muted-foreground" />
-                          </Button>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="relative sm:col-span-2">
+                    <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
+                    <Input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Cari catatan, rekening, atau kategori..."
+                      className="pl-9"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="month"
+                      value={filterMonth}
+                      onChange={(e) => setFilterMonth(e.target.value)}
+                      aria-label="Filter bulan transaksi"
+                    />
+                    {filterMonth ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setFilterMonth("")}
+                      >
+                        Reset
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+              </CardHeader>
+
+              <CardContent className="xl:max-h-[calc(100dvh-24rem)] xl:overflow-y-auto">
+                {visibleTransactions.length === 0 ? (
+                  <EmptyState
+                    icon={ReceiptText}
+                    title="Tidak ada transaksi yang cocok"
+                    description="Catat transaksi baru atau sesuaikan filter pencarian di atas."
+                  />
+                ) : (
+                  <ul className="divide-y">
+                    {visibleTransactions.map((tx) => {
+                      const sourceAccount = accountMap.get(tx.account_id);
+                      const targetAccount = tx.transfer_account_id
+                        ? accountMap.get(tx.transfer_account_id)
+                        : null;
+                      const category = tx.category_id
+                        ? categoryMap.get(tx.category_id)
+                        : null;
+
+                      const signedAmount =
+                        tx.type === "income"
+                          ? Number(tx.amount)
+                          : tx.type === "expense"
+                            ? -Number(tx.amount)
+                            : Number(tx.amount);
+
+                      return (
+                        <li
+                          key={tx.id}
+                          className="flex flex-wrap items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-medium">
+                                {tx.note || TYPE_LABELS[tx.type]}
+                              </span>
+                              <Badge
+                                variant="secondary"
+                                className={
+                                  tx.type === "income"
+                                    ? "bg-income-soft text-income"
+                                    : tx.type === "expense"
+                                      ? "bg-expense-soft text-expense"
+                                      : undefined
+                                }
+                              >
+                                {TYPE_LABELS[tx.type]}
+                              </Badge>
+                              {category ? (
+                                <Badge variant="outline">{category.name}</Badge>
+                              ) : null}
+                            </div>
+                            <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                              <span>{tx.occurred_on}</span>
+                              <span>Ã‚Â·</span>
+                              <span>
+                                {sourceAccount?.name ?? "Rekening terhapus"}
+                              </span>
+                              {tx.type === "transfer" && targetAccount ? (
+                                <>
+                                  <ArrowLeftRight className="inline size-3" />
+                                  <span>{targetAccount.name}</span>
+                                </>
+                              ) : null}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <CurrencyDisplay
+                              amount={signedAmount}
+                              currency={
+                                sourceAccount?.currency ??
+                                (defaultCurrency || "IDR")
+                              }
+                              tone={tx.type === "transfer" ? "neutral" : "auto"}
+                              signed={tx.type !== "transfer"}
+                            />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              disabled={isPending}
+                              onClick={() => openEditDialog(tx)}
+                              aria-label="Edit transaksi"
+                            >
+                              <Pencil className="size-4 text-muted-foreground" />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              disabled={isPending}
+                              onClick={() => handleDelete(tx.id)}
+                              aria-label="Hapus transaksi"
+                            >
+                              <Trash2 className="size-4 text-muted-foreground" />
+                            </Button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          </div>
         </div>
       )}
-
       <Dialog
         open={Boolean(editingTx)}
         onOpenChange={(open) => {

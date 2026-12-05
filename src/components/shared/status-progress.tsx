@@ -23,11 +23,7 @@ export function StatusProgress({
   const actualPercent = Math.round(ratio * 100);
 
   const state: "exceeded" | "warning" | "normal" =
-    ratio >= 1
-      ? "exceeded"
-      : ratio >= warningThreshold
-        ? "warning"
-        : "normal";
+    ratio >= 1 ? "exceeded" : ratio >= warningThreshold ? "warning" : "normal";
 
   const barColorClass =
     state === "exceeded"
@@ -59,7 +55,7 @@ export function StatusProgress({
             <span
               className={cn(
                 "inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium",
-                badgeClass
+                badgeClass,
               )}
             >
               {defaultStatusLabel}

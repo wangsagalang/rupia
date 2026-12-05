@@ -30,7 +30,7 @@ export function MobileActionDock({
     <div
       className={cn(
         "flex items-center justify-around gap-1 px-2 py-1.5",
-        className
+        className,
       )}
     >
       {items.map((item) => (
@@ -42,11 +42,14 @@ export function MobileActionDock({
           className={cn(
             "flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors",
             item.active
-              ? "bg-secondary text-primary font-semibold"
-              : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+              ? "bg-secondary font-semibold text-primary"
+              : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
           )}
         >
-          <span className="flex h-5 w-5 items-center justify-center" aria-hidden="true">
+          <span
+            className="flex h-5 w-5 items-center justify-center"
+            aria-hidden="true"
+          >
             {item.icon}
           </span>
           <span className="truncate">{item.label}</span>
@@ -60,10 +63,15 @@ export function MobileActionDock({
           onClick={primaryAction.onClick}
           className="mx-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
         >
-          <span className="flex h-4 w-4 items-center justify-center" aria-hidden="true">
+          <span
+            className="flex h-4 w-4 items-center justify-center"
+            aria-hidden="true"
+          >
             {primaryAction.icon}
           </span>
-          <span className="hidden xs:inline sm:inline">{primaryAction.label}</span>
+          <span className="xs:inline hidden sm:inline">
+            {primaryAction.label}
+          </span>
         </button>
       ) : null}
     </div>

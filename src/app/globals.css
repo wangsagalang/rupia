@@ -43,77 +43,77 @@
 :root {
   --radius: 0.875rem;
 
-  --background: #F7F7F4;
+  --background: #f7f7f4;
   --foreground: #242824;
 
-  --card: #FFFFFF;
+  --card: #ffffff;
   --card-foreground: #242824;
 
-  --popover: #FFFFFF;
+  --popover: #ffffff;
   --popover-foreground: #242824;
 
-  --primary: #192B26;
-  --primary-foreground: #F7F7F4;
+  --primary: #192b26;
+  --primary-foreground: #f7f7f4;
 
-  --secondary: #EEF0EA;
+  --secondary: #eef0ea;
   --secondary-foreground: #242824;
 
-  --muted: #EFF0EC;
-  --muted-foreground: #5C635E;
+  --muted: #eff0ec;
+  --muted-foreground: #5c635e;
 
-  --accent: #76A88A;
-  --accent-foreground: #192B26;
+  --accent: #76a88a;
+  --accent-foreground: #192b26;
 
-  --destructive: #B84A39;
-  --destructive-foreground: #FFFFFF;
+  --destructive: #b84a39;
+  --destructive-foreground: #ffffff;
 
-  --border: #E7E8E3;
-  --input: #C8CBC4;
-  --ring: #192B26;
+  --border: #e7e8e3;
+  --input: #c8cbc4;
+  --ring: #192b26;
 
-  --income: #2E6F56;
-  --income-soft: #E5F1EC;
-  --expense: #B84A39;
-  --expense-soft: #F9E6E3;
-  --warning: #9A6712;
-  --warning-soft: #FBF1DC;
+  --income: #2e6f56;
+  --income-soft: #e5f1ec;
+  --expense: #b84a39;
+  --expense-soft: #f9e6e3;
+  --warning: #9a6712;
+  --warning-soft: #fbf1dc;
 }
 
 .dark {
   --background: #111615;
-  --foreground: #ECEFEA;
+  --foreground: #ecefea;
 
-  --card: #171E1C;
-  --card-foreground: #ECEFEA;
+  --card: #171e1c;
+  --card-foreground: #ecefea;
 
-  --popover: #171E1C;
-  --popover-foreground: #ECEFEA;
+  --popover: #171e1c;
+  --popover-foreground: #ecefea;
 
-  --primary: #76A88A;
+  --primary: #76a88a;
   --primary-foreground: #111615;
 
-  --secondary: #1F2825;
-  --secondary-foreground: #ECEFEA;
+  --secondary: #1f2825;
+  --secondary-foreground: #ecefea;
 
-  --muted: #1D2522;
-  --muted-foreground: #9BA49F;
+  --muted: #1d2522;
+  --muted-foreground: #9ba49f;
 
-  --accent: #273D35;
-  --accent-foreground: #DCECE3;
+  --accent: #273d35;
+  --accent-foreground: #dcece3;
 
-  --destructive: #D46A58;
+  --destructive: #d46a58;
   --destructive-foreground: #111615;
 
-  --border: #28332F;
+  --border: #28332f;
   --input: #364540;
-  --ring: #76A88A;
+  --ring: #76a88a;
 
-  --income: #4FA07E;
-  --income-soft: #172B23;
-  --expense: #D46A58;
-  --expense-soft: #2E1B18;
-  --warning: #D69E36;
-  --warning-soft: #2C2312;
+  --income: #4fa07e;
+  --income-soft: #172b23;
+  --expense: #d46a58;
+  --expense-soft: #2e1b18;
+  --warning: #d69e36;
+  --warning-soft: #2c2312;
 }
 
 @layer base {

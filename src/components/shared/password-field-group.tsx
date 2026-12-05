@@ -64,11 +64,13 @@ export function PasswordFieldGroup({
         <button
           type="button"
           disabled={disabled}
-          aria-label={visible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+          aria-label={
+            visible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"
+          }
           aria-pressed={visible}
           onClick={() => setVisible((prev) => !prev)}
           className={cn(
-            "absolute right-1 inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50"
+            "absolute right-1 inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50",
           )}
         >
           {visible ? (

@@ -42,11 +42,7 @@ async function AiCompanionContent() {
       .from("transactions")
       .select("id, account_id, transfer_account_id, type, amount, occurred_on")
       .eq("user_id", userId),
-    supabase
-      .from("profiles")
-      .select("currency")
-      .eq("id", userId)
-      .maybeSingle(),
+    supabase.from("profiles").select("currency").eq("id", userId).maybeSingle(),
   ]);
 
   const messages = latestConv
@@ -101,6 +97,22 @@ async function AiCompanionContent() {
   );
   const monthlyCashflow = summarizeMonthlyCashflow(txList);
 
+  const [{ data: txs }, { data: goals }] = await Promise.all([
+    supabase.from("transactions").select("type, amount").eq("user_id", userId),
+    supabase
+      .from("saving_goals")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("status", "active"),
+  ]);
+
+  const income = (txs ?? [])
+    .filter((t) => t.type === "income")
+    .reduce((s, t) => s + Number(t.amount || 0), 0);
+  const expense = (txs ?? [])
+    .filter((t) => t.type === "expense")
+    .reduce((s, t) => s + Number(t.amount || 0), 0);
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -134,7 +146,9 @@ async function AiCompanionContent() {
         <StatBlock
           label="Konteks percakapan"
           value={`${messages.length} pesan`}
-          sublabel={latestConv ? "Sesi aktif tersimpan" : "Sesi baru siap dimulai"}
+          sublabel={
+            latestConv ? "Sesi aktif tersimpan" : "Sesi baru siap dimulai"
+          }
           accent="forest"
         />
       </div>
@@ -142,6 +156,13 @@ async function AiCompanionContent() {
       <AiCompanionClient
         conversationId={latestConv?.id ?? null}
         initialMessages={messages}
+        summary={{
+          income,
+          expense,
+          accountCount: activeAccounts.length,
+          goalCount: (goals ?? []).length,
+          currency: defaultCurrency,
+        }}
       />
     </div>
   );

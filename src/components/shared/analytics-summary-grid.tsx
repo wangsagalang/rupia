@@ -38,7 +38,10 @@ export function AnalyticsSummaryGrid({
     : 0;
 
   return (
-    <section aria-label="Ringkasan analitik" className={cn("space-y-4", className)}>
+    <section
+      aria-label="Ringkasan analitik"
+      className={cn("space-y-4", className)}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
           Analisis Arus Kas & Kategori

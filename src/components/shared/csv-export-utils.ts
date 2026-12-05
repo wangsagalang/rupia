@@ -19,11 +19,11 @@ export function sanitizeCsvCell(value: unknown): string {
 export function buildSafeCsvContent(
   headers: string[],
   rows: unknown[][],
-  delimiter: "," | ";" = ","
+  delimiter: "," | ";" = ",",
 ): string {
   const headerLine = headers.map((h) => sanitizeCsvCell(h)).join(delimiter);
   const bodyLines = rows.map((row) =>
-    row.map((cell) => sanitizeCsvCell(cell)).join(delimiter)
+    row.map((cell) => sanitizeCsvCell(cell)).join(delimiter),
   );
   return `\uFEFF${[headerLine, ...bodyLines].join("\r\n")}`;
 }

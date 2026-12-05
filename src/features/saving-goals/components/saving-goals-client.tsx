@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -130,6 +130,16 @@ export function SavingGoalsClient({
     (sum, g) => sum + (savedByGoal.get(g.id) ?? 0),
     0,
   );
+  const remaining = Math.max(0, totalTarget - totalSaved);
+  const activeMonths = new Set(
+    contributions.map((c) => c.contributed_on.slice(0, 7)),
+  ).size;
+  const avgPerMonth = activeMonths > 0 ? totalSaved / activeMonths : 0;
+  const estimatedMonths =
+    avgPerMonth > 0 && remaining > 0
+      ? Math.ceil(remaining / avgPerMonth)
+      : null;
+  const recentContributions = contributions.slice(0, 6);
 
   const onCreateGoal = (values: CreateSavingGoalValues) => {
     setNotice(null);
@@ -242,8 +252,8 @@ export function SavingGoalsClient({
 
       <FormNotice notice={notice} />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-1">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+        <div className="space-y-6 xl:col-span-3">
           <Card>
             <CardHeader>
               <CardTitle className="font-heading">Buat target baru</CardTitle>
@@ -443,7 +453,7 @@ export function SavingGoalsClient({
           ) : null}
         </div>
 
-        <Card className="lg:col-span-2">
+        <Card className="xl:col-span-6">
           <CardHeader>
             <CardTitle className="font-heading">
               Daftar target tabungan
@@ -574,6 +584,88 @@ export function SavingGoalsClient({
             )}
           </CardContent>
         </Card>
+
+        <div className="space-y-6 xl:col-span-3">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading">Estimasi tercapai</CardTitle>
+              <CardDescription>
+                Berdasarkan rata-rata setoran bulanan Anda.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Rata-rata/bulan</span>
+                <CurrencyDisplay
+                  amount={avgPerMonth}
+                  currency={defaultCurrency}
+                  size="sm"
+                  tone="income"
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">
+                  Sisa menuju target
+                </span>
+                <CurrencyDisplay
+                  amount={remaining}
+                  currency={defaultCurrency}
+                  size="sm"
+                  tone="neutral"
+                />
+              </div>
+              <p className="font-medium">
+                {remaining === 0
+                  ? "Semua target aktif sudah tercapai."
+                  : estimatedMonths
+                    ? `Perkiraan tercapai dalam ${estimatedMonths} bulan.`
+                    : "Catat setoran untuk melihat estimasi."}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading">Riwayat setoran</CardTitle>
+              <CardDescription>
+                Setoran terbaru ke semua target.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {recentContributions.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Belum ada setoran tercatat.
+                </p>
+              ) : (
+                <ul className="divide-y">
+                  {recentContributions.map((c) => (
+                    <li
+                      key={c.id}
+                      className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                    >
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-medium">
+                          {goalMap.get(c.goal_id)?.name ?? "Target"}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {c.contributed_on}
+                          {c.note ? ` · ${c.note}` : ""}
+                        </p>
+                      </div>
+                      <CurrencyDisplay
+                        amount={Number(c.amount || 0)}
+                        currency={defaultCurrency}
+                        size="sm"
+                        tone="income"
+                        signed
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );

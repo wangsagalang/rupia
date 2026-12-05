@@ -33,11 +33,7 @@ export function TransactionRowCard({
   const isIncome = normalizedType === "income";
   const isExpense = normalizedType === "expense";
 
-  const badgeVariant = isIncome
-    ? "income"
-    : isExpense
-      ? "expense"
-      : "neutral";
+  const badgeVariant = isIncome ? "income" : isExpense ? "expense" : "neutral";
 
   const typeLabel = isIncome
     ? "Pemasukan"
@@ -53,12 +49,14 @@ export function TransactionRowCard({
     <div
       className={cn(
         "flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-3.5 sm:flex-row sm:items-center",
-        className
+        className,
       )}
     >
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="truncate text-sm font-medium text-foreground">{title}</p>
+          <p className="truncate text-sm font-medium text-foreground">
+            {title}
+          </p>
           <StatusBadge variant={badgeVariant}>{typeLabel}</StatusBadge>
           {categoryLabel ? (
             <StatusBadge variant="neutral">{categoryLabel}</StatusBadge>
@@ -90,7 +88,9 @@ export function TransactionRowCard({
           withSign={withSign}
           className="text-sm sm:text-base"
         />
-        {actions ? <div className="flex items-center gap-1.5">{actions}</div> : null}
+        {actions ? (
+          <div className="flex items-center gap-1.5">{actions}</div>
+        ) : null}
       </div>
     </div>
   );

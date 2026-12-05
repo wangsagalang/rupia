@@ -37,20 +37,29 @@ export interface BudgetRecord {
 }
 
 export function resolveAccountCurrentBalance(row: AccountBalanceRow): number {
-  if (typeof row.current_balance === "number" && Number.isFinite(row.current_balance)) {
+  if (
+    typeof row.current_balance === "number" &&
+    Number.isFinite(row.current_balance)
+  ) {
     return row.current_balance;
   }
   if (typeof row.balance === "number" && Number.isFinite(row.balance)) {
     return row.balance;
   }
-  if (typeof row.initial_balance === "number" && Number.isFinite(row.initial_balance)) {
+  if (
+    typeof row.initial_balance === "number" &&
+    Number.isFinite(row.initial_balance)
+  ) {
     return row.initial_balance;
   }
   return 0;
 }
 
 export function resolveAccountInitialBalance(row: AccountBalanceRow): number {
-  if (typeof row.initial_balance === "number" && Number.isFinite(row.initial_balance)) {
+  if (
+    typeof row.initial_balance === "number" &&
+    Number.isFinite(row.initial_balance)
+  ) {
     return row.initial_balance;
   }
   return resolveAccountCurrentBalance(row);
@@ -62,12 +71,12 @@ export function summarizeAccounts(accounts: AccountBalanceRow[]) {
 
   const totalActiveBalance = activeAccounts.reduce(
     (sum, acc) => sum + resolveAccountCurrentBalance(acc),
-    0
+    0,
   );
 
   const totalInitialBalance = activeAccounts.reduce(
     (sum, acc) => sum + resolveAccountInitialBalance(acc),
-    0
+    0,
   );
 
   return {
@@ -80,14 +89,15 @@ export function summarizeAccounts(accounts: AccountBalanceRow[]) {
 
 export function summarizeMonthlyCashflow(
   transactions: TransactionRecord[],
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
 ) {
   const currentMonthKey = getJakartaMonthKey(referenceDate);
   let monthlyIncome = 0;
   let monthlyExpense = 0;
 
   for (const tx of transactions) {
-    const dateKey = (tx.occurred_on ?? "").slice(0, 10) ||
+    const dateKey =
+      (tx.occurred_on ?? "").slice(0, 10) ||
       (tx.created_at ? getJakartaDateKey(new Date(tx.created_at)) : "");
     if (!dateKey.startsWith(currentMonthKey)) continue;
 
@@ -110,7 +120,7 @@ export function summarizeMonthlyCashflow(
 export function calculateBudgetSpent(
   budget: BudgetRecord,
   transactions: TransactionRecord[],
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
 ): number {
   const startKey = getBudgetPeriodStartKey(budget.period, referenceDate);
   const endKey = getJakartaDateKey(referenceDate);
@@ -120,7 +130,8 @@ export function calculateBudgetSpent(
     if (tx.type !== "expense") continue;
     if (budget.category_id && tx.category_id !== budget.category_id) continue;
 
-    const dateKey = (tx.occurred_on ?? "").slice(0, 10) ||
+    const dateKey =
+      (tx.occurred_on ?? "").slice(0, 10) ||
       (tx.created_at ? getJakartaDateKey(new Date(tx.created_at)) : "");
     if (!isDateKeyInRange(dateKey, startKey, endKey)) continue;
 

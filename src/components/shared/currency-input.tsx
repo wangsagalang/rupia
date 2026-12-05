@@ -4,11 +4,10 @@ import * as React from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-interface CurrencyInputProps
-  extends Omit<
-    React.ComponentProps<typeof Input>,
-    "type" | "value" | "onChange"
-  > {
+interface CurrencyInputProps extends Omit<
+  React.ComponentProps<typeof Input>,
+  "type" | "value" | "onChange"
+> {
   value: number | string | undefined | null;
   onValueChange: (value: number | "") => void;
 }

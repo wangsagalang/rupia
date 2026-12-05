@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState, useTransition } from "react";
@@ -36,8 +36,11 @@ export function ResetPasswordForm() {
     startTransition(async () => {
       // Jika berhasil, server mengarahkan pengguna; hasil hanya berisi kegagalan.
       const result = await updatePasswordAction(values);
-      setNotice({ type: "error", text: result.error });
-      applyFieldErrors(setError, result.fieldErrors);
+      if (!result.ok) {
+        setNotice({ type: "error", text: result.error });
+        applyFieldErrors(setError, result.fieldErrors);
+        return;
+      }
     });
   });
 

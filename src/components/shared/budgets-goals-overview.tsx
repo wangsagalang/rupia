@@ -80,7 +80,9 @@ export function BudgetsGoalsOverview({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatBlock
           label="Total batas anggaran aktif"
-          value={<AmountText value={totalBudgetLimit} currency={defaultCurrency} />}
+          value={
+            <AmountText value={totalBudgetLimit} currency={defaultCurrency} />
+          }
           sublabel={`${budgetRows.length} anggaran aktif`}
           accent="forest"
         />
@@ -113,7 +115,9 @@ export function BudgetsGoalsOverview({
 
         <StatBlock
           label="Total target tabungan"
-          value={<AmountText value={totalGoalTarget} currency={defaultCurrency} />}
+          value={
+            <AmountText value={totalGoalTarget} currency={defaultCurrency} />
+          }
           sublabel="Akumulasi seluruh target"
           accent="sage"
         />
@@ -138,18 +142,22 @@ export function BudgetsGoalsOverview({
           />
         ) : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {budgetRows.map(({ budget, spent, limit, categoryLabel, periodLabel }) => (
-              <BudgetGoalCard
-                key={budget.id}
-                title={categoryLabel}
-                subtitle={`Periode: ${periodLabel}`}
-                currentAmount={spent}
-                targetAmount={limit}
-                currency={defaultCurrency}
-                statusLabel="Aktif"
-                actions={renderBudgetActions ? renderBudgetActions(budget) : null}
-              />
-            ))}
+            {budgetRows.map(
+              ({ budget, spent, limit, categoryLabel, periodLabel }) => (
+                <BudgetGoalCard
+                  key={budget.id}
+                  title={categoryLabel}
+                  subtitle={`Periode: ${periodLabel}`}
+                  currentAmount={spent}
+                  targetAmount={limit}
+                  currency={defaultCurrency}
+                  statusLabel="Aktif"
+                  actions={
+                    renderBudgetActions ? renderBudgetActions(budget) : null
+                  }
+                />
+              ),
+            )}
           </div>
         )}
       </section>

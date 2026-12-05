@@ -25,9 +25,12 @@ export default function GlobalAppError({
     <div className="flex min-h-[60vh] items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="font-heading">Terjadi Kendala Aplikasi</CardTitle>
+          <CardTitle className="font-heading">
+            Terjadi Kendala Aplikasi
+          </CardTitle>
           <CardDescription>
-            Permintaan tidak dapat diproses saat ini. Coba muat ulang bagian ini.
+            Permintaan tidak dapat diproses saat ini. Coba muat ulang bagian
+            ini.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex gap-2">

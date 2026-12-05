@@ -202,7 +202,10 @@ async function FinancialJourneyContent() {
                         {goal.target_date ? (
                           <p className="text-xs text-muted-foreground">
                             Target tanggal:{" "}
-                            <DateText value={goal.target_date} variant="medium" />
+                            <DateText
+                              value={goal.target_date}
+                              variant="medium"
+                            />
                           </p>
                         ) : null}
                       </div>
@@ -252,4 +255,3 @@ export default function FinancialJourneyPage() {
     </div>
   );
 }
-

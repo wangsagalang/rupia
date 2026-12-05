@@ -1,11 +1,13 @@
-"use client";
+﻿"use client";
 
+import { Progress } from "@/components/ui/progress";
+import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Archive, Pencil, RotateCcw, Wallet } from "lucide-react";
 import { useState, useTransition } from "react";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -106,6 +108,23 @@ export function AccountsClient({
     (sum, item) => sum + Number(item.initial_balance || 0),
     0,
   );
+  const archivedCount = accounts.length - activeAccounts.length;
+  const positiveTotal = activeAccounts.reduce(
+    (sum, item) => sum + Math.max(0, Number(item.initial_balance || 0)),
+    0,
+  );
+  const distribution = activeAccounts
+    .map((item) => {
+      const value = Math.max(0, Number(item.initial_balance || 0));
+      return {
+        id: item.id,
+        name: item.name,
+        value,
+        pct: positiveTotal > 0 ? Math.round((value / positiveTotal) * 100) : 0,
+      };
+    })
+    .sort((a, b) => b.value - a.value);
+  const largest = distribution[0] ?? null;
 
   const onSubmit = (values: CreateAccountValues) => {
     setNotice(null);
@@ -160,7 +179,7 @@ export function AccountsClient({
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Total saldo awal rekening aktif</CardDescription>
@@ -182,12 +201,28 @@ export function AccountsClient({
             </CardTitle>
           </CardHeader>
         </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Rekening diarsipkan</CardDescription>
+            <CardTitle className="font-heading text-2xl">
+              {archivedCount} rekening
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Rekening terbesar</CardDescription>
+            <CardTitle className="font-heading text-xl">
+              {largest ? largest.name : "Belum ada data"}
+            </CardTitle>
+          </CardHeader>
+        </Card>
       </div>
 
       <FormNotice notice={notice} />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-1">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+        <Card className="xl:sticky xl:top-20 xl:col-span-3">
           <CardHeader>
             <CardTitle className="font-heading">Tambah rekening</CardTitle>
             <CardDescription>
@@ -268,7 +303,7 @@ export function AccountsClient({
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2">
+        <Card className="xl:col-span-6">
           <CardHeader>
             <CardTitle className="font-heading">Daftar rekening</CardTitle>
             <CardDescription>
@@ -347,6 +382,63 @@ export function AccountsClient({
             )}
           </CardContent>
         </Card>
+        <div className="space-y-6 xl:col-span-3">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading">Distribusi saldo</CardTitle>
+              <CardDescription>
+                Porsi saldo awal tiap rekening aktif.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {distribution.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Belum ada rekening aktif.
+                </p>
+              ) : (
+                <ul className="space-y-4">
+                  {distribution.map((item) => (
+                    <li key={item.id} className="space-y-1.5">
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="font-medium">{item.name}</span>
+                        <span className="text-muted-foreground">
+                          {item.pct}%
+                        </span>
+                      </div>
+                      <Progress value={item.pct} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading">Aksi cepat</CardTitle>
+              <CardDescription>
+                Pindahkan dana atau catat transaksi baru.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2.5">
+              <Link
+                href="/transactions"
+                className={buttonVariants({ className: "w-full" })}
+              >
+                Catat transaksi / transfer
+              </Link>
+              <Link
+                href="/reports"
+                className={buttonVariants({
+                  variant: "outline",
+                  className: "w-full",
+                })}
+              >
+                Lihat laporan saldo
+              </Link>
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       <Dialog

@@ -90,7 +90,9 @@ export function AccountsOverviewList({
                 initialBalance={resolveAccountInitialBalance(acc)}
                 currency={acc.currency ?? defaultCurrency}
                 isArchived={false}
-                actions={renderAccountActions ? renderAccountActions(acc) : null}
+                actions={
+                  renderAccountActions ? renderAccountActions(acc) : null
+                }
               />
             ))}
           </div>
@@ -118,7 +120,9 @@ export function AccountsOverviewList({
                 initialBalance={resolveAccountInitialBalance(acc)}
                 currency={acc.currency ?? defaultCurrency}
                 isArchived={true}
-                actions={renderAccountActions ? renderAccountActions(acc) : null}
+                actions={
+                  renderAccountActions ? renderAccountActions(acc) : null
+                }
               />
             ))}
           </div>

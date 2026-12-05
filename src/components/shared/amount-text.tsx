@@ -62,9 +62,9 @@ export function AmountText({
   return (
     <span
       className={cn(
-        "inline-block tabular-nums-finance font-medium",
+        "tabular-nums-finance inline-block font-medium",
         toneClass,
-        className
+        className,
       )}
     >
       {signPrefix}

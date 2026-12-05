@@ -130,6 +130,20 @@ async function ReportsContent() {
     note: tx.note ?? "",
   }));
 
+  const netFlow = totalIncome - totalExpense;
+  const savingsRate =
+    totalIncome > 0
+      ? Math.max(0, Math.round((netFlow / totalIncome) * 100))
+      : 0;
+  const activeCount = (accounts ?? []).filter((a) => !a.is_archived).length;
+  const topAccount =
+    (accounts ?? [])
+      .map((a) => ({
+        name: a.name,
+        balance: balanceByAccount?.get(a.id) ?? Number(a.initial_balance ?? 0),
+      }))
+      .sort((a, b) => b.balance - a.balance)[0] ?? null;
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -280,6 +294,40 @@ async function ReportsContent() {
               ))}
             </div>
           )}
+        </CardContent>
+      </Card>
+      <Card className="xl:col-span-4">
+        <CardHeader>
+          <CardTitle className="font-heading">Key insights</CardTitle>
+          <CardDescription>Ringkasan periode tercatat.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Arus kas bersih</span>
+            <CurrencyDisplay
+              amount={netFlow}
+              currency={defaultCurrency}
+              size="sm"
+              tone="auto"
+              signed
+            />
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Savings rate</span>
+            <span className="font-medium">{savingsRate}%</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Rekening aktif</span>
+            <span className="font-medium">
+              {activeCount} dari {accountList.length}
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Saldo terbesar</span>
+            <span className="font-medium">
+              {topAccount ? topAccount.name : "Belum ada data"}
+            </span>
+          </div>
         </CardContent>
       </Card>
     </div>

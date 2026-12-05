@@ -34,7 +34,10 @@ export function OverviewSummaryStrip({
     : "Ringkasan Keuangan";
 
   return (
-    <section aria-label="Ringkasan utama" className={cn("space-y-4", className)}>
+    <section
+      aria-label="Ringkasan utama"
+      className={cn("space-y-4", className)}
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">

@@ -1,84 +1,89 @@
-"use server";
+﻿"use server";
 
-import { redirect } from "next/navigation";
-import {
-  MESSAGES,
-  invalidInput,
-  isRateLimited,
-  normalizeEmail,
-} from "@/features/auth/action-helpers";
-import {
-  failure,
-  success,
-  type ActionFailure,
-  type ActionResult,
-} from "@/lib/action-result";
-import { POST_AUTH_PATH } from "@/lib/auth/redirects";
+import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import type { ActionResult } from "@/lib/action-result";
 import {
   forgotPasswordSchema,
   resetPasswordSchema,
+  type ForgotPasswordInput,
+  type ResetPasswordInput,
 } from "@/lib/validations/auth";
 
-/** Jawaban selalu generik agar daftar akun tidak bisa ditebak. */
+async function resolveOrigin(): Promise<string> {
+  const hdrs = await headers();
+  const forwardedHost = hdrs.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const host = forwardedHost || hdrs.get("host")?.trim();
+
+  if (host) {
+    const isLocal =
+      host.startsWith("localhost") || host.startsWith("127.0.0.1");
+    const proto =
+      hdrs.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
+      (isLocal ? "http" : "https");
+    return `${proto}://${host}`;
+  }
+
+  return (
+    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
+    "http://localhost:3000"
+  );
+}
+
 export async function requestPasswordResetAction(
-  input: unknown,
+  input: ForgotPasswordInput,
 ): Promise<ActionResult> {
   const parsed = forgotPasswordSchema.safeParse(input);
-  if (!parsed.success) return invalidInput(parsed.error);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Periksa kembali alamat email Anda.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
 
   const supabase = await createClient();
+  const origin = await resolveOrigin();
+
   const { error } = await supabase.auth.resetPasswordForEmail(
-    normalizeEmail(parsed.data.email),
+    parsed.data.email.trim(),
+    {
+      redirectTo: `${origin}/reset-password`,
+    },
   );
 
   if (error) {
-    if (isRateLimited(error)) return failure(MESSAGES.rateLimited);
-    console.error("[auth] reset gagal:", error.code ?? error.status);
-    return failure(MESSAGES.generic);
+    return { ok: false, error: error.message };
   }
-  return success(MESSAGES.resetSent);
+
+  return {
+    ok: true,
+    message: "Tautan reset kata sandi telah dikirim ke email Anda.",
+  };
 }
 
-/** Dipanggil dari sesi pemulihan. Jika berhasil, pengguna diarahkan. */
 export async function updatePasswordAction(
-  input: unknown,
-): Promise<ActionFailure> {
+  input: ResetPasswordInput,
+): Promise<ActionResult> {
   const parsed = resetPasswordSchema.safeParse(input);
-  if (!parsed.success) return invalidInput(parsed.error);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Periksa kembali kata sandi baru Anda.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
 
   const supabase = await createClient();
-
-  const { data: claimsData } = await supabase.auth.getClaims();
-  if (!claimsData?.claims) return failure(MESSAGES.sessionExpired);
-
   const { error } = await supabase.auth.updateUser({
     password: parsed.data.password,
   });
 
   if (error) {
-    if (isRateLimited(error)) return failure(MESSAGES.rateLimited);
-    if (error.code === "weak_password") {
-      return failure(MESSAGES.weakPassword, {
-        fieldErrors: { password: [MESSAGES.weakPassword] },
-      });
-    }
-    if (error.code === "same_password") {
-      return failure(MESSAGES.samePassword, {
-        fieldErrors: { password: [MESSAGES.samePassword] },
-      });
-    }
-    console.error("[auth] updateUser gagal:", error.code ?? error.status);
-    return failure(MESSAGES.generic);
+    return { ok: false, error: error.message };
   }
 
-  // Keluarkan sesi di perangkat lain setelah sandi berubah.
-  const { error: othersError } = await supabase.auth.signOut({
-    scope: "others",
-  });
-  if (othersError) {
-    console.error("[auth] signOut others gagal:", othersError.code);
-  }
-
-  redirect(POST_AUTH_PATH);
+  revalidatePath("/overview");
+  return { ok: true, message: "Kata sandi berhasil diperbarui." };
 }

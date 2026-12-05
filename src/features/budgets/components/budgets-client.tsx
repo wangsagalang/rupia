@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -202,6 +202,13 @@ export function BudgetsClient({
     (sum, b) => sum + computeBudgetSpent(b, expenses, safeToday),
     0,
   );
+  const utilization =
+    totalAllocated > 0
+      ? Math.min(100, Math.round((totalSpent / totalAllocated) * 100))
+      : 0;
+  const overBudgets = activeBudgets.filter(
+    (b) => computeBudgetSpent(b, expenses, today) > Number(b.amount || 0),
+  );
 
   const onSubmit = (values: CreateBudgetValues) => {
     setNotice(null);
@@ -321,8 +328,8 @@ export function BudgetsClient({
 
       <FormNotice notice={notice} />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-1">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+        <Card className="xl:sticky xl:top-20 xl:col-span-3">
           <CardHeader>
             <CardTitle className="font-heading">Buat anggaran</CardTitle>
             <CardDescription>
@@ -410,7 +417,7 @@ export function BudgetsClient({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="startsOn">Mulai tanggal</Label>
                   <Input
@@ -449,7 +456,7 @@ export function BudgetsClient({
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2">
+        <Card className="xl:col-span-6">
           <CardHeader>
             <CardTitle className="font-heading">Daftar anggaran</CardTitle>
             <CardDescription>
@@ -580,6 +587,85 @@ export function BudgetsClient({
             )}
           </CardContent>
         </Card>
+        <div className="space-y-6 xl:col-span-3">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading">Sisa kuota</CardTitle>
+              <CardDescription>
+                Pemakaian seluruh anggaran aktif.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Progress value={utilization} />
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">
+                  {utilization}% terpakai
+                </span>
+                <CurrencyDisplay
+                  amount={Math.max(0, totalAllocated - totalSpent)}
+                  currency={defaultCurrency}
+                  size="sm"
+                  tone="income"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading">Perlu perhatian</CardTitle>
+              <CardDescription>
+                Anggaran aktif yang melebihi batas.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {overBudgets.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Semua anggaran masih dalam batas.
+                </p>
+              ) : (
+                <ul className="space-y-2 text-sm">
+                  {overBudgets.map((b) => (
+                    <li
+                      key={b.id}
+                      className="flex items-center justify-between gap-2"
+                    >
+                      <span className="font-medium">
+                        {b.category_id
+                          ? (categoryMap.get(b.category_id)?.name ?? "Kategori")
+                          : "Semua Pengeluaran"}
+                      </span>
+                      <Badge className="bg-expense-soft text-expense">
+                        Melebihi batas
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading">Tips alokasi</CardTitle>
+              <CardDescription>Panduan umum 50/30/20.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-1.5 text-sm text-muted-foreground">
+              <p>
+                <span className="font-medium text-foreground">50%</span>{" "}
+                kebutuhan pokok (makan, transport, tagihan).
+              </p>
+              <p>
+                <span className="font-medium text-foreground">30%</span>{" "}
+                keinginan dan hiburan.
+              </p>
+              <p>
+                <span className="font-medium text-foreground">20%</span>{" "}
+                tabungan dan dana darurat.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       <Dialog

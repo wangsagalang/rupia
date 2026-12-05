@@ -21,7 +21,7 @@ export function SettingsSectionCard({
       aria-label={title}
       className={cn(
         "rounded-xl border border-border bg-card p-5 text-card-foreground",
-        className
+        className,
       )}
     >
       <div className="border-b border-border pb-3.5">

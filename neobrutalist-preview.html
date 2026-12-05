@@ -1,0 +1,718 @@
+﻿<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rupia — Neo-Brutalist Dashboard Preview</title>
+    <style>
+      :root {
+        --bg-canvas: #f8f7f2;
+        --bg-surface: #ffffff;
+        --ink: #0f172a;
+        --muted: #475569;
+        --accent-yellow: #fde047;
+        --accent-coral: #fb7185;
+        --accent-coral-fill: rgba(251, 113, 133, 0.35);
+        --accent-teal: #2dd4bf;
+        --accent-sky: #38bdf8;
+        --border-w: 2px;
+        --shadow-sm: 3px 3px 0px #0f172a;
+        --shadow-md: 5px 5px 0px #0f172a;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg-canvas);
+        color: var(--ink);
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+      }
+
+      .mono {
+        font-family:
+          ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+
+      .tabular {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .nb-box {
+        background: var(--bg-surface);
+        border: var(--border-w) solid var(--ink);
+        box-shadow: var(--shadow-sm);
+      }
+
+      .nb-card {
+        background: var(--bg-surface);
+        border: var(--border-w) solid var(--ink);
+        box-shadow: var(--shadow-md);
+      }
+
+      .nb-card--yellow {
+        background: var(--accent-yellow);
+      }
+
+      .app-shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 240px 1fr;
+      }
+
+      .sidebar {
+        border-right: var(--border-w) solid var(--ink);
+        background: var(--bg-surface);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .brand-bar {
+        background: var(--accent-yellow);
+        border-bottom: var(--border-w) solid var(--ink);
+        padding: 16px 18px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 900;
+        letter-spacing: 0.06em;
+        font-size: 18px;
+      }
+
+      .brand-mark {
+        width: 24px;
+        height: 24px;
+        background: var(--ink);
+        color: var(--accent-yellow);
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        border: var(--border-w) solid var(--ink);
+      }
+
+      .nav-groups {
+        padding: 18px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .nav-section-title {
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+
+      .nav-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .nav-item {
+        padding: 9px 12px;
+        border: var(--border-w) solid var(--ink);
+        background: var(--bg-surface);
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 2px 2px 0px var(--ink);
+      }
+
+      .nav-item.active {
+        background: var(--ink);
+        color: var(--bg-surface);
+      }
+
+      .main-area {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      .topbar {
+        background: var(--bg-surface);
+        border-bottom: var(--border-w) solid var(--ink);
+        padding: 12px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .topbar-title {
+        font-weight: 900;
+        font-size: 14px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .search-box {
+        border: var(--border-w) solid var(--ink);
+        padding: 6px 12px;
+        font-size: 12px;
+        background: var(--bg-canvas);
+        min-width: 210px;
+      }
+
+      .icon-pill {
+        width: 34px;
+        height: 34px;
+        border: var(--border-w) solid var(--ink);
+        background: var(--bg-surface);
+        box-shadow: 2px 2px 0px var(--ink);
+        display: grid;
+        place-items: center;
+        font-weight: 900;
+        font-size: 12px;
+      }
+
+      .content {
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .page-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        border-bottom: 2px dashed var(--ink);
+        padding-bottom: 14px;
+      }
+
+      .page-head h1 {
+        margin: 0;
+        font-size: 28px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+      }
+
+      .sub-pill {
+        margin-top: 6px;
+        display: inline-block;
+        background: var(--accent-yellow);
+        border: var(--border-w) solid var(--ink);
+        padding: 3px 8px;
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .toolbar-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .nb-btn {
+        border: var(--border-w) solid var(--ink);
+        background: var(--bg-surface);
+        box-shadow: var(--shadow-sm);
+        padding: 8px 14px;
+        font-size: 12px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+      }
+
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .kpi-card {
+        position: relative;
+        overflow: hidden;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 152px;
+      }
+
+      .kpi-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        position: relative;
+        z-index: 1;
+      }
+
+      .kpi-icon {
+        width: 34px;
+        height: 34px;
+        background: var(--ink);
+        color: var(--bg-surface);
+        display: grid;
+        place-items: center;
+        font-weight: 900;
+        font-size: 14px;
+      }
+
+      .delta-badge {
+        border: var(--border-w) solid var(--ink);
+        background: var(--bg-surface);
+        padding: 2px 8px;
+        font-size: 11px;
+        font-weight: 900;
+      }
+
+      .kpi-label {
+        margin-top: 18px;
+        font-size: 11px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        position: relative;
+        z-index: 1;
+      }
+
+      .kpi-value {
+        margin-top: 4px;
+        font-size: 22px;
+        font-weight: 900;
+        position: relative;
+        z-index: 1;
+      }
+
+      .kpi-watermark {
+        position: absolute;
+        right: -6px;
+        bottom: -14px;
+        font-size: 76px;
+        font-weight: 900;
+        opacity: 0.14;
+        line-height: 1;
+        user-select: none;
+        pointer-events: none;
+      }
+
+      .charts-grid {
+        display: grid;
+        grid-template-columns: 1.55fr 1fr;
+        gap: 16px;
+      }
+
+      .chart-card {
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .chart-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .chart-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .chart-sub {
+        margin: 3px 0 0;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .mini-tag {
+        border: var(--border-w) solid var(--ink);
+        background: var(--bg-canvas);
+        padding: 3px 8px;
+        font-size: 10px;
+        font-weight: 900;
+        text-transform: uppercase;
+      }
+
+      @media (max-width: 1024px) {
+        .app-shell {
+          grid-template-columns: 1fr;
+        }
+        .sidebar {
+          display: none;
+        }
+        .kpi-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .charts-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .kpi-grid {
+          grid-template-columns: 1fr;
+        }
+        .content {
+          padding: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand-bar">
+          <div class="brand-mark">R</div>
+          <span>RUPIA</span>
+        </div>
+        <div class="nav-groups">
+          <div>
+            <div class="nav-section-title">Navigasi Utama</div>
+            <ul class="nav-list">
+              <li class="nav-item active">
+                <span>Ringkasan</span><span>↗</span>
+              </li>
+              <li class="nav-item"><span>Rekening</span></li>
+              <li class="nav-item"><span>Transaksi</span></li>
+              <li class="nav-item"><span>Anggaran</span></li>
+            </ul>
+          </div>
+          <div>
+            <div class="nav-section-title">Perencanaan</div>
+            <ul class="nav-list">
+              <li class="nav-item"><span>Target Tabungan</span></li>
+              <li class="nav-item"><span>Analitik</span></li>
+              <li class="nav-item"><span>Laporan</span></li>
+              <li class="nav-item"><span>Kalender</span></li>
+            </ul>
+          </div>
+          <div>
+            <div class="nav-section-title">Sistem</div>
+            <ul class="nav-list">
+              <li class="nav-item"><span>Asisten AI</span></li>
+              <li class="nav-item"><span>Pengaturan</span></li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+
+      <div class="main-area">
+        <header class="topbar">
+          <div class="topbar-title">RUPIA // RINGKASAN KEUANGAN</div>
+          <div class="topbar-right">
+            <input
+              class="search-box mono"
+              type="text"
+              placeholder="CARI TRANSAKSI / REKENING..."
+              aria-label="Cari"
+            />
+            <div class="icon-pill mono">WIB</div>
+            <div
+              class="icon-pill mono"
+              style="background: var(--accent-yellow)"
+            >
+              GW
+            </div>
+          </div>
+        </header>
+
+        <main class="content">
+          <div class="page-head">
+            <div>
+              <h1>Ringkasan Keuangan</h1>
+              <div class="sub-pill mono">
+                ZONA WAKTU ASIA/JAKARTA · MATA UANG IDR
+              </div>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" class="nb-btn mono">
+                BULAN INI (DES 2026)
+              </button>
+              <button
+                type="button"
+                class="nb-btn mono"
+                style="background: var(--accent-yellow)"
+              >
+                FILTER
+              </button>
+            </div>
+          </div>
+
+          <section class="kpi-grid" aria-label="Metrik utama">
+            <article class="nb-card nb-card--yellow kpi-card">
+              <div class="kpi-top">
+                <div class="kpi-icon mono">Rp</div>
+                <span class="delta-badge mono">↗ +12,5%</span>
+              </div>
+              <div>
+                <div class="kpi-label mono">TOTAL SALDO AKTIF</div>
+                <div class="kpi-value tabular mono">Rp 42.500.000</div>
+              </div>
+              <div class="kpi-watermark mono">Rp</div>
+            </article>
+
+            <article class="nb-card kpi-card">
+              <div class="kpi-top">
+                <div class="kpi-icon mono">IN</div>
+                <span class="delta-badge mono">↗ +8,2%</span>
+              </div>
+              <div>
+                <div class="kpi-label mono">PEMASUKAN BULAN INI</div>
+                <div class="kpi-value tabular mono">Rp 6.800.000</div>
+              </div>
+              <div class="kpi-watermark mono">+</div>
+            </article>
+
+            <article class="nb-card kpi-card">
+              <div class="kpi-top">
+                <div class="kpi-icon mono">OUT</div>
+                <span class="delta-badge mono">↘ -4,1%</span>
+              </div>
+              <div>
+                <div class="kpi-label mono">PENGELUARAN BULAN INI</div>
+                <div class="kpi-value tabular mono">Rp 3.150.000</div>
+              </div>
+              <div class="kpi-watermark mono">-</div>
+            </article>
+
+            <article class="nb-card kpi-card">
+              <div class="kpi-top">
+                <div class="kpi-icon mono">NET</div>
+                <span class="delta-badge mono">↗ +19,4%</span>
+              </div>
+              <div>
+                <div class="kpi-label mono">ARUS KAS BERSIH</div>
+                <div class="kpi-value tabular mono">+Rp 3.650.000</div>
+              </div>
+              <div class="kpi-watermark mono">≈</div>
+            </article>
+          </section>
+
+          <section class="charts-grid" aria-label="Grafik arus kas">
+            <article class="nb-card chart-card">
+              <div class="chart-head">
+                <div>
+                  <h2 class="chart-title">Tren Saldo & Arus Kas</h2>
+                  <p class="chart-sub mono">
+                    Akumulasi Mingguan (IDR · Asia/Jakarta)
+                  </p>
+                </div>
+                <span class="mini-tag mono">••• OPSI</span>
+              </div>
+              <svg
+                viewBox="0 0 520 195"
+                width="100%"
+                height="195"
+                role="img"
+                aria-label="Grafik bertingkat arus kas"
+              >
+                <line
+                  x1="48"
+                  y1="20"
+                  x2="505"
+                  y2="20"
+                  stroke="#cbd5e1"
+                  stroke-dasharray="4 4"
+                />
+                <line
+                  x1="48"
+                  y1="68"
+                  x2="505"
+                  y2="68"
+                  stroke="#cbd5e1"
+                  stroke-dasharray="4 4"
+                />
+                <line
+                  x1="48"
+                  y1="116"
+                  x2="505"
+                  y2="116"
+                  stroke="#cbd5e1"
+                  stroke-dasharray="4 4"
+                />
+                <line
+                  x1="48"
+                  y1="164"
+                  x2="505"
+                  y2="164"
+                  stroke="#0f172a"
+                  stroke-width="2"
+                />
+                <line
+                  x1="48"
+                  y1="14"
+                  x2="48"
+                  y2="164"
+                  stroke="#0f172a"
+                  stroke-width="2"
+                />
+
+                <text x="8" y="24" font-size="10" class="mono">45jt</text>
+                <text x="8" y="72" font-size="10" class="mono">35jt</text>
+                <text x="8" y="120" font-size="10" class="mono">25jt</text>
+                <text x="8" y="167" font-size="10" class="mono">15jt</text>
+
+                <path
+                  d="M 48 164 L 48 110 L 124 110 L 124 128 L 200 128 L 200 96 L 276 96 L 276 74 L 352 74 L 352 54 L 428 54 L 428 34 L 505 34 L 505 164 Z"
+                  fill="rgba(251, 113, 133, 0.35)"
+                />
+                <path
+                  d="M 48 110 L 124 110 L 124 128 L 200 128 L 200 96 L 276 96 L 276 74 L 352 74 L 352 54 L 428 54 L 428 34 L 505 34"
+                  fill="none"
+                  stroke="#0f172a"
+                  stroke-width="3"
+                />
+
+                <text x="72" y="182" font-size="10" class="mono">M1</text>
+                <text x="148" y="182" font-size="10" class="mono">M2</text>
+                <text x="224" y="182" font-size="10" class="mono">M3</text>
+                <text x="300" y="182" font-size="10" class="mono">M4</text>
+                <text x="376" y="182" font-size="10" class="mono">M5</text>
+                <text x="452" y="182" font-size="10" class="mono">M6</text>
+              </svg>
+            </article>
+
+            <article class="nb-card chart-card">
+              <div class="chart-head">
+                <div>
+                  <h2 class="chart-title">Pengeluaran Kategori</h2>
+                  <p class="chart-sub mono">Distribusi Harian (IDR)</p>
+                </div>
+                <span class="mini-tag mono">MINGGUAN</span>
+              </div>
+              <svg
+                viewBox="0 0 320 195"
+                width="100%"
+                height="195"
+                role="img"
+                aria-label="Grafik batang kategori pengeluaran"
+              >
+                <line
+                  x1="20"
+                  y1="164"
+                  x2="305"
+                  y2="164"
+                  stroke="#0f172a"
+                  stroke-width="2"
+                />
+
+                <rect
+                  x="30"
+                  y="96"
+                  width="24"
+                  height="68"
+                  fill="#2dd4bf"
+                  stroke="#0f172a"
+                  stroke-width="2"
+                />
+                <rect
+                  x="64"
+                  y="54"
+                  width="24"
+                  height="110"
+                  fill="#fde047"
+                  stroke="#0f172a"
+                  stroke-width="2"
+                />
+                <rect
+                  x="98"
+                  y="82"
+                  width="24"
+                  height="82"
+                  fill="#38bdf8"
+                  stroke="#0f172a"
+                  stroke-width="2"
+                />
+                <rect
+                  x="132"
+                  y="42"
+                  width="24"
+                  height="122"
+                  fill="#fde047"
+                  stroke="#0f172a"
+                  stroke-width="2"
+                />
+                <rect
+                  x="166"
+                  y="108"
+                  width="24"
+                  height="56"
+                  fill="#2dd4bf"
+                  stroke="#0f172a"
+                  stroke-width="2"
+                />
+                <rect
+                  x="200"
+                  y="32"
+                  width="24"
+                  height="132"
+                  fill="#fde047"
+                  stroke="#0f172a"
+                  stroke-width="2"
+                />
+                <rect
+                  x="234"
+                  y="72"
+                  width="24"
+                  height="92"
+                  fill="#38bdf8"
+                  stroke="#0f172a"
+                  stroke-width="2"
+                />
+                <rect
+                  x="268"
+                  y="88"
+                  width="24"
+                  height="76"
+                  fill="#2dd4bf"
+                  stroke="#0f172a"
+                  stroke-width="2"
+                />
+
+                <text x="34" y="182" font-size="9" class="mono">SN</text>
+                <text x="68" y="182" font-size="9" class="mono">SL</text>
+                <text x="102" y="182" font-size="9" class="mono">RB</text>
+                <text x="136" y="182" font-size="9" class="mono">KM</text>
+                <text x="170" y="182" font-size="9" class="mono">JM</text>
+                <text x="204" y="182" font-size="9" class="mono">SB</text>
+                <text x="238" y="182" font-size="9" class="mono">MG</text>
+                <text x="272" y="182" font-size="9" class="mono">AK</text>
+              </svg>
+            </article>
+          </section>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

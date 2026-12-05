@@ -37,7 +37,7 @@ export function BudgetGoalCard({
       className={cn(
         "space-y-3 rounded-xl border border-border bg-card p-4",
         isInactive && "opacity-75",
-        className
+        className,
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -66,7 +66,9 @@ export function BudgetGoalCard({
           </div>
         </div>
 
-        {actions ? <div className="flex items-center gap-1.5">{actions}</div> : null}
+        {actions ? (
+          <div className="flex items-center gap-1.5">{actions}</div>
+        ) : null}
       </div>
 
       <StatusProgress current={currentAmount} target={targetAmount} />

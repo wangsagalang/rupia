@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { useState } from "react";
@@ -107,8 +107,8 @@ export function CalendarClient({
   const selectedList = txByDate.get(selectedDate) ?? [];
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <Card className="lg:col-span-2">
+    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+      <Card className="xl:col-span-8">
         <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
           <div>
             <CardTitle className="font-heading">
@@ -134,7 +134,11 @@ export function CalendarClient({
               size="sm"
               onClick={() => {
                 setYear(initYear || new Date().getFullYear());
-                setMonth(Number.isFinite(initMonth) && initMonth >= 1 ? initMonth - 1 : new Date().getMonth());
+                setMonth(
+                  Number.isFinite(initMonth) && initMonth >= 1
+                    ? initMonth - 1
+                    : new Date().getMonth(),
+                );
                 setSelectedDate(todayIso);
               }}
             >
@@ -163,7 +167,12 @@ export function CalendarClient({
           <div className="mt-1 grid grid-cols-7 gap-1.5">
             {cells.map((cell, idx) => {
               if (!cell.day || !cell.iso) {
-                return <div key={`empty-${idx}`} className="h-14 rounded-lg" />;
+                return (
+                  <div
+                    key={`empty-${idx}`}
+                    className="h-14 rounded-lg xl:h-20"
+                  />
+                );
               }
 
               const items = txByDate.get(cell.iso) ?? [];
@@ -177,7 +186,7 @@ export function CalendarClient({
                   key={cell.iso}
                   type="button"
                   onClick={() => setSelectedDate(cell.iso!)}
-                  className={`flex h-14 flex-col items-center justify-between rounded-lg border p-1.5 text-xs transition-colors ${
+                  className={`flex h-14 flex-col items-center justify-between rounded-lg border p-1.5 text-xs transition-colors xl:h-20 ${
                     isSelected
                       ? "border-primary bg-primary/10 font-semibold"
                       : isToday
@@ -213,63 +222,117 @@ export function CalendarClient({
         </CardContent>
       </Card>
 
-      <Card className="lg:col-span-1">
-        <CardHeader>
-          <CardTitle className="font-heading">
-            Aktivitas {selectedDate}
-          </CardTitle>
-          <CardDescription>
-            {selectedList.length} transaksi tercatat pada tanggal ini.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {selectedList.length === 0 ? (
-            <EmptyState
-              icon={CalendarDays}
-              title="Tidak ada transaksi"
-              description="Tidak ada catatan pemasukan, pengeluaran, maupun transfer pada tanggal ini."
-            />
-          ) : (
-            <ul className="divide-y">
-              {selectedList.map((tx) => {
-                const signedAmount =
-                  tx.type === "income"
-                    ? Number(tx.amount)
-                    : tx.type === "expense"
-                      ? -Number(tx.amount)
-                      : Number(tx.amount);
-                return (
-                  <li
-                    key={tx.id}
-                    className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                  >
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-sm font-medium">
-                          {tx.note || TYPE_LABELS[tx.type]}
-                        </span>
-                        <Badge variant="secondary">
-                          {TYPE_LABELS[tx.type]}
-                        </Badge>
+      <div className="space-y-6 xl:col-span-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-heading">
+              Aktivitas {selectedDate}
+            </CardTitle>
+            <CardDescription>
+              {selectedList.length} transaksi tercatat pada tanggal ini.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {selectedList.length === 0 ? (
+              <EmptyState
+                icon={CalendarDays}
+                title="Tidak ada transaksi"
+                description="Tidak ada catatan pemasukan, pengeluaran, maupun transfer pada tanggal ini."
+              />
+            ) : (
+              <ul className="divide-y">
+                {selectedList.map((tx) => {
+                  const signedAmount =
+                    tx.type === "income"
+                      ? Number(tx.amount)
+                      : tx.type === "expense"
+                        ? -Number(tx.amount)
+                        : Number(tx.amount);
+
+                  return (
+                    <li
+                      key={tx.id}
+                      className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                    >
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-sm font-medium">
+                            {tx.note || TYPE_LABELS[tx.type]}
+                          </span>
+                          <Badge variant="secondary">
+                            {TYPE_LABELS[tx.type]}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {accountNames[tx.account_id] ?? "Rekening"}
+                        </p>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        {accountNames[tx.account_id] ?? "Rekening"}
-                      </p>
-                    </div>
-                    <CurrencyDisplay
-                      amount={signedAmount}
-                      currency={defaultCurrency}
-                      size="sm"
-                      tone={tx.type === "transfer" ? "neutral" : "auto"}
-                      signed={tx.type !== "transfer"}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+                      <CurrencyDisplay
+                        amount={signedAmount}
+                        currency={defaultCurrency}
+                        size="sm"
+                        tone={tx.type === "transfer" ? "neutral" : "auto"}
+                        signed={tx.type !== "transfer"}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-heading">Ringkasan</CardTitle>
+            <CardDescription>
+              Hari terpilih dan total {MONTH_NAMES[month]} {year}.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Pemasukan hari ini</span>
+              <CurrencyDisplay
+                amount={selectedIncome}
+                currency={defaultCurrency}
+                size="sm"
+                tone="income"
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">
+                Pengeluaran hari ini
+              </span>
+              <CurrencyDisplay
+                amount={selectedExpense}
+                currency={defaultCurrency}
+                size="sm"
+                tone="expense"
+              />
+            </div>
+            <div className="flex items-center justify-between border-t pt-3">
+              <span className="text-muted-foreground">Pemasukan bulan ini</span>
+              <CurrencyDisplay
+                amount={monthIncome}
+                currency={defaultCurrency}
+                size="sm"
+                tone="income"
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">
+                Pengeluaran bulan ini
+              </span>
+              <CurrencyDisplay
+                amount={monthExpense}
+                currency={defaultCurrency}
+                size="sm"
+                tone="expense"
+              />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

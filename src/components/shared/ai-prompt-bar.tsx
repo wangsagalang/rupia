@@ -43,11 +43,14 @@ export function AiPromptBar({
     <div
       className={cn(
         "space-y-2.5 rounded-xl border border-border bg-card p-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))]",
-        className
+        className,
       )}
     >
       {suggestions.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5" aria-label="Contoh pertanyaan cepat">
+        <div
+          className="flex flex-wrap gap-1.5"
+          aria-label="Contoh pertanyaan cepat"
+        >
           {suggestions.map((suggestion) => (
             <button
               key={suggestion}

@@ -29,7 +29,8 @@ export default function DashboardSectionError({
         <CardHeader>
           <CardTitle className="font-heading">Gagal Memuat Halaman</CardTitle>
           <CardDescription>
-            Terjadi gangguan saat memuat data keuangan. Sesi atau koneksi mungkin perlu diperbarui.
+            Terjadi gangguan saat memuat data keuangan. Sesi atau koneksi
+            mungkin perlu diperbarui.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">

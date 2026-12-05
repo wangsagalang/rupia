@@ -41,12 +41,14 @@ export function CalendarDayDetailCard({
       aria-label="Rincian aktivitas tanggal"
       className={cn(
         "rounded-xl border border-border bg-card p-4 text-card-foreground sm:p-5",
-        className
+        className,
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <div>
-          <p className="text-xs text-muted-foreground">Aktivitas pada tanggal</p>
+          <p className="text-xs text-muted-foreground">
+            Aktivitas pada tanggal
+          </p>
           <h2 className="text-sm font-semibold text-foreground sm:text-base">
             <DateText
               value={selectedDate}

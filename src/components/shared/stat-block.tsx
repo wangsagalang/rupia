@@ -2,12 +2,7 @@
 import { cn } from "@/lib/utils";
 
 type AccentStrip =
-  | "none"
-  | "forest"
-  | "sage"
-  | "income"
-  | "expense"
-  | "warning";
+  "none" | "forest" | "sage" | "income" | "expense" | "warning";
 
 interface StatBlockProps {
   label: string;
@@ -38,7 +33,7 @@ export function StatBlock({
       className={cn(
         "rounded-xl border border-border bg-card p-4 transition-colors",
         ACCENT_TOP_CLASSES[accent],
-        className
+        className,
       )}
     >
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
@@ -46,7 +41,9 @@ export function StatBlock({
         {value}
       </div>
       {sublabel ? (
-        <p className="mt-1 truncate text-xs text-muted-foreground">{sublabel}</p>
+        <p className="mt-1 truncate text-xs text-muted-foreground">
+          {sublabel}
+        </p>
       ) : null}
     </div>
   );

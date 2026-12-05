@@ -29,7 +29,7 @@ export function AccountSummaryCard({
       className={cn(
         "flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center",
         isArchived && "opacity-75",
-        className
+        className,
       )}
     >
       <div className="min-w-0 space-y-1">
@@ -37,7 +37,9 @@ export function AccountSummaryCard({
           <h3 className="truncate text-sm font-semibold text-foreground">
             {name}
           </h3>
-          {typeLabel ? <StatusBadge variant="neutral">{typeLabel}</StatusBadge> : null}
+          {typeLabel ? (
+            <StatusBadge variant="neutral">{typeLabel}</StatusBadge>
+          ) : null}
           {isArchived ? (
             <StatusBadge variant="warning">Diarsipkan</StatusBadge>
           ) : (
@@ -45,7 +47,8 @@ export function AccountSummaryCard({
           )}
         </div>
 
-        {typeof initialBalance === "number" && Number.isFinite(initialBalance) ? (
+        {typeof initialBalance === "number" &&
+        Number.isFinite(initialBalance) ? (
           <p className="text-xs text-muted-foreground">
             Saldo awal:{" "}
             <AmountText
@@ -66,7 +69,9 @@ export function AccountSummaryCard({
             className="text-sm sm:text-base"
           />
         </div>
-        {actions ? <div className="flex items-center gap-1.5">{actions}</div> : null}
+        {actions ? (
+          <div className="flex items-center gap-1.5">{actions}</div>
+        ) : null}
       </div>
     </div>
   );

@@ -21,7 +21,7 @@ export function getJakartaMonthKey(date: Date = new Date()): string {
 
 export function getBudgetPeriodStartKey(
   period: string | null | undefined,
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
 ): string {
   const todayKey = getJakartaDateKey(referenceDate);
   const [yStr, mStr, dStr] = todayKey.split("-");
@@ -53,7 +53,7 @@ export function getBudgetPeriodStartKey(
 export function isDateKeyInRange(
   dateKey: string,
   startKey: string,
-  endKey?: string
+  endKey?: string,
 ): boolean {
   if (!dateKey) return false;
   if (dateKey < startKey) return false;

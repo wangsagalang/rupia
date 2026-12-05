@@ -149,6 +149,21 @@ async function AnalyticsContent() {
     .sort(([a], [b]) => a.localeCompare(b))
     .slice(-6);
 
+  const lastMonth = monthlySeries[monthlySeries.length - 1];
+  const prevMonth = monthlySeries[monthlySeries.length - 2];
+  const expenseDelta: number | null =
+    lastMonth && prevMonth && prevMonth[1].expense > 0
+      ? Math.round(
+          ((lastMonth[1].expense - prevMonth[1].expense) /
+            prevMonth[1].expense) *
+            100,
+        )
+      : null;
+  const smallestCategory =
+    categoryBreakdown.length > 1
+      ? categoryBreakdown[categoryBreakdown.length - 1]
+      : null;
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -207,9 +222,14 @@ async function AnalyticsContent() {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Rata-rata pengeluaran harian (30 hari)</CardDescription>
+            <CardDescription>
+              Rata-rata pengeluaran harian (30 hari)
+            </CardDescription>
             <CardTitle className="font-heading text-2xl">
-              <CurrencyDisplay amount={dailyAvgExpense} currency={defaultCurrency} />
+              <CurrencyDisplay
+                amount={dailyAvgExpense}
+                currency={defaultCurrency}
+              />
             </CardTitle>
           </CardHeader>
         </Card>
@@ -224,8 +244,8 @@ async function AnalyticsContent() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <Card className="xl:col-span-5">
           <CardHeader>
             <CardTitle>Rincian pengeluaran per kategori</CardTitle>
             <CardDescription>
@@ -307,6 +327,53 @@ async function AnalyticsContent() {
                 ))}
               </div>
             )}
+          </CardContent>
+        </Card>
+        <Card className="xl:col-span-3">
+          <CardHeader>
+            <CardTitle className="font-heading">Key insights</CardTitle>
+            <CardDescription>Ringkasan pola dari data Anda.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 text-sm">
+            <div>
+              <p className="text-xs text-muted-foreground">Kategori terbesar</p>
+              <p className="font-medium">
+                {topCategory
+                  ? `${topCategory.name} (${topCategory.pct}%)`
+                  : "Belum ada data"}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Kategori terkecil</p>
+              <p className="font-medium">
+                {smallestCategory
+                  ? `${smallestCategory.name} (${smallestCategory.pct}%)`
+                  : "Belum cukup data"}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">
+                Pengeluaran vs bulan sebelumnya
+              </p>
+              <p className="font-medium">
+                {expenseDelta === null
+                  ? "Belum cukup data"
+                  : expenseDelta > 0
+                    ? `Naik ${expenseDelta}%`
+                    : expenseDelta < 0
+                      ? `Turun ${Math.abs(expenseDelta)}%`
+                      : "Tidak berubah"}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Total pemasukan</p>
+              <CurrencyDisplay
+                amount={totalIncome}
+                currency={defaultCurrency}
+                size="sm"
+                tone="income"
+              />
+            </div>
           </CardContent>
         </Card>
       </div>
