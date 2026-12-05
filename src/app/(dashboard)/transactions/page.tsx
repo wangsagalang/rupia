@@ -1,14 +1,13 @@
-﻿import type { Metadata } from "next";
-import { Suspense } from "react";
+﻿import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
-import { TransactionsFeedSection } from "@/components/shared/transactions-feed-section";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RecurringIncomeSync } from "@/features/recurring-incomes/components/recurring-income-sync";
+import { RecurringIncomesSection } from "@/features/recurring-incomes/components/recurring-incomes-section";
 import { TransactionsClient } from "@/features/transactions/components/transactions-client";
+import { TransactionsFeedSection } from "@/features/transactions/components/transactions-feed-section";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { toDateKey } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-
-export const metadata: Metadata = { title: "Transaksi" };
 
 async function TransactionsContent() {
   const supabase = await createClient();
@@ -16,37 +15,36 @@ async function TransactionsContent() {
   const userId =
     typeof claimsData?.claims?.sub === "string" ? claimsData.claims.sub : null;
 
-  if (!userId) {
-    return null;
-  }
+  if (!userId) return null;
 
   const [
+    { data: profile },
     { data: accounts },
     { data: categories },
     { data: transactions },
-    { data: profile },
   ] = await Promise.all([
-    supabase
-      .from("accounts")
-      .select("*")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("categories")
-      .select("*")
-      .eq("is_archived", false)
-      .order("name", { ascending: true }),
-    supabase
-      .from("transactions")
-      .select("*")
-      .eq("user_id", userId)
-      .order("occurred_on", { ascending: false })
-      .order("created_at", { ascending: false }),
     supabase
       .from("profiles")
       .select("currency, timezone")
       .eq("id", userId)
       .maybeSingle(),
+    supabase
+      .from("accounts")
+      .select("id, name, type, currency")
+      .eq("user_id", userId)
+      .eq("is_archived", false)
+      .order("name", { ascending: true }),
+    supabase
+      .from("categories")
+      .select("id, name, kind, icon, color")
+      .eq("is_archived", false)
+      .order("name", { ascending: true }),
+    supabase
+      .from("transactions")
+      .select("id, account_id, category_id, type, amount, occurred_on, note, created_at")
+      .eq("user_id", userId)
+      .order("occurred_on", { ascending: false })
+      .order("created_at", { ascending: false }),
   ]);
 
   const accountList = accounts ?? [];
@@ -78,6 +76,9 @@ async function TransactionsContent() {
         defaultCurrency={defaultCurrency}
         today={today}
       />
+      <Suspense fallback={<Skeleton className="h-72 w-full rounded-xl" />}>
+        <RecurringIncomesSection />
+      </Suspense>
     </div>
   );
 }
@@ -85,6 +86,7 @@ async function TransactionsContent() {
 export default function TransactionsPage() {
   return (
     <div className="space-y-6">
+      <RecurringIncomeSync />
       <PageHeader
         title="Transaksi"
         description="Catat pemasukan, pengeluaran, dan perpindahan saldo antar-rekening."
