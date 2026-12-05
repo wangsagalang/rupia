@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { getTodayKey } from "@/lib/date-utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   PauseCircle,
@@ -141,7 +142,7 @@ export function BudgetsClient({
   const [editingBudget, setEditingBudget] = useState<BudgetRow | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const safeToday = today || new Date().toISOString().slice(0, 10);
+  const safeToday = today || getTodayKey();
   const firstDayOfMonth = `${safeToday.slice(0, 7)}-01`;
 
   const {
@@ -813,3 +814,5 @@ export function BudgetsClient({
     </div>
   );
 }
+
+

@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import { revalidatePath } from "next/cache";
 import { failure, success, type ActionResult } from "@/lib/action-result";
@@ -74,6 +74,21 @@ export async function addGoalContributionAction(
     return failure("Sesi berakhir. Silakan masuk kembali.");
   }
 
+  const { data: goal, error: goalError } = await supabase
+    .from("saving_goals")
+    .select("id, target_amount, status")
+    .eq("id", parsed.data.goalId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (goalError || !goal) {
+    return failure("Target tabungan tidak ditemukan.");
+  }
+
+  if (goal.status !== "active") {
+    return failure("Setoran hanya dapat ditambahkan pada target tabungan yang aktif.");
+  }
+
   const { error: insertError } = await supabase
     .from("goal_contributions")
     .insert({
@@ -92,41 +107,40 @@ export async function addGoalContributionAction(
     return failure("Gagal mencatat setoran tabungan.");
   }
 
-  const [{ data: goal }, { data: contribs }] = await Promise.all([
-    supabase
-      .from("saving_goals")
-      .select("id, target_amount, status")
-      .eq("id", parsed.data.goalId)
-      .eq("user_id", userId)
-      .maybeSingle(),
-    supabase
-      .from("goal_contributions")
-      .select("amount")
-      .eq("goal_id", parsed.data.goalId)
-      .eq("user_id", userId),
-  ]);
+  const { data: contribs, error: sumError } = await supabase
+    .from("goal_contributions")
+    .select("amount")
+    .eq("goal_id", parsed.data.goalId)
+    .eq("user_id", userId);
 
-  if (goal) {
-    const savedTotal = (contribs ?? []).reduce(
+  if (!sumError && contribs) {
+    const savedTotal = contribs.reduce(
       (sum, row) => sum + Number(row.amount || 0),
       0,
     );
-    if (
-      savedTotal >= Number(goal.target_amount || 0) &&
-      goal.status !== "completed"
-    ) {
-      await supabase
+
+    if (savedTotal >= Number(goal.target_amount || 0)) {
+      const { error: updateError } = await supabase
         .from("saving_goals")
         .update({
           status: "completed",
           completed_at: new Date().toISOString(),
         })
         .eq("id", goal.id)
-        .eq("user_id", userId);
+        .eq("user_id", userId)
+        .eq("status", "active");
+
+      if (updateError) {
+        console.error(
+          "[saving-goals] gagal memperbarui status selesai:",
+          updateError.code ?? updateError.message,
+        );
+      }
     }
   }
 
   revalidatePath("/saving-goals");
+  revalidatePath("/overview");
   return success("Setoran tabungan berhasil ditambahkan.");
 }
 

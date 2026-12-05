@@ -1,5 +1,6 @@
-"use client";
+﻿"use client";
 
+import { getTodayKey } from "@/lib/date-utils";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -26,7 +27,13 @@ interface ExportReportsButtonProps {
 }
 
 function escapeCsvCell(value: string | number) {
-  const str = String(value ?? "");
+  if (value === null || value === undefined) {
+    return "";
+  }
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? String(value) : "0";
+  }
+  const str = String(value);
   const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
   if (/[",\n\r]/.test(safe)) {
     return `"${safe.replace(/"/g, '""')}"`;
@@ -94,7 +101,7 @@ export function ExportReportsButton({
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getTodayKey();
     link.href = url;
     link.download = `rupia-laporan-${today}.csv`;
     document.body.appendChild(link);
@@ -115,3 +122,6 @@ export function ExportReportsButton({
     </Button>
   );
 }
+
+
+

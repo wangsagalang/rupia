@@ -1,16 +1,9 @@
-"use client";
+﻿"use client";
 
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 
-export default function GlobalAppError({
+export default function GlobalError({
   error,
   reset,
 }: {
@@ -18,27 +11,28 @@ export default function GlobalAppError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("[rupia:app-error]", error);
+    console.error("[rupia] unhandled error:", error.digest ?? error.message);
   }, [error]);
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="font-heading">
-            Terjadi Kendala Aplikasi
-          </CardTitle>
-          <CardDescription>
-            Permintaan tidak dapat diproses saat ini. Coba muat ulang bagian
-            ini.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex gap-2">
-          <Button type="button" onClick={reset}>
-            Coba lagi
-          </Button>
-        </CardContent>
-      </Card>
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-6 text-center">
+      <div className="space-y-1">
+        <h2 className="text-xl font-semibold">Terjadi kendala saat memuat halaman</h2>
+        <p className="text-sm text-muted-foreground">
+          Coba muat ulang bagian ini atau kembali ke ringkasan.
+        </p>
+      </div>
+      <div className="flex items-center gap-3">
+        <Button type="button" onClick={() => reset()}>
+          Coba Lagi
+        </Button>
+        <a
+          href="/overview"
+          className="inline-flex h-9 items-center justify-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
+        >
+          Ke Ringkasan
+        </a>
+      </div>
     </div>
   );
 }

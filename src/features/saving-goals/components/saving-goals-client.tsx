@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { getTodayKey } from "@/lib/date-utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   CheckCircle2,
@@ -77,7 +78,7 @@ export function SavingGoalsClient({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const todayIso = today || new Date().toISOString().slice(0, 10);
+  const todayIso = today || getTodayKey();
   const openGoals = goals.filter((g) => g.status !== "cancelled");
 
   const goalForm = useForm<CreateSavingGoalValues>({
@@ -670,3 +671,5 @@ export function SavingGoalsClient({
     </div>
   );
 }
+
+

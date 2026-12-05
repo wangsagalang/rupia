@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { getTodayKey } from "@/lib/date-utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeftRight,
@@ -88,7 +89,7 @@ export function TransactionsClient({
   const [isPending, startTransition] = useTransition();
 
   const activeAccounts = accounts.filter((item) => !item.is_archived);
-  const todayIso = today || new Date().toISOString().slice(0, 10);
+  const todayIso = today || getTodayKey();
 
   const {
     register,
@@ -911,3 +912,5 @@ export function TransactionsClient({
     </div>
   );
 }
+
+

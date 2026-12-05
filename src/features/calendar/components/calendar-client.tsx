@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { getTodayKey } from "@/lib/date-utils";
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -56,7 +57,7 @@ export function CalendarClient({
   defaultCurrency,
   today,
 }: CalendarClientProps) {
-  const todayIso = today || new Date().toISOString().slice(0, 10);
+  const todayIso = today || getTodayKey();
   const [initYear, initMonth] = todayIso.split("-").map(Number);
 
   const [year, setYear] = useState(initYear || new Date().getFullYear());
@@ -354,3 +355,5 @@ export function CalendarClient({
     </div>
   );
 }
+
+

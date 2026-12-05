@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import { revalidatePath } from "next/cache";
 import { failure, success, type ActionResult } from "@/lib/action-result";
@@ -8,6 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 5;
+const MAX_PROMPT_LENGTH = 500;
+const MAX_HISTORY_ITEM_CHARS = 1_500;
 const GEMINI_TIMEOUT_MS = 20_000;
 
 function formatNumberId(val: number) {
@@ -52,7 +54,7 @@ async function generateContextualReply(params: {
   const contents = [
     ...params.history.slice(-10).map((msg) => ({
       role: msg.role === "assistant" ? "model" : "user",
-      parts: [{ text: msg.content }],
+      parts: [{ text: msg.content.slice(0, MAX_HISTORY_ITEM_CHARS) }],
     })),
     {
       role: "user",
@@ -84,8 +86,7 @@ async function generateContextualReply(params: {
     );
 
     if (!res.ok) {
-      const errBody = await res.text();
-      console.error("[ai-companion] Gemini API error:", res.status, errBody);
+      console.error("[ai-companion] Gemini API status:", res.status, res.statusText);
       return params.fallbackText;
     }
 
@@ -97,7 +98,8 @@ async function generateContextualReply(params: {
 
     return text || params.fallbackText;
   } catch (err) {
-    console.error("[ai-companion] Gagal menghubungi Gemini:", err);
+    console.error("[ai-companion] Gagal menghubungi layanan asisten.");
+    void err;
     return params.fallbackText;
   }
 }
@@ -133,15 +135,19 @@ export async function startNewConversationAction(): Promise<ActionResult> {
 }
 
 export async function askAiCompanionAction(
-  rawPrompt: string,
+  rawPrompt: unknown,
   existingConversationId?: string | null,
 ): Promise<ActionResult> {
+  if (typeof rawPrompt !== "string") {
+    return failure("Format pertanyaan tidak valid.");
+  }
+
   const prompt = rawPrompt.trim();
   if (!prompt) {
     return failure("Tuliskan pertanyaan atau topik finansial terlebih dahulu.");
   }
-  if (prompt.length > 500) {
-    return failure("Pertanyaan maksimal 500 karakter.");
+  if (prompt.length > MAX_PROMPT_LENGTH) {
+    return failure(`Pertanyaan maksimal ${MAX_PROMPT_LENGTH} karakter.`);
   }
 
   const supabase = await createClient();
@@ -173,12 +179,15 @@ export async function askAiCompanionAction(
   }
 
   const [
-    { data: accounts },
+    { data: balances },
     { data: budgets },
     { data: goals },
     { data: profile },
   ] = await Promise.all([
-    supabase.from("accounts").select("name, type").eq("user_id", userId),
+    supabase
+      .from("account_balances")
+      .select("name, type, current_balance, is_archived")
+      .eq("user_id", userId),
     supabase.from("budgets").select("amount, is_active").eq("user_id", userId),
     supabase
       .from("saving_goals")
@@ -212,8 +221,9 @@ export async function askAiCompanionAction(
       .select("role, content")
       .eq("conversation_id", conversationId)
       .eq("user_id", userId)
-      .order("created_at", { ascending: true });
-    prevMessages = existingMsgs ?? [];
+      .order("created_at", { ascending: false })
+      .limit(10);
+    prevMessages = (existingMsgs ?? []).reverse();
   } else {
     const title = prompt.slice(0, 60);
     const { data: createdConv, error: convError } = await supabase
@@ -236,7 +246,7 @@ export async function askAiCompanionAction(
     conversationId = createdConv.id;
   }
 
-  const accountList = accounts ?? [];
+  const activeAccounts = (balances ?? []).filter((a) => !a.is_archived);
   const txList = txs ?? [];
   const income = txList
     .filter((t) => t.type === "income")
@@ -250,9 +260,14 @@ export async function askAiCompanionAction(
   const activeGoals = (goals ?? []).filter((g) => g.status === "active");
 
   const accountLines =
-    accountList.length > 0
-      ? accountList.map((a) => `- ${a.name} (${a.type})`).join("\n")
-      : "- Belum ada rekening tercatat";
+    activeAccounts.length > 0
+      ? activeAccounts
+          .map(
+            (a) =>
+              `- ${a.name ?? "Rekening"} (${a.type ?? "akun"}): Rp ${formatNumberId(Number(a.current_balance || 0))}`,
+          )
+          .join("\n")
+      : "- Belum ada rekening aktif tercatat";
 
   const goalLines =
     activeGoals.length > 0
@@ -267,7 +282,7 @@ export async function askAiCompanionAction(
   const financialContext = [
     `Periode data: 30 hari terakhir (sejak ${cutoffDateKey}, zona waktu ${timeZone})`,
     `Mata uang: ${currency}`,
-    `Daftar rekening:\n${accountLines}`,
+    `Daftar rekening aktif & saldo:\n${accountLines}`,
     `Ringkasan transaksi 30 hari -> Pemasukan: Rp ${formatNumberId(income)}, Pengeluaran: Rp ${formatNumberId(expense)}, Selisih arus kas: Rp ${formatNumberId(net)} (jumlah transaksi: ${txList.length})`,
     `Jumlah anggaran aktif: ${activeBudgets.length} rencana (total alokasi Rp ${formatNumberId(activeBudgets.reduce((s, b) => s + Number(b.amount || 0), 0))})`,
     `Target tabungan aktif:\n${goalLines}`,

@@ -497,6 +497,13 @@ export type Database = {
             foreignKeyName: "transactions_account_fk"
             columns: ["account_id", "user_id"]
             isOneToOne: false
+            referencedRelation: "account_balances"
+            referencedColumns: ["account_id", "user_id"]
+          },
+          {
+            foreignKeyName: "transactions_account_fk"
+            columns: ["account_id", "user_id"]
+            isOneToOne: false
             referencedRelation: "accounts"
             referencedColumns: ["id", "user_id"]
           },
@@ -511,6 +518,13 @@ export type Database = {
             foreignKeyName: "transactions_transfer_account_fk"
             columns: ["transfer_account_id", "user_id"]
             isOneToOne: false
+            referencedRelation: "account_balances"
+            referencedColumns: ["account_id", "user_id"]
+          },
+          {
+            foreignKeyName: "transactions_transfer_account_fk"
+            columns: ["transfer_account_id", "user_id"]
+            isOneToOne: false
             referencedRelation: "accounts"
             referencedColumns: ["id", "user_id"]
           },
@@ -518,9 +532,59 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      account_balances: {
+        Row: {
+          account_id: string | null
+          created_at: string | null
+          currency: string | null
+          current_balance: number | null
+          initial_balance: number | null
+          is_archived: boolean | null
+          name: string | null
+          type: Database["public"]["Enums"]["account_type"] | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string | null
+          created_at?: string | null
+          currency?: string | null
+          current_balance?: never
+          initial_balance?: number | null
+          is_archived?: boolean | null
+          name?: string | null
+          type?: Database["public"]["Enums"]["account_type"] | null
+          user_id?: string | null
+        }
+        Update: {
+          account_id?: string | null
+          created_at?: string | null
+          currency?: string | null
+          current_balance?: never
+          initial_balance?: number | null
+          is_archived?: boolean | null
+          name?: string | null
+          type?: Database["public"]["Enums"]["account_type"] | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
+      add_goal_contribution: {
+        Args: {
+          p_amount: number
+          p_contributed_on?: string
+          p_goal_id: string
+          p_note?: string
+        }
+        Returns: {
+          current_amount: number
+          goal_id: string
+          status: string
+          target_amount: number
+        }[]
+      }
       category_usable: {
         Args: {
           p_category_id: string
