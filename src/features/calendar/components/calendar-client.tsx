@@ -106,6 +106,24 @@ export function CalendarClient({
 
   const selectedList = txByDate.get(selectedDate) ?? [];
 
+  const selectedIncome = selectedList
+    .filter((t) => t.type === "income")
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+  const selectedExpense = selectedList
+    .filter((t) => t.type === "expense")
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+  const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
+  const monthTx = transactions.filter((t) =>
+    t.occurred_on.startsWith(monthKey),
+  );
+  const monthIncome = monthTx
+    .filter((t) => t.type === "income")
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+  const monthExpense = monthTx
+    .filter((t) => t.type === "expense")
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
   return (
     <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
       <Card className="xl:col-span-8">
