@@ -4,7 +4,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RecurringIncomeSync } from "@/features/recurring-incomes/components/recurring-income-sync";
 import { RecurringIncomesSection } from "@/features/recurring-incomes/components/recurring-incomes-section";
 import { TransactionsClient } from "@/features/transactions/components/transactions-client";
-import { TransactionsFeedSection } from "@/features/transactions/components/transactions-feed-section";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { toDateKey } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -30,18 +29,18 @@ async function TransactionsContent() {
       .maybeSingle(),
     supabase
       .from("accounts")
-      .select("id, name, type, currency")
+      .select("*")
       .eq("user_id", userId)
       .eq("is_archived", false)
       .order("name", { ascending: true }),
     supabase
       .from("categories")
-      .select("id, name, kind, icon, color")
+      .select("*")
       .eq("is_archived", false)
       .order("name", { ascending: true }),
     supabase
       .from("transactions")
-      .select("id, account_id, category_id, type, amount, occurred_on, note, created_at")
+      .select("*")
       .eq("user_id", userId)
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false }),
@@ -54,21 +53,8 @@ async function TransactionsContent() {
   const today = toDateKey(new Date(), timeZone) ?? "";
   const defaultCurrency = profile?.currency ?? "IDR";
 
-  const accountNamesById = Object.fromEntries(
-    accountList.map((acc) => [acc.id, acc.name]),
-  );
-  const categoryNamesById = Object.fromEntries(
-    categoryList.map((cat) => [cat.id, cat.name]),
-  );
-
   return (
     <div className="space-y-6">
-      <TransactionsFeedSection
-        transactions={transactionList}
-        accountNamesById={accountNamesById}
-        categoryNamesById={categoryNamesById}
-        defaultCurrency={defaultCurrency}
-      />
       <TransactionsClient
         accounts={accountList}
         categories={categoryList}
