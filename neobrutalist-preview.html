@@ -714,5 +714,200 @@
         </main>
       </div>
     </div>
+
+    <section
+      id="analytics-preview-table"
+      style="
+        max-width: 1100px;
+        margin: 24px auto;
+        padding: 20px;
+        border: 2px solid #1e3a8a;
+        border-radius: 12px;
+        background: #ffffff;
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+      "
+    >
+      <div
+        style="
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 16px;
+        "
+      >
+        <div>
+          <h2 style="margin: 0; font-size: 18px; color: #1e3a8a">
+            Tabel Analitik (Bulanan &amp; Harian)
+          </h2>
+          <p style="margin: 4px 0 0; font-size: 13px; color: #64748b">
+            Preview ringkasan pemasukan, pengeluaran, net cashflow, dan puncak
+            pengeluaran.
+          </p>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center">
+          <button
+            type="button"
+            id="btn-mode-monthly"
+            onclick="setPreviewMode('monthly')"
+            style="
+              padding: 6px 12px;
+              border-radius: 8px;
+              border: 1px solid #1e3a8a;
+              background: #1e3a8a;
+              color: #ffffff;
+              font-size: 12px;
+              font-weight: 600;
+              cursor: pointer;
+            "
+          >
+            Bulanan
+          </button>
+          <button
+            type="button"
+            id="btn-mode-daily"
+            onclick="setPreviewMode('daily')"
+            style="
+              padding: 6px 12px;
+              border-radius: 8px;
+              border: 1px solid #1e3a8a;
+              background: #ffffff;
+              color: #1e3a8a;
+              font-size: 12px;
+              font-weight: 600;
+              cursor: pointer;
+            "
+          >
+            Harian
+          </button>
+        </div>
+      </div>
+      <div
+        id="preview-kpi-bar"
+        style="
+          display: flex;
+          flex-wrap: wrap;
+          gap: 16px;
+          font-size: 13px;
+          margin-bottom: 14px;
+          color: #334155;
+        "
+      ></div>
+      <div style="overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px">
+          <thead>
+            <tr
+              style="
+                border-bottom: 2px solid #e2e8f0;
+                color: #64748b;
+                text-align: left;
+              "
+            >
+              <th id="th-period" style="padding: 10px">Periode</th>
+              <th style="padding: 10px; text-align: right">Pemasukan</th>
+              <th style="padding: 10px; text-align: right">Pengeluaran</th>
+              <th style="padding: 10px; text-align: right">Net</th>
+              <th style="padding: 10px; text-align: right">Savings rate</th>
+            </tr>
+          </thead>
+          <tbody id="preview-analytics-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+    <script>
+      (function () {
+        const data = {
+          monthly: [
+            { label: "Jul 2026", income: 3200000, expense: 1850000 },
+            { label: "Agu 2026", income: 3450000, expense: 2100000 },
+            { label: "Sep 2026", income: 3100000, expense: 2450000 },
+            { label: "Okt 2026", income: 3800000, expense: 1920000 },
+            { label: "Nov 2026", income: 3600000, expense: 2280000 },
+            { label: "Des 2026", income: 2150000, expense: 1470000 },
+          ],
+          daily: [
+            { label: "2026-12-05", income: 150000, expense: 85000 },
+            { label: "2026-12-04", income: 0, expense: 120000 },
+            { label: "2026-12-03", income: 500000, expense: 195000 },
+            { label: "2026-12-02", income: 0, expense: 64000 },
+            { label: "2026-12-01", income: 1500000, expense: 310000 },
+          ],
+        };
+        const fmt = (n) => "Rp" + Math.abs(n).toLocaleString("id-ID");
+
+        window.setPreviewMode = function (mode) {
+          const rows = data[mode] || [];
+          const peak = [...rows].sort((a, b) => b.expense - a.expense)[0];
+          const avgOut = rows.length
+            ? Math.round(rows.reduce((s, r) => s + r.expense, 0) / rows.length)
+            : 0;
+
+          document.getElementById("th-period").textContent =
+            mode === "daily" ? "Tanggal" : "Periode";
+          document.getElementById("btn-mode-monthly").style.background =
+            mode === "monthly" ? "#1e3a8a" : "#ffffff";
+          document.getElementById("btn-mode-monthly").style.color =
+            mode === "monthly" ? "#ffffff" : "#1e3a8a";
+          document.getElementById("btn-mode-daily").style.background =
+            mode === "daily" ? "#1e3a8a" : "#ffffff";
+          document.getElementById("btn-mode-daily").style.color =
+            mode === "daily" ? "#ffffff" : "#1e3a8a";
+
+          document.getElementById("preview-kpi-bar").innerHTML =
+            "<span>Rata-rata keluar: <b>" +
+            fmt(avgOut) +
+            "</b></span>" +
+            (peak
+              ? "<span style='background:#f1f5f9;padding:4px 10px;border-radius:6px;'>Puncak (" +
+                peak.label +
+                "): <b>" +
+                fmt(peak.expense) +
+                "</b></span>"
+              : "");
+
+          document.getElementById("preview-analytics-tbody").innerHTML = rows
+            .map((r) => {
+              const net = r.income - r.expense;
+              const rate =
+                r.income > 0
+                  ? Math.max(0, Math.round((net / r.income) * 100))
+                  : 0;
+              const isPeak = peak && peak.label === r.label;
+              return (
+                "<tr style='border-bottom:1px solid #f1f5f9;" +
+                (isPeak ? "background:#f8fafc;" : "") +
+                "'>" +
+                "<td style='padding:10px;font-weight:600;'>" +
+                r.label +
+                (isPeak
+                  ? " <span style='font-size:11px;background:#dbeafe;color:#1e3a8a;padding:2px 6px;border-radius:4px;'>Tertinggi</span>"
+                  : "") +
+                "</td>" +
+                "<td style='padding:10px;text-align:right;color:#15803d;'>+" +
+                fmt(r.income) +
+                "</td>" +
+                "<td style='padding:10px;text-align:right;color:#b91c1c;'>-" +
+                fmt(r.expense) +
+                "</td>" +
+                "<td style='padding:10px;text-align:right;font-weight:600;'>" +
+                (net >= 0 ? "+" : "-") +
+                fmt(net) +
+                "</td>" +
+                "<td style='padding:10px;text-align:right;'>" +
+                rate +
+                "%</td>" +
+                "</tr>"
+              );
+            })
+            .join("");
+        };
+
+        setPreviewMode("monthly");
+      })();
+    </script>
   </body>
 </html>
