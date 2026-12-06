@@ -17,7 +17,9 @@ export default function GlobalError({
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-6 text-center">
       <div className="space-y-1">
-        <h2 className="text-xl font-semibold">Terjadi kendala saat memuat halaman</h2>
+        <h2 className="text-xl font-semibold">
+          Terjadi kendala saat memuat halaman
+        </h2>
         <p className="text-sm text-muted-foreground">
           Coba muat ulang bagian ini atau kembali ke ringkasan.
         </p>

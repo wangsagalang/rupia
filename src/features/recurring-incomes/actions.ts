@@ -14,8 +14,7 @@ import {
 } from "@/lib/validations/recurring-incomes";
 
 export type ProcessResult =
-  | ActionFailure
-  | { ok: true; message: string; created: number };
+  ActionFailure | { ok: true; message: string; created: number };
 
 async function getAuthenticatedUserId() {
   const supabase = await createClient();

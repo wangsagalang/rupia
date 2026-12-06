@@ -34,8 +34,7 @@ function buildBalanceSeries(
   for (const tx of txs) {
     if (!tx.occurred_on) continue;
     const amt = Number(tx.amount) || 0;
-    const delta =
-      tx.type === "income" ? amt : tx.type === "expense" ? -amt : 0;
+    const delta = tx.type === "income" ? amt : tx.type === "expense" ? -amt : 0;
     netByDay.set(tx.occurred_on, (netByDay.get(tx.occurred_on) ?? 0) + delta);
   }
 
@@ -181,7 +180,10 @@ async function OverviewContent() {
 
   const savedByGoal = new Map<string, number>();
   for (const c of contributions ?? []) {
-    savedByGoal.set(c.goal_id, (savedByGoal.get(c.goal_id) ?? 0) + (Number(c.amount) || 0));
+    savedByGoal.set(
+      c.goal_id,
+      (savedByGoal.get(c.goal_id) ?? 0) + (Number(c.amount) || 0),
+    );
   }
 
   const dashboardGoals: DashboardGoal[] = (goals ?? []).map((g) => ({

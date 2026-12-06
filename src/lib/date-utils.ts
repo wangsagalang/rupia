@@ -6,7 +6,7 @@
  */
 export function toProfileDateKey(
   value: Date | string | number = new Date(),
-  timeZone: string = DEFAULT_TIMEZONE
+  timeZone: string = DEFAULT_TIMEZONE,
 ): string {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) {

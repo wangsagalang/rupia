@@ -86,7 +86,9 @@ export async function addGoalContributionAction(
   }
 
   if (goal.status !== "active") {
-    return failure("Setoran hanya dapat ditambahkan pada target tabungan yang aktif.");
+    return failure(
+      "Setoran hanya dapat ditambahkan pada target tabungan yang aktif.",
+    );
   }
 
   const { error: insertError } = await supabase

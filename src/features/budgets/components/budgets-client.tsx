@@ -814,5 +814,3 @@ export function BudgetsClient({
     </div>
   );
 }
-
-

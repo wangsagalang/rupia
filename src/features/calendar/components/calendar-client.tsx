@@ -355,5 +355,3 @@ export function CalendarClient({
     </div>
   );
 }
-
-

@@ -1,4 +1,8 @@
-﻿import { DEFAULT_TIMEZONE, getTodayKey, toProfileDateKey } from "@/lib/date-utils";
+﻿import {
+  DEFAULT_TIMEZONE,
+  getTodayKey,
+  toProfileDateKey,
+} from "@/lib/date-utils";
 
 export type BudgetPeriodType = "weekly" | "monthly" | "yearly" | string;
 
@@ -13,7 +17,11 @@ export interface BudgetDateWindow {
   endDate: string;
 }
 
-function parseDateParts(dateKey: string): { year: number; month: number; day: number } {
+function parseDateParts(dateKey: string): {
+  year: number;
+  month: number;
+  day: number;
+} {
   const [y, m, d] = dateKey.split("-").map(Number);
   return { year: y, month: m, day: d };
 }
@@ -32,7 +40,7 @@ function formatUtcDate(date: Date): string {
 export function getBudgetPeriodWindow(
   budget: BudgetPeriodInput,
   timeZone: string = DEFAULT_TIMEZONE,
-  referenceDateKey: string = getTodayKey(timeZone)
+  referenceDateKey: string = getTodayKey(timeZone),
 ): BudgetDateWindow {
   const { year, month, day } = parseDateParts(referenceDateKey);
   const refUtc = new Date(Date.UTC(year, month - 1, day));
@@ -46,7 +54,13 @@ export function getBudgetPeriodWindow(
     const dayOfWeek = refUtc.getUTCDay();
     const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
     const monday = new Date(Date.UTC(year, month - 1, day + diffToMonday));
-    const sunday = new Date(Date.UTC(monday.getUTCFullYear(), monday.getUTCMonth(), monday.getUTCDate() + 6));
+    const sunday = new Date(
+      Date.UTC(
+        monday.getUTCFullYear(),
+        monday.getUTCMonth(),
+        monday.getUTCDate() + 6,
+      ),
+    );
     startDate = formatUtcDate(monday);
     endDate = formatUtcDate(sunday);
   } else if (normalizedPeriod === "yearly") {
@@ -79,7 +93,7 @@ export function getBudgetPeriodWindow(
 export function isTransactionInBudgetWindow(
   occurredOn: string,
   window: BudgetDateWindow,
-  timeZone: string = DEFAULT_TIMEZONE
+  timeZone: string = DEFAULT_TIMEZONE,
 ): boolean {
   const txKey = toProfileDateKey(occurredOn, timeZone);
   return txKey >= window.startDate && txKey <= window.endDate;

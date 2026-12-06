@@ -671,5 +671,3 @@ export function SavingGoalsClient({
     </div>
   );
 }
-
-

@@ -73,7 +73,11 @@ function Pill({
 function TrendChart({ values }: { values: number[] }) {
   const [hover, setHover] = useState<number | null>(null);
   const safeValues =
-    values.length >= 2 ? values : values.length === 1 ? [values[0], values[0]] : [0, 0];
+    values.length >= 2
+      ? values
+      : values.length === 1
+        ? [values[0], values[0]]
+        : [0, 0];
 
   const W = 900;
   const H = 260;
@@ -85,7 +89,8 @@ function TrendChart({ values }: { values: number[] }) {
   const rawMin = Math.min(...safeValues);
   const spread = rawMax - rawMin;
   const max = spread === 0 ? rawMax + 10000 : rawMax + spread * 0.08;
-  const min = spread === 0 ? Math.max(0, rawMin - 10000) : rawMin - spread * 0.08;
+  const min =
+    spread === 0 ? Math.max(0, rawMin - 10000) : rawMin - spread * 0.08;
   const denom = max - min || 1;
 
   const x = (i: number) =>
@@ -239,8 +244,10 @@ export function DarkDashboard({
       <section className="grid gap-4 lg:grid-cols-[1fr_1.15fr_1.25fr]">
         <div className="flex flex-col gap-4">
           <article className={CARD}>
-            <h2 className="text-sm font-semibold text-[#94A3B8]">Total saldo</h2>
-            <p className="amount mt-2 text-3xl font-extrabold">
+            <h2 className="text-sm font-semibold text-[#94A3B8]">
+              Total saldo
+            </h2>
+            <p className="mt-2 amount text-3xl font-extrabold">
               {formatCurrency(totalBalance)}
             </p>
             <p
@@ -345,7 +352,7 @@ export function DarkDashboard({
                     className="rounded-2xl border border-[#243247] bg-[#0B0F19] p-3"
                   >
                     <p className="truncate text-xs text-[#64748B]">{g.name}</p>
-                    <p className="amount mb-2 text-[15px] font-bold">
+                    <p className="mb-2 amount text-[15px] font-bold">
                       {formatCurrency(g.saved)}
                     </p>
                     <div className="h-1.5 rounded-full bg-[#1F2937]">

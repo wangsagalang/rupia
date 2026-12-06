@@ -1,7 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CalendarClock, Pause, Pencil, Play, SkipForward, Trash2 } from "lucide-react";
+import {
+  CalendarClock,
+  Pause,
+  Pencil,
+  Play,
+  SkipForward,
+  Trash2,
+} from "lucide-react";
 import { useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
@@ -33,11 +40,7 @@ import {
 } from "@/features/recurring-incomes/actions";
 import type { ActionResult } from "@/lib/action-result";
 import { applyFieldErrors } from "@/lib/forms";
-import {
-  describeSchedule,
-  isScheduleDueOn,
-  WEEKDAYS,
-} from "@/lib/recurring";
+import { describeSchedule, isScheduleDueOn, WEEKDAYS } from "@/lib/recurring";
 import {
   recurringIncomeSchema,
   type RecurringIncomeValues,
@@ -81,7 +84,8 @@ function emptyValues(accounts: AccountOption[]): RecurringIncomeValues {
 function statusOf(s: ScheduleRow, todayKey: string) {
   if (!s.is_active) return { label: "Dijeda", due: false, processed: false };
   const due = isScheduleDueOn(s, todayKey);
-  if (!due) return { label: "Bukan jadwal hari ini", due: false, processed: false };
+  if (!due)
+    return { label: "Bukan jadwal hari ini", due: false, processed: false };
   const processed = s.last_generated_on === todayKey;
   return {
     label: processed ? "Sudah diproses hari ini" : "Jatuh tempo hari ini",
@@ -114,7 +118,10 @@ export function RecurringIncomesManager({
   const goalId = useWatch({ control: form.control, name: "savingGoalId" });
   const categoryId = useWatch({ control: form.control, name: "categoryId" });
   const dayOfMonth = useWatch({ control: form.control, name: "dayOfMonth" });
-  const useLast = useWatch({ control: form.control, name: "useLastDayOfMonth" });
+  const useLast = useWatch({
+    control: form.control,
+    name: "useLastDayOfMonth",
+  });
 
   const accountMap = new Map(accounts.map((a) => [a.id, a]));
 
@@ -233,9 +240,13 @@ export function RecurringIncomesManager({
               <Select
                 value={frequency}
                 onValueChange={(v) =>
-                  form.setValue("frequency", v as RecurringIncomeValues["frequency"], {
-                    shouldValidate: true,
-                  })
+                  form.setValue(
+                    "frequency",
+                    v as RecurringIncomeValues["frequency"],
+                    {
+                      shouldValidate: true,
+                    },
+                  )
                 }
               >
                 <SelectTrigger id="ri-frequency" className="w-full">
@@ -262,7 +273,9 @@ export function RecurringIncomesManager({
                       key={d.value}
                       type="button"
                       size="sm"
-                      variant={activeDays.includes(d.value) ? "default" : "outline"}
+                      variant={
+                        activeDays.includes(d.value) ? "default" : "outline"
+                      }
                       aria-pressed={activeDays.includes(d.value)}
                       title={d.label}
                       onClick={() => toggleDay(d.value)}
@@ -484,7 +497,8 @@ export function RecurringIncomesManager({
                         </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        {describeSchedule(s)} · {acc?.name ?? "Rekening diarsipkan"}
+                        {describeSchedule(s)} ·{" "}
+                        {acc?.name ?? "Rekening diarsipkan"}
                         {s.saving_goal_id ? " · Ditabung" : ""}
                       </p>
                     </div>
@@ -507,7 +521,9 @@ export function RecurringIncomesManager({
                           }
                         >
                           <SkipForward className="size-4" />
-                          {status.processed ? "Batalkan hari ini" : "Lewati hari ini"}
+                          {status.processed
+                            ? "Batalkan hari ini"
+                            : "Lewati hari ini"}
                         </Button>
                       ) : null}
                       <Button
@@ -525,7 +541,9 @@ export function RecurringIncomesManager({
                         variant="ghost"
                         size="icon-sm"
                         disabled={isPending}
-                        aria-label={s.is_active ? "Jeda jadwal" : "Aktifkan jadwal"}
+                        aria-label={
+                          s.is_active ? "Jeda jadwal" : "Aktifkan jadwal"
+                        }
                         onClick={() =>
                           run(() =>
                             toggleRecurringIncomeAction(s.id, !s.is_active),
