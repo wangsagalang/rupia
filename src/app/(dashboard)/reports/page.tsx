@@ -1,4 +1,5 @@
-﻿import type { Metadata } from "next";
+﻿import { ErrorState } from "@/components/shared/error-state";
+import type { Metadata } from "next";
 import { FileSpreadsheet } from "lucide-react";
 import { Suspense } from "react";
 import { AmountText } from "@/components/shared/amount-text";
@@ -41,28 +42,36 @@ async function ReportsContent() {
     return null;
   }
 
-  const [{ data: profile }, { data: accounts }, { data: transactions }] =
-    await Promise.all([
-      supabase
-        .from("profiles")
-        .select("currency")
-        .eq("id", userId)
-        .maybeSingle(),
-      supabase
-        .from("accounts")
-        .select("id, name, type, currency, initial_balance, is_archived")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("transactions")
-        .select(
-          "id, account_id, transfer_account_id, type, amount, occurred_on, note",
-        )
-        .eq("user_id", userId)
-        .order("occurred_on", { ascending: false }),
-    ]);
+  const [
+    { data: profile, error: profileError },
+    { data: accounts, error: accountsError },
+    { data: transactions, error: txError },
+  ] = await Promise.all([
+    supabase.from("profiles").select("currency").eq("id", userId).maybeSingle(),
+    supabase
+      .from("accounts")
+      .select("id, name, type, currency, initial_balance, is_archived")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("transactions")
+      .select(
+        "id, account_id, transfer_account_id, type, amount, occurred_on, note",
+      )
+      .eq("user_id", userId)
+      .order("occurred_on", { ascending: false }),
+  ]);
 
   const defaultCurrency = profile?.currency ?? "IDR";
+  if (profileError || accountsError || txError) {
+    return (
+      <ErrorState
+        title="Gagal memuat data laporan"
+        description="Data laporan, rekening, atau transaksi gagal diambil. Silakan muat ulang halaman."
+      />
+    );
+  }
+
   const accountList = accounts ?? [];
   const txList = transactions ?? [];
   const monthlyCashflow = summarizeMonthlyCashflow(txList);

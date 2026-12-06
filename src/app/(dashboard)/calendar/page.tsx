@@ -1,4 +1,5 @@
-﻿import type { Metadata } from "next";
+﻿import { ErrorState } from "@/components/shared/error-state";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AmountText } from "@/components/shared/amount-text";
 import { PageHeader } from "@/components/shared/page-header";
@@ -22,20 +23,32 @@ async function CalendarContent() {
     return null;
   }
 
-  const [{ data: transactions }, { data: accounts }, { data: profile }] =
-    await Promise.all([
-      supabase
-        .from("transactions")
-        .select("id, type, amount, occurred_on, note, account_id")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false }),
-      supabase.from("accounts").select("id, name").eq("user_id", userId),
-      supabase
-        .from("profiles")
-        .select("currency, timezone")
-        .eq("id", userId)
-        .maybeSingle(),
-    ]);
+  const [
+    { data: transactions, error: txError },
+    { data: accounts, error: accountsError },
+    { data: profile, error: profileError },
+  ] = await Promise.all([
+    supabase
+      .from("transactions")
+      .select("id, type, amount, occurred_on, note, account_id")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false }),
+    supabase.from("accounts").select("id, name").eq("user_id", userId),
+    supabase
+      .from("profiles")
+      .select("currency, timezone")
+      .eq("id", userId)
+      .maybeSingle(),
+  ]);
+
+  if (txError || accountsError || profileError) {
+    return (
+      <ErrorState
+        title="Gagal memuat data kalender"
+        description="Data transaksi, rekening, atau profil untuk kalender gagal dimuat. Silakan muat ulang halaman."
+      />
+    );
+  }
 
   const txList = transactions ?? [];
   const accountNames: Record<string, string> = {};

@@ -1,4 +1,5 @@
-﻿import type { Metadata } from "next";
+﻿import { ErrorState } from "@/components/shared/error-state";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { SavingGoalsOverview } from "@/components/shared/saving-goals-overview";
@@ -20,24 +21,36 @@ async function SavingGoalsContent() {
     return null;
   }
 
-  const [{ data: goals }, { data: contributions }, { data: profile }] =
-    await Promise.all([
-      supabase
-        .from("saving_goals")
-        .select("*")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("goal_contributions")
-        .select("id, goal_id, amount, contributed_on, note")
-        .eq("user_id", userId)
-        .order("contributed_on", { ascending: false }),
-      supabase
-        .from("profiles")
-        .select("currency, timezone")
-        .eq("id", userId)
-        .maybeSingle(),
-    ]);
+  const [
+    { data: goals, error: goalsError },
+    { data: contributions, error: contribError },
+    { data: profile, error: profileError },
+  ] = await Promise.all([
+    supabase
+      .from("saving_goals")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("goal_contributions")
+      .select("id, goal_id, amount, contributed_on, note")
+      .eq("user_id", userId)
+      .order("contributed_on", { ascending: false }),
+    supabase
+      .from("profiles")
+      .select("currency, timezone")
+      .eq("id", userId)
+      .maybeSingle(),
+  ]);
+
+  if (goalsError || contribError || profileError) {
+    return (
+      <ErrorState
+        title="Gagal memuat target tabungan"
+        description="Data target tabungan atau riwayat setoran gagal diambil. Silakan muat ulang halaman."
+      />
+    );
+  }
 
   const goalList = goals ?? [];
   const contributionList = contributions ?? [];
