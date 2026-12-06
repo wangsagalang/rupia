@@ -1,4 +1,6 @@
 ﻿"use client";
+import { formatDate } from "@/lib/format";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
 import { getTodayKey } from "@/lib/date-utils";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -86,6 +88,7 @@ export function TransactionsClient({
   const [searchQuery, setSearchQuery] = useState("");
   const [filterMonth, setFilterMonth] = useState("");
   const [editingTx, setEditingTx] = useState<TransactionRow | null>(null);
+  const [deletingTx, setDeletingTx] = useState<TransactionRow | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const activeAccounts = accounts.filter((item) => !item.is_archived);
@@ -269,6 +272,7 @@ export function TransactionsClient({
     setNotice(null);
     startTransition(async () => {
       const result = await deleteTransactionAction(transactionId);
+      setDeletingTx(null);
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         return;
@@ -650,7 +654,7 @@ export function TransactionsClient({
                               ) : null}
                             </div>
                             <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                              <span>{tx.occurred_on}</span>
+                              <span>{formatDate(tx.occurred_on, "UTC")}</span>
                               <span>Ã‚Â·</span>
                               <span>
                                 {sourceAccount?.name ?? "Rekening terhapus"}
@@ -689,7 +693,7 @@ export function TransactionsClient({
                               variant="ghost"
                               size="icon-sm"
                               disabled={isPending}
-                              onClick={() => handleDelete(tx.id)}
+                              onClick={() => setDeletingTx(tx)}
                               aria-label="Hapus transaksi"
                             >
                               <Trash2 className="size-4 text-muted-foreground" />
@@ -909,6 +913,17 @@ export function TransactionsClient({
           </form>
         </DialogContent>
       </Dialog>
+      <ConfirmDialog
+        open={deletingTx !== null}
+        title="Hapus transaksi?"
+        description="Transaksi yang dipilih akan dihapus permanen."
+        confirmLabel="Hapus"
+        pending={isPending}
+        onConfirm={() => {
+          if (deletingTx) handleDelete(deletingTx.id);
+        }}
+        onCancel={() => setDeletingTx(null)}
+      />
     </div>
   );
 }

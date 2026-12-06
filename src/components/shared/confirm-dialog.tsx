@@ -10,54 +10,53 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-interface ConfirmDialogProps {
+type ConfirmDialogProps = {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
-  confirmLabel?: string;
-  cancelLabel?: string;
-  destructive?: boolean;
-  loading?: boolean;
-  onConfirm: () => void | Promise<void>;
-}
+  confirmLabel: string;
+  pending?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+};
 
 export function ConfirmDialog({
   open,
-  onOpenChange,
   title,
   description,
-  confirmLabel = "Konfirmasi",
-  cancelLabel = "Batal",
-  destructive = false,
-  loading = false,
+  confirmLabel,
+  pending = false,
   onConfirm,
+  onCancel,
 }: ConfirmDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !pending) onCancel();
+      }}
+    >
+      <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <DialogFooter className="gap-2 sm:justify-end">
+        <DialogFooter>
           <Button
             type="button"
             variant="outline"
-            disabled={loading}
-            onClick={() => onOpenChange(false)}
-            className="min-h-11"
+            onClick={onCancel}
+            disabled={pending}
           >
-            {cancelLabel}
+            Batal
           </Button>
           <Button
             type="button"
-            variant={destructive ? "destructive" : "default"}
-            disabled={loading}
-            onClick={() => void onConfirm()}
-            className="min-h-11"
+            variant="destructive"
+            onClick={onConfirm}
+            disabled={pending}
           >
-            {loading ? "Memproses…" : confirmLabel}
+            {pending ? "Menghapus…" : confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

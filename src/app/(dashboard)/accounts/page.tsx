@@ -1,4 +1,7 @@
-﻿import type { Metadata } from "next";
+﻿import { ErrorState } from "@/components/shared/error-state";
+import type { AccountBalanceRow } from "@/lib/finance-queries";
+import type { Tables } from "@/types/db";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AccountsOverviewList } from "@/components/shared/accounts-overview-list";
 import { PageHeader } from "@/components/shared/page-header";
@@ -18,7 +21,10 @@ async function AccountsContent() {
     return null;
   }
 
-  const [{ data: accounts }, { data: profile }] = await Promise.all([
+  const [
+    { data: accounts, error: accountsError },
+    { data: profile, error: profileError },
+  ] = await Promise.all([
     supabase
       .from("accounts")
       .select("*")
@@ -27,17 +33,29 @@ async function AccountsContent() {
     supabase.from("profiles").select("currency").eq("id", userId).maybeSingle(),
   ]);
 
-  const accountList = accounts ?? [];
+  if (accountsError || profileError) {
+    return (
+      <ErrorState
+        title="Gagal memuat data rekening"
+        description="Terjadi kendala saat mengambil data rekening atau profil dari server. Silakan muat ulang halaman."
+      />
+    );
+  }
+  const accountList = (accounts ?? []) as AccountBalanceRow[];
   const defaultCurrency = profile?.currency ?? "IDR";
 
   return (
     <div className="space-y-6">
       <AccountsOverviewList
-        accounts={accountList}
+        accounts={
+          accountList as (Tables<"accounts"> & Partial<AccountBalanceRow>)[]
+        }
         defaultCurrency={defaultCurrency}
       />
       <AccountsClient
-        accounts={accountList}
+        accounts={
+          accountList as (Tables<"accounts"> & Partial<AccountBalanceRow>)[]
+        }
         defaultCurrency={defaultCurrency}
       />
     </div>

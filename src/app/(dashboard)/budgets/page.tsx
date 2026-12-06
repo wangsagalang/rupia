@@ -1,4 +1,5 @@
-﻿import type { Metadata } from "next";
+﻿import { ErrorState } from "@/components/shared/error-state";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BudgetsGoalsOverview } from "@/components/shared/budgets-goals-overview";
 import { PageHeader } from "@/components/shared/page-header";
@@ -21,10 +22,10 @@ async function BudgetsContent() {
   }
 
   const [
-    { data: budgets },
-    { data: categories },
-    { data: expenses },
-    { data: profile },
+    { data: budgets, error: budgetsError },
+    { data: categories, error: categoriesError },
+    { data: expenses, error: expensesError },
+    { data: profile, error: profileError },
   ] = await Promise.all([
     supabase
       .from("budgets")
@@ -48,6 +49,15 @@ async function BudgetsContent() {
       .eq("id", userId)
       .maybeSingle(),
   ]);
+
+  if (budgetsError || categoriesError || expensesError || profileError) {
+    return (
+      <ErrorState
+        title="Gagal memuat data anggaran"
+        description="Data anggaran, kategori, atau transaksi tidak dapat dimuat saat ini. Silakan muat ulang halaman."
+      />
+    );
+  }
 
   const budgetList = budgets ?? [];
   const categoryList = categories ?? [];

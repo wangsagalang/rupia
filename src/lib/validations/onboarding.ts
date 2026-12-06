@@ -1,4 +1,4 @@
-import { z } from "zod";
+﻿import { z } from "zod";
 
 export const LIFE_STAGE_VALUES = [
   "high_school",
@@ -19,8 +19,7 @@ export const onboardingSchema = z.object({
   currency: z
     .string()
     .trim()
-    .min(3, "Kode mata uang minimal 3 huruf")
-    .max(6, "Kode mata uang maksimal 6 huruf"),
+    .regex(/^[A-Za-z]{3}$/, "Kode mata uang harus 3 huruf"),
   timezone: z
     .string()
     .trim()

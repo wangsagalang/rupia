@@ -152,7 +152,7 @@ async function FinancialJourneyContent() {
         <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
           <div>
             <CardTitle className="font-heading">
-              Peta capaian target tabungan
+              Progres target tabungan
             </CardTitle>
             <CardDescription>
               Progres setiap tujuan finansial beserta tenggat waktu dan status.

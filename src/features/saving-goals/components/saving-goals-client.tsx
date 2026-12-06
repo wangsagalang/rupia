@@ -1,4 +1,5 @@
 ﻿"use client";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
 import { getTodayKey } from "@/lib/date-utils";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -76,6 +77,7 @@ export function SavingGoalsClient({
   today,
 }: SavingGoalsClientProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [deletingGoal, setDeletingGoal] = useState<SavingGoalRow | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const todayIso = today || getTodayKey();
@@ -199,6 +201,7 @@ export function SavingGoalsClient({
     setNotice(null);
     startTransition(async () => {
       const result = await deleteSavingGoalAction(goalId);
+      setDeletingGoal(null);
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         return;
@@ -460,7 +463,7 @@ export function SavingGoalsClient({
               Daftar target tabungan
             </CardTitle>
             <CardDescription>
-              Pantau pencapaian masing-masing target secara real-time.
+              Pantau pencapaian masing-masing target secara langsung.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -468,7 +471,7 @@ export function SavingGoalsClient({
               <EmptyState
                 icon={Target}
                 title="Belum ada target tabungan"
-                description="Buat target tabungan pertama Anda di kolom sebelah kiri."
+                description="Buat target tabungan pertama Anda melalui formulir di halaman ini."
               />
             ) : (
               <ul className="divide-y">
@@ -548,7 +551,7 @@ export function SavingGoalsClient({
                             variant="ghost"
                             size="icon-sm"
                             disabled={isPending}
-                            onClick={() => handleDelete(goal.id)}
+                            onClick={() => setDeletingGoal(goal)}
                             aria-label="Hapus target"
                           >
                             <Trash2 className="size-4 text-muted-foreground" />
@@ -668,6 +671,17 @@ export function SavingGoalsClient({
           </Card>
         </div>
       </div>
+      <ConfirmDialog
+        open={deletingGoal !== null}
+        title="Hapus target tabungan?"
+        description="Target tabungan yang dipilih akan dihapus permanen, termasuk seluruh setoran di dalamnya."
+        confirmLabel="Hapus target"
+        pending={isPending}
+        onConfirm={() => {
+          if (deletingGoal) handleDelete(deletingGoal.id);
+        }}
+        onCancel={() => setDeletingGoal(null)}
+      />
     </div>
   );
 }

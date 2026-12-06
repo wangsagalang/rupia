@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,6 +25,7 @@ import {
   onboardingSchema,
   type OnboardingValues,
 } from "@/lib/validations/onboarding";
+import { SETTINGS_CURRENCIES } from "@/lib/validations/settings";
 
 const LIFE_STAGE_OPTIONS: ReadonlyArray<{
   value: OnboardingValues["lifeStage"];
@@ -53,6 +54,12 @@ const LIFE_STAGE_OPTIONS: ReadonlyArray<{
   },
 ];
 
+const TIMEZONE_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
+  { value: "Asia/Jakarta", label: "WIB (Asia/Jakarta)" },
+  { value: "Asia/Makassar", label: "WITA (Asia/Makassar)" },
+  { value: "Asia/Jayapura", label: "WIT (Asia/Jayapura)" },
+];
+
 interface OnboardingFormProps {
   defaultValues: OnboardingValues;
 }
@@ -63,9 +70,9 @@ export function OnboardingForm({ defaultValues }: OnboardingFormProps) {
 
   const {
     register,
+    control,
     handleSubmit,
     setValue,
-    watch,
     setError,
     formState: { errors },
   } = useForm<OnboardingValues>({
@@ -73,8 +80,16 @@ export function OnboardingForm({ defaultValues }: OnboardingFormProps) {
     defaultValues,
   });
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const selectedLifeStage = watch("lifeStage");
+  const selectedLifeStage = useWatch({ control, name: "lifeStage" });
+  const selectedCurrency = useWatch({ control, name: "currency" });
+  const selectedTimezone = useWatch({ control, name: "timezone" });
+
+  const selectedStageOption = LIFE_STAGE_OPTIONS.find(
+    (item) => item.value === selectedLifeStage,
+  );
+  const selectedTimezoneLabel =
+    TIMEZONE_OPTIONS.find((item) => item.value === selectedTimezone)?.label ??
+    selectedTimezone;
 
   const onSubmit = (values: OnboardingValues) => {
     setNotice(null);
@@ -102,7 +117,7 @@ export function OnboardingForm({ defaultValues }: OnboardingFormProps) {
             id="displayName"
             type="text"
             autoComplete="name"
-            placeholder="Contoh: Galang"
+            placeholder="Contoh: Budi"
             aria-invalid={Boolean(errors.displayName)}
             {...register("displayName")}
           />
@@ -124,7 +139,9 @@ export function OnboardingForm({ defaultValues }: OnboardingFormProps) {
             }
           >
             <SelectTrigger id="lifeStage" className="w-full">
-              <SelectValue placeholder="Pilih tahap aktivitas" />
+              <SelectValue placeholder="Pilih tahap aktivitas">
+                {selectedStageOption?.label}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {LIFE_STAGE_OPTIONS.map((option) => (
@@ -135,8 +152,7 @@ export function OnboardingForm({ defaultValues }: OnboardingFormProps) {
             </SelectContent>
           </Select>
           <p className="text-xs text-muted-foreground">
-            {LIFE_STAGE_OPTIONS.find((item) => item.value === selectedLifeStage)
-              ?.hint ?? ""}
+            {selectedStageOption?.hint ?? ""}
           </p>
           {errors.lifeStage && (
             <p className="text-xs text-destructive">
@@ -145,37 +161,60 @@ export function OnboardingForm({ defaultValues }: OnboardingFormProps) {
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="currency">Mata uang</Label>
-            <Input
-              id="currency"
-              type="text"
-              maxLength={6}
-              aria-invalid={Boolean(errors.currency)}
-              {...register("currency")}
-            />
-            {errors.currency && (
-              <p className="text-xs text-destructive">
-                {errors.currency.message}
-              </p>
-            )}
-          </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="currency">Mata uang</Label>
+          <Select
+            value={selectedCurrency}
+            onValueChange={(val) =>
+              setValue("currency", val ?? "", { shouldValidate: true })
+            }
+          >
+            <SelectTrigger id="currency" className="w-full">
+              <SelectValue placeholder="Pilih mata uang">
+                {selectedCurrency}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {SETTINGS_CURRENCIES.map((currency) => (
+                <SelectItem key={currency} value={currency}>
+                  {currency}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {errors.currency && (
+            <p className="text-xs text-destructive">
+              {errors.currency.message}
+            </p>
+          )}
+        </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="timezone">Zona waktu</Label>
-            <Input
-              id="timezone"
-              type="text"
-              aria-invalid={Boolean(errors.timezone)}
-              {...register("timezone")}
-            />
-            {errors.timezone && (
-              <p className="text-xs text-destructive">
-                {errors.timezone.message}
-              </p>
-            )}
-          </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="timezone">Zona waktu</Label>
+          <Select
+            value={selectedTimezone}
+            onValueChange={(val) =>
+              setValue("timezone", val ?? "", { shouldValidate: true })
+            }
+          >
+            <SelectTrigger id="timezone" className="w-full">
+              <SelectValue placeholder="Pilih zona waktu">
+                {selectedTimezoneLabel}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {TIMEZONE_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {errors.timezone && (
+            <p className="text-xs text-destructive">
+              {errors.timezone.message}
+            </p>
+          )}
         </div>
 
         <Button type="submit" className="w-full" disabled={isPending}>

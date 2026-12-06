@@ -48,7 +48,11 @@ import {
 } from "@/lib/validations/accounts";
 import type { Tables } from "@/types/db";
 
-type AccountRow = Tables<"accounts">;
+import {
+  resolveAccountCurrentBalance,
+  type AccountBalanceRow,
+} from "@/lib/finance-queries";
+type AccountRow = Tables<"accounts"> & Partial<AccountBalanceRow>;
 
 const ACCOUNT_TYPE_LABELS: Record<AccountRow["type"], string> = {
   bank: "Rekening Bank",
@@ -105,17 +109,17 @@ export function AccountsClient({
 
   const activeAccounts = accounts.filter((item) => !item.is_archived);
   const totalBalance = activeAccounts.reduce(
-    (sum, item) => sum + Number(item.initial_balance || 0),
+    (sum, item) => sum + resolveAccountCurrentBalance(item),
     0,
   );
   const archivedCount = accounts.length - activeAccounts.length;
   const positiveTotal = activeAccounts.reduce(
-    (sum, item) => sum + Math.max(0, Number(item.initial_balance || 0)),
+    (sum, item) => sum + Math.max(0, resolveAccountCurrentBalance(item)),
     0,
   );
   const distribution = activeAccounts
     .map((item) => {
-      const value = Math.max(0, Number(item.initial_balance || 0));
+      const value = Math.max(0, resolveAccountCurrentBalance(item));
       return {
         id: item.id,
         name: item.name,
@@ -315,7 +319,7 @@ export function AccountsClient({
               <EmptyState
                 icon={Wallet}
                 title="Belum ada rekening"
-                description="Tambahkan rekening pertama Anda di formulir sebelah kiri untuk mulai mencatat transaksi."
+                description="Tambahkan rekening pertama Anda melalui formulir di halaman ini untuk mulai mencatat transaksi."
               />
             ) : (
               <ul className="divide-y">
@@ -341,7 +345,7 @@ export function AccountsClient({
 
                     <div className="flex items-center gap-2">
                       <CurrencyDisplay
-                        amount={Number(account.initial_balance || 0)}
+                        amount={resolveAccountCurrentBalance(account)}
                         currency={account.currency}
                         tone="auto"
                       />

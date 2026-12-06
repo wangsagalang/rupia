@@ -1,4 +1,5 @@
 ﻿"use client";
+import { formatDate } from "@/lib/format";
 
 import { getTodayKey } from "@/lib/date-utils";
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
@@ -245,7 +246,7 @@ export function CalendarClient({
         <Card>
           <CardHeader>
             <CardTitle className="font-heading">
-              Aktivitas {selectedDate}
+              Aktivitas {formatDate(selectedDate, "UTC")}
             </CardTitle>
             <CardDescription>
               {selectedList.length} transaksi tercatat pada tanggal ini.

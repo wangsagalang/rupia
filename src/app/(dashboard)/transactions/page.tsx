@@ -1,4 +1,5 @@
-﻿import { Suspense } from "react";
+﻿import { ErrorState } from "@/components/shared/error-state";
+import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RecurringIncomeSync } from "@/features/recurring-incomes/components/recurring-income-sync";
@@ -17,10 +18,10 @@ async function TransactionsContent() {
   if (!userId) return null;
 
   const [
-    { data: profile },
-    { data: accounts },
-    { data: categories },
-    { data: transactions },
+    { data: profile, error: profileError },
+    { data: accounts, error: accountsError },
+    { data: categories, error: categoriesError },
+    { data: transactions, error: txError },
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -45,6 +46,15 @@ async function TransactionsContent() {
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false }),
   ]);
+
+  if (profileError || accountsError || categoriesError || txError) {
+    return (
+      <ErrorState
+        title="Gagal memuat data transaksi"
+        description="Terjadi gangguan saat memuat transaksi, rekening, atau kategori. Silakan muat ulang halaman."
+      />
+    );
+  }
 
   const accountList = accounts ?? [];
   const categoryList = categories ?? [];

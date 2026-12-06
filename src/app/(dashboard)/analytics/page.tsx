@@ -1,4 +1,5 @@
-﻿import type { Metadata } from "next";
+﻿import { ErrorState } from "@/components/shared/error-state";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BarChart3, PieChart } from "lucide-react";
 import {
@@ -55,6 +56,15 @@ async function AnalyticsContent() {
     supabase.from("categories").select("id, name").eq("user_id", userId),
   ]);
 
+  if (txRes.error || catRes.error) {
+    return (
+      <ErrorState
+        title="Gagal memuat data analitik"
+        description="Data transaksi atau kategori gagal diambil. Silakan muat ulang halaman."
+      />
+    );
+  }
+
   const defaultCurrency = "IDR";
   const transactions = txRes.data ?? [];
   const categoryNameMap = new Map(
@@ -71,10 +81,7 @@ async function AnalyticsContent() {
 
   const savingsRatePercent =
     totalIncome > 0
-      ? Math.max(
-          0,
-          Math.round(((totalIncome - totalExpense) / totalIncome) * 100),
-        )
+      ? Math.round(((totalIncome - totalExpense) / totalIncome) * 100)
       : 0;
 
   const uniqueDays = new Set(

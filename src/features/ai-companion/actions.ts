@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import { revalidatePath } from "next/cache";
 import { failure, success, type ActionResult } from "@/lib/action-result";
@@ -38,6 +38,9 @@ async function generateContextualReply(params: {
 }): Promise<string> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
+    console.error(
+      "[ai-companion] GEMINI_API_KEY belum dikonfigurasi di environment server.",
+    );
     return params.fallbackText;
   }
 
@@ -91,6 +94,9 @@ async function generateContextualReply(params: {
         res.status,
         res.statusText,
       );
+      console.error(
+        "[ai-companion] GEMINI_API_KEY belum dikonfigurasi di environment server.",
+      );
       return params.fallbackText;
     }
 
@@ -104,6 +110,9 @@ async function generateContextualReply(params: {
   } catch (err) {
     console.error("[ai-companion] Gagal menghubungi layanan asisten.");
     void err;
+    console.error(
+      "[ai-companion] GEMINI_API_KEY belum dikonfigurasi di environment server.",
+    );
     return params.fallbackText;
   }
 }

@@ -1,4 +1,6 @@
 ﻿"use client";
+import { formatDate } from "@/lib/format";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
 import { getTodayKey } from "@/lib/date-utils";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -140,6 +142,7 @@ export function BudgetsClient({
 }: BudgetsClientProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [editingBudget, setEditingBudget] = useState<BudgetRow | null>(null);
+  const [deletingBudget, setDeletingBudget] = useState<BudgetRow | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const safeToday = today || getTodayKey();
@@ -274,6 +277,7 @@ export function BudgetsClient({
     setNotice(null);
     startTransition(async () => {
       const result = await deleteBudgetAction(budgetId);
+      setDeletingBudget(null);
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         return;
@@ -510,8 +514,10 @@ export function BudgetsClient({
                             ) : null}
                           </div>
                           <p className="text-xs text-muted-foreground">
-                            Berlaku sejak {budget.starts_on}
-                            {budget.ends_on ? ` s.d. ${budget.ends_on}` : ""}
+                            Berlaku sejak {formatDate(budget.starts_on, "UTC")}
+                            {budget.ends_on
+                              ? ` s.d. ${formatDate(budget.ends_on, "UTC")}`
+                              : ""}
                           </p>
                         </div>
 
@@ -551,7 +557,7 @@ export function BudgetsClient({
                             variant="ghost"
                             size="icon-sm"
                             disabled={isPending}
-                            onClick={() => handleDelete(budget.id)}
+                            onClick={() => setDeletingBudget(budget)}
                             aria-label="Hapus anggaran"
                           >
                             <Trash2 className="size-4 text-muted-foreground" />
@@ -811,6 +817,17 @@ export function BudgetsClient({
           </form>
         </DialogContent>
       </Dialog>
+      <ConfirmDialog
+        open={deletingBudget !== null}
+        title="Hapus anggaran?"
+        description="Anggaran yang dipilih akan dihapus permanen. Catatan transaksi Anda tidak ikut terhapus."
+        confirmLabel="Hapus"
+        pending={isPending}
+        onConfirm={() => {
+          if (deletingBudget) handleDelete(deletingBudget.id);
+        }}
+        onCancel={() => setDeletingBudget(null)}
+      />
     </div>
   );
 }

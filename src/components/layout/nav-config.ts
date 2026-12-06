@@ -1,4 +1,4 @@
-import {
+﻿import {
   CalendarDays,
   ArrowLeftRight,
   ChartPie,
@@ -38,7 +38,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   {
     href: "/accounts",
-    label: "Akun",
+    label: "Rekening",
     description: "Kelola rekening, dompet, dan e-wallet.",
     icon: Wallet,
   },
@@ -64,13 +64,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   {
     href: "/calendar",
-    label: "Kalender",
+    label: "Kalender Keuangan",
     description: "Lihat transaksi dan tagihan berdasarkan tanggal.",
     icon: CalendarDays,
   },
   {
     href: "/financial-journey",
-    label: "Perjalanan Finansial",
+    label: "Perjalanan Keuangan",
     description: "Rekam tonggak keuangan jangka panjang Anda.",
     icon: Route,
   },
@@ -82,8 +82,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   {
     href: "/ai-companion",
-    label: "Pendamping AI",
-    description: "Pendamping keuangan berbasis AI.",
+    label: "Asisten AI",
+    description: "Asisten keuangan berbasis AI.",
     icon: Sparkles,
   },
   {
