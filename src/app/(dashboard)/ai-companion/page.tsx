@@ -1,11 +1,13 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AmountText } from "@/components/shared/amount-text";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatBlock } from "@/components/shared/stat-block";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AiCompanionClient } from "@/features/ai-companion/components/ai-companion-client";
+import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { summarizeMonthlyCashflow } from "@/lib/finance-queries";
+import { toDateKey } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Asisten AI" };
@@ -28,7 +30,7 @@ async function AiCompanionContent() {
   ] = await Promise.all([
     supabase
       .from("ai_conversations")
-      .select("id")
+      .select("id, created_at")
       .eq("user_id", userId)
       .eq("is_archived", false)
       .order("created_at", { ascending: false })
@@ -42,15 +44,28 @@ async function AiCompanionContent() {
       .from("transactions")
       .select("id, account_id, transfer_account_id, type, amount, occurred_on")
       .eq("user_id", userId),
-    supabase.from("profiles").select("currency").eq("id", userId).maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("currency, timezone")
+      .eq("id", userId)
+      .maybeSingle(),
   ]);
 
-  const messages = latestConv
+  const timeZone = profile?.timezone ?? DEFAULT_TIMEZONE;
+  const todayKey =
+    toDateKey(new Date(), timeZone) ?? new Date().toISOString().slice(0, 10);
+  const latestConvDateKey = latestConv?.created_at
+    ? toDateKey(latestConv.created_at, timeZone)
+    : null;
+  const activeConv =
+    latestConv && latestConvDateKey === todayKey ? latestConv : null;
+
+  const messages = activeConv
     ? ((
         await supabase
           .from("ai_messages")
           .select("id, role, content, created_at")
-          .eq("conversation_id", latestConv.id)
+          .eq("conversation_id", activeConv.id)
           .eq("user_id", userId)
           .order("created_at", { ascending: true })
       ).data ?? [])
@@ -101,7 +116,7 @@ async function AiCompanionContent() {
     supabase.from("transactions").select("type, amount").eq("user_id", userId),
     supabase
       .from("saving_goals")
-      .select("id")
+      .select("id, created_at")
       .eq("user_id", userId)
       .eq("status", "active"),
   ]);
@@ -154,7 +169,7 @@ async function AiCompanionContent() {
       </div>
 
       <AiCompanionClient
-        conversationId={latestConv?.id ?? null}
+        conversationId={activeConv?.id ?? null}
         initialMessages={messages}
         summary={{
           income,

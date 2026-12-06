@@ -1,4 +1,4 @@
-﻿"use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import { failure, success, type ActionResult } from "@/lib/action-result";
@@ -86,7 +86,11 @@ async function generateContextualReply(params: {
     );
 
     if (!res.ok) {
-      console.error("[ai-companion] Gemini API status:", res.status, res.statusText);
+      console.error(
+        "[ai-companion] Gemini API status:",
+        res.status,
+        res.statusText,
+      );
       return params.fallbackText;
     }
 
@@ -212,8 +216,32 @@ export async function askAiCompanionAction(
     .order("occurred_on", { ascending: false })
     .order("created_at", { ascending: false });
 
+  const todayKey =
+    toDateKey(new Date(), timeZone) ?? new Date().toISOString().slice(0, 10);
   let conversationId = existingConversationId ?? null;
   let prevMessages: Array<{ role: string; content: string }> = [];
+
+  if (conversationId) {
+    const { data: convMeta } = await supabase
+      .from("ai_conversations")
+      .select("id, created_at, is_archived")
+      .eq("id", conversationId)
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    const convDateKey = convMeta?.created_at
+      ? toDateKey(convMeta.created_at, timeZone)
+      : null;
+
+    if (!convMeta || convMeta.is_archived || convDateKey !== todayKey) {
+      await supabase
+        .from("ai_conversations")
+        .update({ is_archived: true })
+        .eq("user_id", userId)
+        .eq("is_archived", false);
+      conversationId = null;
+    }
+  }
 
   if (conversationId) {
     const { data: existingMsgs } = await supabase
