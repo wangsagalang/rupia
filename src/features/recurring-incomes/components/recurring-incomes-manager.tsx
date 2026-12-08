@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -12,8 +12,8 @@ import {
 import { useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState } from "@/components/shared/empty-state";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -489,12 +489,12 @@ export function RecurringIncomesManager({
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{s.title}</span>
-                        <Badge variant="secondary">
+                        <StatusBadge variant="neutral">
                           {s.frequency === "monthly" ? "Bulanan" : "Harian"}
-                        </Badge>
-                        <Badge variant={status.due ? "default" : "outline"}>
+                        </StatusBadge>
+                        <StatusBadge variant={status.due ? "sage" : "neutral"}>
                           {status.label}
-                        </Badge>
+                        </StatusBadge>
                       </div>
                       <p className="text-xs text-muted-foreground">
                         {describeSchedule(s)} ·{" "}

@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Controller, useForm, useWatch, type Resolver } from "react-hook-form";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -23,6 +22,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { StatusProgress } from "@/components/shared/status-progress";
 import {
   Select,
@@ -492,9 +492,15 @@ export function SavingGoalsClient({
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-medium">{goal.name}</span>
-                            <Badge variant="secondary">
+                            <StatusBadge
+                              variant={
+                                goal.status === "completed"
+                                  ? "income"
+                                  : "neutral"
+                              }
+                            >
                               {STATUS_LABELS[goal.status]}
-                            </Badge>
+                            </StatusBadge>
                           </div>
                           <p className="text-xs text-muted-foreground">
                             {goal.note || "Target tabungan pribadi"}

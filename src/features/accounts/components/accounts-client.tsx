@@ -6,7 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Archive, Pencil, RotateCcw, Wallet } from "lucide-react";
 import { useState, useTransition } from "react";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -32,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import {
   createAccountAction,
@@ -331,11 +331,13 @@ export function AccountsClient({
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="font-medium">{account.name}</span>
-                        <Badge variant="secondary">
+                        <StatusBadge variant="neutral">
                           {ACCOUNT_TYPE_LABELS[account.type]}
-                        </Badge>
+                        </StatusBadge>
                         {account.is_archived ? (
-                          <Badge variant="outline">Diarsipkan</Badge>
+                          <StatusBadge variant="warning">
+                            Diarsipkan
+                          </StatusBadge>
                         ) : null}
                       </div>
                       <p className="text-xs text-muted-foreground">
