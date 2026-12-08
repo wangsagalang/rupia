@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Controller, useForm, useWatch, type Resolver } from "react-hook-form";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -39,6 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { CurrencyInput } from "@/components/shared/currency-input";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FormNotice, type Notice } from "@/features/auth/components/auth-ui";
@@ -650,7 +650,9 @@ export function TransactionsClient({
                                 {TYPE_LABELS[tx.type]}
                               </Badge>
                               {category ? (
-                                <Badge variant="outline">{category.name}</Badge>
+                                <StatusBadge variant="neutral">
+                                  {category.name}
+                                </StatusBadge>
                               ) : null}
                             </div>
                             <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
