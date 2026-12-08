@@ -1,3 +1,4 @@
+﻿import { ErrorState } from "@/components/shared/error-state";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AmountText } from "@/components/shared/amount-text";
@@ -23,10 +24,10 @@ async function AiCompanionContent() {
   }
 
   const [
-    { data: latestConv },
-    { data: accounts },
-    { data: transactions },
-    { data: profile },
+    { data: latestConv, error: convError },
+    { data: accounts, error: accountsError },
+    { data: transactions, error: txError },
+    { data: profile, error: profileError },
   ] = await Promise.all([
     supabase
       .from("ai_conversations")
@@ -50,6 +51,15 @@ async function AiCompanionContent() {
       .eq("id", userId)
       .maybeSingle(),
   ]);
+
+  if (convError || accountsError || txError || profileError) {
+    return (
+      <ErrorState
+        title="Gagal memuat asisten keuangan"
+        description="Data percakapan, rekening, atau transaksi gagal dimuat. Silakan muat ulang halaman."
+      />
+    );
+  }
 
   const timeZone = profile?.timezone ?? DEFAULT_TIMEZONE;
   const todayKey =

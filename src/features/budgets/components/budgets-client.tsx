@@ -211,7 +211,7 @@ export function BudgetsClient({
       ? Math.min(100, Math.round((totalSpent / totalAllocated) * 100))
       : 0;
   const overBudgets = activeBudgets.filter(
-    (b) => computeBudgetSpent(b, expenses, today) > Number(b.amount || 0),
+    (b) => computeBudgetSpent(b, expenses, safeToday) > Number(b.amount || 0),
   );
 
   const onSubmit = (values: CreateBudgetValues) => {

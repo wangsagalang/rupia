@@ -1,4 +1,5 @@
-﻿import type { Metadata } from "next";
+﻿import { ErrorState } from "@/components/shared/error-state";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Target } from "lucide-react";
 import { Suspense } from "react";
@@ -41,11 +42,11 @@ async function FinancialJourneyContent() {
   }
 
   const [
-    { data: profile },
-    { data: accounts },
-    { data: goals },
-    { data: contributions },
-    { data: budgets },
+    { data: profile, error: profileError },
+    { data: accounts, error: accountsError },
+    { data: goals, error: goalsError },
+    { data: contributions, error: contribError },
+    { data: budgets, error: budgetsError },
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -70,6 +71,21 @@ async function FinancialJourneyContent() {
       .select("id, amount, period, is_active")
       .eq("user_id", userId),
   ]);
+
+  if (
+    profileError ||
+    accountsError ||
+    goalsError ||
+    contribError ||
+    budgetsError
+  ) {
+    return (
+      <ErrorState
+        title="Gagal memuat perjalanan keuangan"
+        description="Data profil, rekening, target tabungan, atau anggaran gagal dimuat. Silakan muat ulang halaman."
+      />
+    );
+  }
 
   const defaultCurrency = profile?.currency ?? "IDR";
   const activeAccounts = (accounts ?? []).filter((a) => !a.is_archived);
