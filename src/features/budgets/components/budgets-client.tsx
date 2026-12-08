@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { StatusProgress } from "@/components/shared/status-progress";
 import {
   Select,
@@ -508,9 +509,9 @@ export function BudgetsClient({
                               <Badge variant="outline">Nonaktif</Badge>
                             ) : null}
                             {isOver ? (
-                              <Badge className="bg-expense-soft text-expense">
+                              <StatusBadge variant="expense">
                                 Melebihi batas
-                              </Badge>
+                              </StatusBadge>
                             ) : null}
                           </div>
                           <p className="text-xs text-muted-foreground">
@@ -651,9 +652,9 @@ export function BudgetsClient({
                           ? (categoryMap.get(b.category_id)?.name ?? "Kategori")
                           : "Semua Pengeluaran"}
                       </span>
-                      <Badge className="bg-expense-soft text-expense">
+                      <StatusBadge variant="expense">
                         Melebihi batas
-                      </Badge>
+                      </StatusBadge>
                     </li>
                   ))}
                 </ul>

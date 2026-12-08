@@ -4,7 +4,7 @@ import { formatDate } from "@/lib/format";
 import { getTodayKey } from "@/lib/date-utils";
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -279,9 +279,17 @@ export function CalendarClient({
                           <span className="text-sm font-medium">
                             {tx.note || TYPE_LABELS[tx.type]}
                           </span>
-                          <Badge variant="secondary">
+                          <StatusBadge
+                            variant={
+                              tx.type === "income"
+                                ? "income"
+                                : tx.type === "expense"
+                                  ? "expense"
+                                  : "neutral"
+                            }
+                          >
                             {TYPE_LABELS[tx.type]}
-                          </Badge>
+                          </StatusBadge>
                         </div>
                         <p className="text-xs text-muted-foreground">
                           {accountNames[tx.account_id] ?? "Rekening"}
