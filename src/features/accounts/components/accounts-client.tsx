@@ -347,7 +347,7 @@ export function AccountsClient({
                       <CurrencyDisplay
                         amount={resolveAccountCurrentBalance(account)}
                         currency={account.currency}
-                        tone="auto"
+                        tone="neutral"
                       />
                       <Button
                         type="button"
