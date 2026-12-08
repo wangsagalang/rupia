@@ -205,6 +205,8 @@ export function CalendarClient({
                 <button
                   key={cell.iso}
                   type="button"
+                  aria-pressed={isSelected}
+                  aria-label={`${formatDate(cell.iso!, "UTC")}${isToday ? ", hari ini" : ""}${isSelected ? ", terpilih" : ""}${items.length > 0 ? `, ${items.length} transaksi` : ", tidak ada transaksi"}`}
                   onClick={() => setSelectedDate(cell.iso!)}
                   className={`flex h-14 flex-col items-center justify-between rounded-lg border p-1.5 text-xs transition-colors xl:h-20 ${
                     isSelected
