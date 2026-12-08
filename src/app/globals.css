@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
@@ -149,11 +149,13 @@
   }
   html {
     -webkit-tap-highlight-color: transparent;
+    background-color: #0b0f19;
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;
   }
   .dark body {
+    background-attachment: fixed;
     background-image: radial-gradient(
       900px 420px at 70% -10%,
       rgba(16, 185, 129, 0.1),
@@ -168,3 +170,4 @@
     @apply font-heading tracking-tight;
   }
 }
+
