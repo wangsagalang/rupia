@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
+import { StatusProgress } from "@/components/shared/status-progress";
 import {
   Select,
   SelectContent,
@@ -560,7 +560,12 @@ export function SavingGoalsClient({
                       </div>
 
                       <div className="space-y-1.5">
-                        <Progress value={pct} />
+                        <StatusProgress
+                          current={saved}
+                          target={target}
+                          label="Progres tabungan"
+                          showBadge={false}
+                        />
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                           <span>
                             Terkumpul{" "}

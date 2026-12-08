@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
+import { StatusProgress } from "@/components/shared/status-progress";
 import {
   Select,
   SelectContent,
@@ -566,7 +566,11 @@ export function BudgetsClient({
                       </div>
 
                       <div className="space-y-1.5">
-                        <Progress value={pct} />
+                        <StatusProgress
+                          current={spent}
+                          target={limit}
+                          label="Pemakaian anggaran"
+                        />
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                           <span>
                             Terpakai{" "}
@@ -603,7 +607,12 @@ export function BudgetsClient({
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Progress value={utilization} />
+              <StatusProgress
+                current={totalSpent}
+                target={totalAllocated}
+                label="Total pemakaian"
+                showBadge={false}
+              />
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">
                   {utilization}% terpakai
