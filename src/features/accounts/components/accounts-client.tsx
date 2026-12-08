@@ -1,6 +1,5 @@
 ﻿"use client";
 
-import { Progress } from "@/components/ui/progress";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Archive, Pencil, RotateCcw, Wallet } from "lucide-react";
@@ -32,6 +31,7 @@ import {
 } from "@/components/ui/select";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { StatusProgress } from "@/components/shared/status-progress";
 import { EmptyState } from "@/components/shared/empty-state";
 import {
   createAccountAction,
@@ -411,7 +411,11 @@ export function AccountsClient({
                           {item.pct}%
                         </span>
                       </div>
-                      <Progress value={item.pct} />
+                      <StatusProgress
+                        current={item.pct}
+                        target={100}
+                        showBadge={false}
+                      />
                     </li>
                   ))}
                 </ul>
