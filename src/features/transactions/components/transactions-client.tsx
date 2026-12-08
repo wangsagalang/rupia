@@ -637,18 +637,17 @@ export function TransactionsClient({
                               <span className="font-medium">
                                 {tx.note || TYPE_LABELS[tx.type]}
                               </span>
-                              <Badge
-                                variant="secondary"
-                                className={
+                              <StatusBadge
+                                variant={
                                   tx.type === "income"
-                                    ? "bg-income-soft text-income"
+                                    ? "income"
                                     : tx.type === "expense"
-                                      ? "bg-expense-soft text-expense"
-                                      : undefined
+                                      ? "expense"
+                                      : "neutral"
                                 }
                               >
                                 {TYPE_LABELS[tx.type]}
-                              </Badge>
+                              </StatusBadge>
                               {category ? (
                                 <StatusBadge variant="neutral">
                                   {category.name}

@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Controller, useForm, useWatch, type Resolver } from "react-hook-form";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -502,11 +501,13 @@ export function BudgetsClient({
                             <span className="font-medium">
                               {category?.name ?? "Semua Pengeluaran"}
                             </span>
-                            <Badge variant="secondary">
+                            <StatusBadge variant="neutral">
                               {PERIOD_LABELS[budget.period]}
-                            </Badge>
+                            </StatusBadge>
                             {!budget.is_active ? (
-                              <Badge variant="outline">Nonaktif</Badge>
+                              <StatusBadge variant="warning">
+                                Nonaktif
+                              </StatusBadge>
                             ) : null}
                             {isOver ? (
                               <StatusBadge variant="expense">
