@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -49,8 +49,13 @@ function buildBalanceSeries(
     const baseline = currentTotal - afterStartNet;
     const result: number[] = [];
     for (let s = 0; s < steps; s++) {
-      const idxOffset = Math.round(((s + 1) * (days - 1)) / steps);
-      const endSliceKey = shiftDateKey(startKey, idxOffset);
+      const endSliceKey =
+        steps === days
+          ? shiftDateKey(todayKey, -(days - 1 - s))
+          : shiftDateKey(
+              startKey,
+              Math.min(days - 1, Math.round(((s + 1) * (days - 1)) / steps)),
+            );
       let sliceNet = 0;
       for (const [dayKey, delta] of netByDay.entries()) {
         if (dayKey >= startKey && dayKey <= endSliceKey) {
@@ -63,7 +68,7 @@ function buildBalanceSeries(
   };
 
   return {
-    "1B": buildSpan(30, 10),
+    "1B": buildSpan(30, 30),
     "3B": buildSpan(90, 12),
     "6B": buildSpan(180, 12),
     "1T": buildSpan(365, 12),
@@ -104,7 +109,8 @@ async function OverviewContent() {
       .select("*")
       .eq("user_id", userId)
       .order("occurred_on", { ascending: false })
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .range(0, 4999),
     supabase
       .from("saving_goals")
       .select("id, name, target_amount, status")
