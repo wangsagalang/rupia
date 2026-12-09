@@ -1,7 +1,9 @@
-﻿"use server";
+"use server";
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { POST_AUTH_PATH } from "@/lib/auth/redirects";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/action-result";
 import {
@@ -49,7 +51,7 @@ export async function requestPasswordResetAction(
   const { error } = await supabase.auth.resetPasswordForEmail(
     parsed.data.email.trim(),
     {
-      redirectTo: `${origin}/reset-password`,
+      redirectTo: `${origin}/auth/confirm?next=/reset-password`,
     },
   );
 
@@ -84,6 +86,6 @@ export async function updatePasswordAction(
     return { ok: false, error: error.message };
   }
 
-  revalidatePath("/overview");
-  return { ok: true, message: "Kata sandi berhasil diperbarui." };
+  revalidatePath(POST_AUTH_PATH);
+  redirect(POST_AUTH_PATH);
 }
