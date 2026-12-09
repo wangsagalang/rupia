@@ -14,6 +14,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState } from "@/components/shared/empty-state";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -105,6 +106,7 @@ export function RecurringIncomesManager({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [scheduleToDelete, setScheduleToDelete] = useState<ScheduleRow | null>(null);
 
   const form = useForm<RecurringIncomeValues>({
     resolver: zodResolver(recurringIncomeSchema),
@@ -562,9 +564,7 @@ export function RecurringIncomesManager({
                         size="icon-sm"
                         disabled={isPending}
                         aria-label="Hapus jadwal"
-                        onClick={() =>
-                          run(() => deleteRecurringIncomeAction(s.id))
-                        }
+                        onClick={() => setScheduleToDelete(s)}
                       >
                         <Trash2 className="size-4 text-muted-foreground" />
                       </Button>
@@ -576,6 +576,29 @@ export function RecurringIncomesManager({
           )}
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={Boolean(scheduleToDelete)}
+        title="Hapus jadwal pemasukan rutin?"
+        description={
+          scheduleToDelete
+            ? `Jadwal "${scheduleToDelete.title}" akan dihapus permanen dan tidak lagi muncul di daftar pemasukan rutin.`
+            : "Jadwal pemasukan rutin ini akan dihapus permanen."
+        }
+        confirmLabel="Hapus jadwal"
+        pending={isPending}
+        onCancel={() => {
+          if (!isPending) setScheduleToDelete(null);
+        }}
+        onConfirm={() => {
+          if (!scheduleToDelete) return;
+          const targetId = scheduleToDelete.id;
+          setScheduleToDelete(null);
+          run(() => deleteRecurringIncomeAction(targetId));
+        }}
+      />
     </div>
   );
 }
+
+

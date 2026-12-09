@@ -297,7 +297,7 @@ export function BudgetsClient({
                 amount={totalAllocated}
                 currency={defaultCurrency}
                 size="lg"
-                tone="auto"
+                tone="neutral"
               />
             </CardTitle>
           </CardHeader>
@@ -842,3 +842,4 @@ export function BudgetsClient({
     </div>
   );
 }
+

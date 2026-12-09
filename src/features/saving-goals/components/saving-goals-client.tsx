@@ -221,7 +221,7 @@ export function SavingGoalsClient({
                 amount={totalTarget}
                 currency={defaultCurrency}
                 size="lg"
-                tone="auto"
+                tone="neutral"
               />
             </CardTitle>
           </CardHeader>
@@ -696,3 +696,4 @@ export function SavingGoalsClient({
     </div>
   );
 }
+
