@@ -136,3 +136,10 @@ export function toDateKey(
     day: "2-digit",
   }).format(date);
 }
+
+/** Kunci tanggal hari ini (YYYY-MM-DD) pada zona waktu tertentu. */
+export function todayDateKey(timeZone: string = DEFAULT_TIMEZONE): string {
+  return (
+    toDateKey(new Date(), timeZone) ?? new Date().toISOString().slice(0, 10)
+  );
+}
