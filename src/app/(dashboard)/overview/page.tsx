@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   LedgerDashboard,
+  type DashboardAccount,
+  type DashboardActivity,
   type DashboardGoal,
   type DashboardRow,
   type DashboardSeries,
@@ -95,6 +97,7 @@ async function OverviewContent() {
     profileResult,
     balancesResult,
     transactionsResult,
+    categoriesResult,
     goalsResult,
     contributionsResult,
     schedulesResult,
@@ -117,6 +120,7 @@ async function OverviewContent() {
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false })
       .range(0, 4999),
+    supabase.from("categories").select("id, name").eq("is_archived", false),
     supabase
       .from("saving_goals")
       .select("id, name, target_amount, status")
@@ -138,6 +142,7 @@ async function OverviewContent() {
     profileResult.error ||
     balancesResult.error ||
     transactionsResult.error ||
+    categoriesResult.error ||
     goalsResult.error ||
     contributionsResult.error ||
     schedulesResult.error
@@ -153,6 +158,7 @@ async function OverviewContent() {
   const profile = profileResult.data;
   const balances = balancesResult.data;
   const transactions = transactionsResult.data;
+  const categories = categoriesResult.data;
   const goals = goalsResult.data;
   const contributions = contributionsResult.data;
   const schedules = schedulesResult.data;
@@ -196,17 +202,7 @@ async function OverviewContent() {
     };
   });
 
-  const rows: DashboardRow[] =
-    scheduleRows.length > 0
-      ? scheduleRows
-      : activeBalances.slice(0, 6).map((b) => ({
-          code: (b.name ?? "RK").slice(0, 3).toUpperCase(),
-          title: b.name ?? "Rekening",
-          sub: b.type ?? "Saldo aktif",
-          amount: Number(b.current_balance) || 0,
-          status: "Aktif" as const,
-          kind: "account" as const,
-        }));
+  const rows: DashboardRow[] = scheduleRows;
 
   const savedByGoal = new Map<string, number>();
   for (const c of contributions ?? []) {
@@ -222,6 +218,47 @@ async function OverviewContent() {
     target: Number(g.target_amount) || 0,
   }));
 
+  const currency = profile?.currency ?? "IDR";
+
+  const dashboardAccounts: DashboardAccount[] = activeBalances
+    .map((b) => ({
+      id: b.account_id ?? "",
+      name: b.name ?? "Rekening",
+      type: b.type ?? "other",
+      balance: Number(b.current_balance) || 0,
+      currency: b.currency ?? currency,
+    }))
+    .filter((account) => account.id)
+    .sort((a, b) => b.balance - a.balance);
+
+  const categoryNameById = new Map(
+    (categories ?? []).map((category) => [category.id, category.name]),
+  );
+
+  const activities: DashboardActivity[] = txList.slice(0, 6).map((tx) => {
+    const categoryName = tx.category_id
+      ? (categoryNameById.get(tx.category_id) ?? null)
+      : null;
+    const accountName = accountMap.get(tx.account_id ?? "")?.name ?? null;
+    const fallbackTitle =
+      categoryName ??
+      (tx.type === "income"
+        ? "Pemasukan"
+        : tx.type === "expense"
+          ? "Pengeluaran"
+          : "Transfer");
+
+    return {
+      id: tx.id,
+      title: tx.note?.trim() || fallbackTitle,
+      type: tx.type,
+      amount: Number(tx.amount) || 0,
+      categoryName,
+      accountName,
+      occurredOn: tx.occurred_on,
+    };
+  });
+
   const series = buildBalanceSeries(todayKey, totalBalance, txList);
   const displayName = profile?.display_name?.trim() || "Sobat Rupia";
 
@@ -234,8 +271,11 @@ async function OverviewContent() {
         monthlyIncome={monthlyIncome}
         monthlyExpense={monthlyExpense}
         monthlyNet={monthlyNet}
+        currency={currency}
         rows={rows}
         goals={dashboardGoals}
+        accounts={dashboardAccounts}
+        activities={activities}
         series={series}
         todayLabel={formatDate(new Date(), timeZone)}
       />

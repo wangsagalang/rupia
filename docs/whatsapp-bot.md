@@ -59,8 +59,12 @@ yang signature-nya tidak cocok.
 
 1. Buka **Rupia → Pengaturan → WhatsApp**.
 2. Klik **Buat kode tautan**.
-3. Kirim `/link KODE` dari WhatsApp ke nomor bot.
+3. Kirim `/link KODE` dari WhatsApp ke nomor bot, atau scan QR yang muncul
+   (QR langsung membawa perintah `/link KODE`).
 4. Setelah terhubung, coba `makan siang 25rb` atau `/saldo`.
+
+QR di halaman Pengaturan adalah QR untuk **membuka chat bot**, bukan QR login.
+Cloud API resmi tidak memakai scan QR untuk pairing.
 
 Kode berlaku 15 menit dan hanya bisa dipakai sekali. Satu nomor hanya bisa
 terhubung ke satu akun.

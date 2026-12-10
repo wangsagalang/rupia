@@ -9,6 +9,7 @@ import {
   Unlink,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { QRCodeSVG } from "qrcode.react";
 import { useState, useTransition } from "react";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -51,10 +52,10 @@ export function WhatsAppLinkCard({
   const [copied, setCopied] = useState(false);
 
   const botDigits = botNumber?.replace(/\D/g, "") ?? "";
-  const waLink =
-    botDigits && code
-      ? `https://wa.me/${botDigits}?text=${encodeURIComponent(`/link ${code.code}`)}`
-      : null;
+  const chatCommand = code ? `/link ${code.code}` : link ? "/saldo" : "/help";
+  const chatUrl = botDigits
+    ? `https://wa.me/${botDigits}?text=${encodeURIComponent(chatCommand)}`
+    : null;
 
   function createCode() {
     setError(null);
@@ -208,9 +209,9 @@ export function WhatsAppLinkCard({
                     )}
                     {copied ? "Tersalin" : "Salin perintah"}
                   </Button>
-                  {waLink ? (
+                  {chatUrl ? (
                     <a
-                      href={waLink}
+                      href={chatUrl}
                       target="_blank"
                       rel="noreferrer"
                       className={buttonVariants({ size: "sm" })}
@@ -233,6 +234,47 @@ export function WhatsAppLinkCard({
             )}
           </div>
         )}
+
+        {chatUrl ? (
+          <div className="flex flex-col gap-4 border-t border-border pt-4 sm:flex-row sm:items-center">
+            <div
+              role="img"
+              aria-label="QR untuk membuka chat bot WhatsApp Rupia"
+              className="w-fit rounded-sm border border-border bg-white p-2"
+            >
+              <QRCodeSVG
+                value={chatUrl}
+                size={132}
+                level="M"
+                marginSize={2}
+                bgColor="#ffffff"
+                fgColor="#0f2218"
+              />
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs font-semibold">
+                Scan untuk membuka chat bot
+              </p>
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                Buka kamera WhatsApp, arahkan ke QR, lalu kirim pesan yang sudah
+                terisi otomatis.
+                {code
+                  ? " QR ini sekalian membawa kode tautanmu."
+                  : link
+                    ? " QR ini membuka perintah /saldo."
+                    : " QR ini membuka perintah /help."}
+              </p>
+              <a
+                href={chatUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex text-xs font-semibold text-foreground underline underline-offset-4"
+              >
+                Buka di WhatsApp Web
+              </a>
+            </div>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );
