@@ -29,7 +29,7 @@ membulat besar, dan kartu serba sama.
 | expense          | `#A6402F` | keluar         |
 | warning          | `#8A5A1E` | peringatan     |
 
-Dark mode memakai `#0C1711` (hutan tinta) + `#E6EFE1` (kapur), bukan slate/emerald.
+Dark mode default memakai `#0F2218` (hutan pinus) + `#E7EFE1` (kapur), bukan slate/emerald.
 
 ## Tipografi
 

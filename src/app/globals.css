@@ -54,31 +54,31 @@
   --warning-soft: #f1e2c9;
 }
 
-/* Tema gelap: hutan tinta, bukan slate + neon emerald. */
+/* Tema gelap default: hutan pinus, bukan slate + neon emerald. */
 .dark {
   color-scheme: dark;
 
-  --background: #0c1711;
-  --foreground: #e6efe1;
-  --card: #12231a;
-  --card-foreground: #e6efe1;
-  --popover: #16291e;
-  --popover-foreground: #e6efe1;
-  --primary: #7fc99e;
-  --primary-foreground: #0c1711;
-  --secondary: #1a2e22;
-  --secondary-foreground: #dce8d6;
-  --muted: #17291d;
-  --muted-foreground: #a2b5a7;
-  --accent: #20392a;
-  --accent-foreground: #e3efde;
+  --background: #0f2218;
+  --foreground: #e7efe1;
+  --card: #153021;
+  --card-foreground: #e7efe1;
+  --popover: #193726;
+  --popover-foreground: #e7efe1;
+  --primary: #8fc4a3;
+  --primary-foreground: #0f2218;
+  --secondary: #1d3a29;
+  --secondary-foreground: #dde9d6;
+  --muted: #182f20;
+  --muted-foreground: #a6b8aa;
+  --accent: #234430;
+  --accent-foreground: #e4efde;
   --destructive: #d98b78;
   --destructive-foreground: #1a0f0b;
-  --border: #2a4032;
-  --input: #35513f;
-  --ring: #7fc99e;
+  --border: #2e4b38;
+  --input: #3a5b46;
+  --ring: #8fc4a3;
 
-  --chart-1: #7fc99e;
+  --chart-1: #8fc4a3;
   --chart-2: #6fbf94;
   --chart-3: #c9ddbf;
   --chart-4: #d08a6e;

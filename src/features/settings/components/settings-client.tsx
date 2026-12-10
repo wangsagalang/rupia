@@ -300,7 +300,7 @@ export function SettingsClient({ profile }: SettingsClientProps) {
             const Icon = option.icon;
             const active = mounted
               ? theme === option.value
-              : option.value === "light";
+              : option.value === "dark";
 
             return (
               <button

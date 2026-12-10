@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#dce9d4" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c1711" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f2218" },
   ],
 };
 
@@ -44,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <ThemeProvider
           attribute="class"
-          defaultTheme="light"
+          defaultTheme="dark"
           enableSystem
           storageKey="rupia-theme"
           disableTransitionOnChange
