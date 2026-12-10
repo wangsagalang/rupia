@@ -41,3 +41,10 @@ gaji 2jt
 /saldo
 /laporan
 ```
+
+QR bot bisa dibuat dari terminal:
+
+```bash
+npm run wa:qr        # tampil di terminal
+npm run wa:qr:save   # simpan ke public/whatsapp-bot-qr.png
+```

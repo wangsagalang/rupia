@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:types": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/gen-types.ps1"
+    "db:types": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/gen-types.ps1",
+    "wa:qr": "node scripts/whatsapp-qr.mjs",
+    "wa:qr:save": "node scripts/whatsapp-qr.mjs --save"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -44,6 +46,7 @@
     "eslint-config-next": "16.5.0",
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "qrcode": "^1.5.4",
     "supabase": "^3.5.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
