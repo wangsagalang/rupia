@@ -29,6 +29,12 @@ async function SettingsContent() {
     return null;
   }
 
+  const { data: whatsappLink } = await supabase
+    .from("whatsapp_links")
+    .select("phone_e164, created_at")
+    .eq("user_id", userId)
+    .maybeSingle();
+
   const activeCurrency = profile.currency ?? "IDR";
   const activeTimezone = profile.timezone ?? DEFAULT_TIMEZONE;
 
@@ -57,7 +63,20 @@ async function SettingsContent() {
         />
       </div>
 
-      <SettingsClient profile={profile} />
+      <SettingsClient
+        profile={profile}
+        whatsappLink={
+          whatsappLink
+            ? {
+                phone: whatsappLink.phone_e164,
+                createdAt: whatsappLink.created_at,
+              }
+            : null
+        }
+        whatsappBotNumber={
+          process.env.NEXT_PUBLIC_WHATSAPP_BOT_NUMBER?.trim() || null
+        }
+      />
     </div>
   );
 }

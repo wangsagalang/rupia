@@ -26,3 +26,18 @@ npm run dev
 npm install -g ui-ux-pro-max-cli
 uipro init --ai opencode
 ```
+
+## Bot WhatsApp
+
+Bot memakai WhatsApp Cloud API resmi Meta. Panduan setup lengkap ada di
+[`docs/whatsapp-bot.md`](docs/whatsapp-bot.md).
+
+Setelah env WhatsApp dan `SUPABASE_SECRET_KEY` diisi, hubungkan nomor lewat
+**Pengaturan → WhatsApp**, lalu kirim pesan seperti:
+
+```text
+makan siang 25rb
+gaji 2jt
+/saldo
+/laporan
+```

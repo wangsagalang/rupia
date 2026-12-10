@@ -18,6 +18,8 @@ const PUBLIC_PATHS = new Set([
 
 function isPublicPath(pathname: string): boolean {
   if (PUBLIC_PATHS.has(pathname)) return true;
+  // Webhook WhatsApp memverifikasi signature sendiri, bukan sesi pengguna.
+  if (pathname.startsWith("/api/whatsapp/")) return true;
   if (pathname.startsWith("/auth/")) return true;
   return false;
 }

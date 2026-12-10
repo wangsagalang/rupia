@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FormNotice, type Notice } from "@/features/auth/components/auth-ui";
+import { WhatsAppLinkCard } from "@/features/settings/components/whatsapp-link-card";
 import { updateProfileSettingsAction } from "@/features/settings/actions";
 import { applyFieldErrors } from "@/lib/forms";
 import { LIFE_STAGE_VALUES } from "@/lib/validations/onboarding";
@@ -62,9 +63,15 @@ function useMounted() {
 
 interface SettingsClientProps {
   profile: ProfileRow;
+  whatsappLink: { phone: string; createdAt: string } | null;
+  whatsappBotNumber: string | null;
 }
 
-export function SettingsClient({ profile }: SettingsClientProps) {
+export function SettingsClient({
+  profile,
+  whatsappLink,
+  whatsappBotNumber,
+}: SettingsClientProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isPending, startTransition] = useTransition();
   const { theme, setTheme } = useTheme();
@@ -329,10 +336,16 @@ export function SettingsClient({ profile }: SettingsClientProps) {
             );
           })}
           <p className="pt-1 text-[11px] leading-relaxed text-muted-foreground">
-            Tema terang memakai kertas hangat; tema gelap memakai hijau tinta.
+            Tema terang memakai kertas hijau; tema gelap memakai hutan pinus.
           </p>
         </CardContent>
       </Card>
+
+      <WhatsAppLinkCard
+        link={whatsappLink}
+        botNumber={whatsappBotNumber}
+        className="xl:col-span-12"
+      />
     </div>
   );
 }
