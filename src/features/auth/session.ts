@@ -1,5 +1,6 @@
 import "server-only";
 
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthUserState =
@@ -8,6 +9,7 @@ export type AuthUserState =
 
 /** Memeriksa klaim sesi aktif serta status onboarding pada tabel profiles. */
 export async function getAuthUserState(): Promise<AuthUserState> {
+  await connection();
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const claims = claimsData?.claims;
