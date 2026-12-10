@@ -18,18 +18,18 @@ membulat besar, dan kartu serba sama.
 
 | Token            | Nilai     | Catatan        |
 | ---------------- | --------- | -------------- |
-| background       | `#F3EFE6` | kertas         |
-| foreground       | `#17231D` | tinta hijau    |
-| card             | `#FBF8F1` | kertas kartu   |
-| primary          | `#1D3B2F` | hijau tinta    |
-| accent           | `#DDE7D5` | sage wash      |
-| muted-foreground | `#5E665F` | kontras ±5.1:1 |
-| border           | `#D8D0BF` | garis kertas   |
+| background       | `#DCE9D4` | kertas hijau   |
+| foreground       | `#12231B` | tinta hijau    |
+| card             | `#F4FAF0` | kertas kartu   |
+| primary          | `#1B6B4A` | hijau zamrud   |
+| accent           | `#BFD7B2` | sage wash      |
+| muted-foreground | `#46594C` | kontras ±5.9:1 |
+| border           | `#B8CBAE` | garis kertas   |
 | income           | `#2F6B4F` | masuk          |
 | expense          | `#A6402F` | keluar         |
 | warning          | `#8A5A1E` | peringatan     |
 
-Dark mode memakai `#121A15` (papan tulis) + `#ECE6D8` (kapur), bukan slate/emerald.
+Dark mode memakai `#0C1711` (hutan tinta) + `#E6EFE1` (kapur), bukan slate/emerald.
 
 ## Tipografi
 

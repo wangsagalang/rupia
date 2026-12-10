@@ -1,4 +1,4 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
@@ -18,71 +18,71 @@
   --soft-orange: #b4553a;
   --muted-red: #a6402f;
 
-  /* Semantik: terang (kertas) */
-  --background: #f3efe6;
-  --foreground: #17231d;
-  --card: #fbf8f1;
-  --card-foreground: #17231d;
-  --popover: #fffdf8;
-  --popover-foreground: #17231d;
-  --primary: #1d3b2f;
-  --primary-foreground: #f3efe6;
-  --secondary: #e7e0d2;
-  --secondary-foreground: #17231d;
-  --muted: #ece5d8;
-  --muted-foreground: #5e665f;
-  --accent: #dde7d5;
-  --accent-foreground: #1d3b2f;
+  /* Semantik: terang (kertas hijau) */
+  --background: #dce9d4;
+  --foreground: #12231b;
+  --card: #f4faf0;
+  --card-foreground: #12231b;
+  --popover: #fafdf7;
+  --popover-foreground: #12231b;
+  --primary: #1b6b4a;
+  --primary-foreground: #f0f7ec;
+  --secondary: #cbdfc2;
+  --secondary-foreground: #12231b;
+  --muted: #d2e3c9;
+  --muted-foreground: #46594c;
+  --accent: #bfd7b2;
+  --accent-foreground: #143828;
   --destructive: #a6402f;
-  --destructive-foreground: #fffaf3;
-  --border: #d8d0bf;
-  --input: #c9c0ae;
-  --ring: #2f6b4f;
+  --destructive-foreground: #fff9f4;
+  --border: #b8cbae;
+  --input: #a8bf9d;
+  --ring: #2f8a5f;
 
-  --chart-1: #1d3b2f;
-  --chart-2: #5e7a63;
-  --chart-3: #b4553a;
-  --chart-4: #a9c5a0;
+  --chart-1: #1b6b4a;
+  --chart-2: #4f8a68;
+  --chart-3: #8faf7c;
+  --chart-4: #b4553a;
   --chart-5: #8a5a1e;
 
   /* Status keuangan */
   --income: #2f6b4f;
-  --income-soft: #dce8d8;
+  --income-soft: #d6e7d2;
   --expense: #a6402f;
-  --expense-soft: #f2dcd4;
+  --expense-soft: #f1dad3;
   --warning: #8a5a1e;
-  --warning-soft: #f3e4cc;
+  --warning-soft: #f1e2c9;
 }
 
-/* Tema gelap: papan tulis hijau-hitam, bukan slate + neon emerald. */
+/* Tema gelap: hutan tinta, bukan slate + neon emerald. */
 .dark {
   color-scheme: dark;
 
-  --background: #121a15;
-  --foreground: #ece6d8;
-  --card: #17221b;
-  --card-foreground: #ece6d8;
-  --popover: #1a261e;
-  --popover-foreground: #ece6d8;
-  --primary: #a9c5a0;
-  --primary-foreground: #122016;
-  --secondary: #1f2c24;
-  --secondary-foreground: #dfe7d8;
-  --muted: #1c2821;
-  --muted-foreground: #a3ada1;
-  --accent: #22332a;
-  --accent-foreground: #e7efe0;
+  --background: #0c1711;
+  --foreground: #e6efe1;
+  --card: #12231a;
+  --card-foreground: #e6efe1;
+  --popover: #16291e;
+  --popover-foreground: #e6efe1;
+  --primary: #7fc99e;
+  --primary-foreground: #0c1711;
+  --secondary: #1a2e22;
+  --secondary-foreground: #dce8d6;
+  --muted: #17291d;
+  --muted-foreground: #a2b5a7;
+  --accent: #20392a;
+  --accent-foreground: #e3efde;
   --destructive: #d98b78;
   --destructive-foreground: #1a0f0b;
-  --border: #2b3a31;
-  --input: #33453a;
-  --ring: #a9c5a0;
+  --border: #2a4032;
+  --input: #35513f;
+  --ring: #7fc99e;
 
-  --chart-1: #a9c5a0;
-  --chart-2: #7fae8b;
-  --chart-3: #d08a6e;
-  --chart-4: #c9b98f;
-  --chart-5: #8fa3a0;
+  --chart-1: #7fc99e;
+  --chart-2: #6fbf94;
+  --chart-3: #c9ddbf;
+  --chart-4: #d08a6e;
+  --chart-5: #d9b06a;
 
   --income: #8fc4a3;
   --income-soft: rgba(143, 196, 163, 0.12);
