@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AmountText } from "@/components/shared/amount-text";
 import { DateText } from "@/components/shared/date-text";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -40,7 +40,7 @@ export function CalendarDayDetailCard({
     <section
       aria-label="Rincian aktivitas tanggal"
       className={cn(
-        "rounded-xl border border-border bg-card p-4 text-card-foreground sm:p-5",
+        "rounded-md border border-border bg-card p-4 text-card-foreground sm:p-5",
         className,
       )}
     >
@@ -72,7 +72,7 @@ export function CalendarDayDetailCard({
 
       {activities.length === 0 ? (
         <p className="py-8 text-center text-xs text-muted-foreground">
-          Tidak ada aktivitas tercatat pada tanggal ini.
+          Tidak ada transaksi di tanggal ini.
         </p>
       ) : (
         <ul className="mt-3 divide-y divide-border">

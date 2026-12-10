@@ -13,7 +13,7 @@ export async function updateProfileSettingsAction(
 ): Promise<ActionResult> {
   const parsed = updateProfileSettingsSchema.safeParse(rawInput);
   if (!parsed.success) {
-    return failure("Periksa kembali pengaturan profil Anda.", {
+    return failure("Cek lagi pengaturan profilmu.", {
       fieldErrors: parsed.error.flatten().fieldErrors,
     });
   }
@@ -26,7 +26,7 @@ export async function updateProfileSettingsAction(
       : null;
 
   if (!userId) {
-    return failure("Sesi berakhir. Silakan masuk kembali.");
+    return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
   const { error: updateError } = await supabase
@@ -49,5 +49,5 @@ export async function updateProfileSettingsAction(
 
   revalidatePath("/settings");
   revalidatePath("/overview");
-  return success("Pengaturan profil berhasil disimpan.");
+  return success("Pengaturan profil tersimpan.");
 }

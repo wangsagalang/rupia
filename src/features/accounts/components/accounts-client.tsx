@@ -230,7 +230,7 @@ export function AccountsClient({
           <CardHeader>
             <CardTitle className="font-heading">Tambah rekening</CardTitle>
             <CardDescription>
-              Catat rekening bank, dompet digital, atau kas tunai Anda.
+              Simpan uang tunai, rekening bank, atau dompet digital di sini.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -311,7 +311,7 @@ export function AccountsClient({
           <CardHeader>
             <CardTitle className="font-heading">Daftar rekening</CardTitle>
             <CardDescription>
-              Kelola atau arsipkan rekening yang sudah tidak digunakan.
+              Arsipkan rekening yang sudah tidak dipakai.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -319,7 +319,7 @@ export function AccountsClient({
               <EmptyState
                 icon={Wallet}
                 title="Belum ada rekening"
-                description="Tambahkan rekening pertama Anda melalui formulir di halaman ini untuk mulai mencatat transaksi."
+                description="Tambahkan rekening pertamamu lewat formulir di samping, lalu mulai catat transaksi."
               />
             ) : (
               <ul className="divide-y">
@@ -461,7 +461,7 @@ export function AccountsClient({
           <DialogHeader>
             <DialogTitle className="font-heading">Edit rekening</DialogTitle>
             <DialogDescription>
-              Perbarui nama, jenis, atau saldo awal rekening Anda.
+              Perbarui nama, jenis, atau saldo awal rekening.
             </DialogDescription>
           </DialogHeader>
 

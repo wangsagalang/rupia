@@ -14,7 +14,7 @@ export const onboardingSchema = z.object({
     .min(2, "Nama panggilan minimal 2 karakter")
     .max(60, "Nama panggilan maksimal 60 karakter"),
   lifeStage: z.enum(LIFE_STAGE_VALUES, {
-    error: "Pilih tahap aktivitas Anda saat ini",
+    error: "Pilih tahap aktivitasmu",
   }),
   currency: z
     .string()

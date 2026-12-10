@@ -12,7 +12,7 @@ export function ModulePlaceholder({ href }: { href: string }) {
       <EmptyState
         icon={item.icon}
         title="Modul ini belum tersedia"
-        description="Halaman ini baru berupa kerangka. Fitur sebenarnya dibangun pada tahap pengembangan berikutnya."
+        description="Halaman ini masih kerangka. Fiturnya menyusul di tahap berikutnya."
       />
     </div>
   );

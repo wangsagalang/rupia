@@ -95,7 +95,7 @@ export function SavingGoalsOverview({
         <StatBlock
           label="Akumulasi target dana"
           value={<AmountText value={totalTarget} currency={defaultCurrency} />}
-          sublabel="Seluruh target tabungan aktif"
+          sublabel="Semua target aktif"
           accent="forest"
         />
 
@@ -120,7 +120,7 @@ export function SavingGoalsOverview({
         {rows.length === 0 ? (
           <EmptyStateAction
             title="Belum ada target tabungan aktif"
-            description="Buat target tabungan baru dan catat setoran secara bertahap untuk memantau progresnya."
+            description="Buat target baru, lalu catat setoranmu biar progresnya kelihatan."
             actionLabel={onCreateGoal ? "Buat target tabungan" : undefined}
             onAction={onCreateGoal}
           />

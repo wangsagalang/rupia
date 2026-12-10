@@ -27,10 +27,10 @@ export default function DashboardSectionError({
     <div className="flex min-h-[50vh] items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="font-heading">Gagal Memuat Halaman</CardTitle>
+          <CardTitle className="font-heading">Halaman gagal dimuat</CardTitle>
           <CardDescription>
-            Terjadi gangguan saat memuat data keuangan. Sesi atau koneksi
-            mungkin perlu diperbarui.
+            Data keuangan tidak sempat dimuat. Coba muat ulang. Kalau masih
+            gagal, masuk ulang untuk memperbarui sesi.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">

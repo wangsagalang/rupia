@@ -35,22 +35,22 @@ const LIFE_STAGE_OPTIONS: ReadonlyArray<{
   {
     value: "high_school",
     label: "Pelajar / SMA",
-    hint: "Mengatur uang saku, tabungan target, dan pengeluaran harian.",
+    hint: "Mengatur uang saku, jajan, dan tabungan mingguan.",
   },
   {
     value: "university",
     label: "Mahasiswa",
-    hint: "Mengelola biaya kuliah, kost, anggaran bulanan, dan tabungan.",
+    hint: "Mengatur uang kos, biaya kuliah, dan sisa buat jajan.",
   },
   {
     value: "working",
     label: "Karyawan / Pekerja",
-    hint: "Mengatur gaji, pos anggaran, dana darurat, dan tujuan finansial.",
+    hint: "Mengatur gaji, pos bulanan, dana darurat, dan target.",
   },
   {
     value: "other",
     label: "Lainnya",
-    hint: "Pengaturan finansial fleksibel sesuai kebutuhan Anda.",
+    hint: "Atur sendiri sesuai kondisi keuanganmu.",
   },
 ];
 
@@ -105,7 +105,7 @@ export function OnboardingForm({ defaultValues }: OnboardingFormProps) {
   return (
     <AuthCard
       title="Lengkapi profil awal"
-      description="Sesuaikan identitas dan tahap aktivitas agar RUPIA dapat menyusun pengalaman finansial Anda."
+      description="Isi sedikit data dulu, biar RUPIA tahu harus mulai dari mana."
       footer={<LogoutButton />}
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>

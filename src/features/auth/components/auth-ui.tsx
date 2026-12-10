@@ -27,7 +27,9 @@ export function AuthCard({
   return (
     <Card>
       <CardHeader>
-        <h1 className="font-heading text-2xl font-bold">{title}</h1>
+        <h1 className="font-heading text-3xl font-semibold tracking-[-0.02em]">
+          {title}
+        </h1>
         {description ? <CardDescription>{description}</CardDescription> : null}
       </CardHeader>
       <CardContent className="space-y-6">{children}</CardContent>
@@ -49,7 +51,7 @@ export function FormNotice({ notice }: { notice: Notice | null }) {
     <div
       role={isError ? "alert" : "status"}
       className={cn(
-        "rounded-lg border px-3 py-2 text-sm",
+        "rounded-sm border px-3 py-2 text-sm",
         isError
           ? "border-expense/30 bg-expense-soft text-expense"
           : "border-income/30 bg-income-soft text-income",

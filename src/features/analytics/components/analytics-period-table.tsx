@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { BarChart3 } from "lucide-react";
@@ -74,7 +74,7 @@ export function AnalyticsPeriodTable({
           </CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-          <div className="inline-flex rounded-lg border border-border bg-muted/40 p-1">
+          <div className="inline-flex rounded-sm border border-border bg-muted/40 p-1">
             <button
               type="button"
               onClick={() => setGranularity("monthly")}
@@ -109,7 +109,7 @@ export function AnalyticsPeriodTable({
             </span>
           </div>
           {peakRow ? (
-            <div className="rounded-lg border border-border bg-muted/40 px-3 py-1.5">
+            <div className="rounded-sm border border-border bg-muted/40 px-3 py-1.5">
               <span className="text-muted-foreground">
                 Puncak ({peakRow.label}):{" "}
               </span>
@@ -133,7 +133,7 @@ export function AnalyticsPeriodTable({
             description="Catat transaksi untuk melihat tabel analitik bulanan maupun harian."
           />
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-border">
+          <div className="overflow-x-auto rounded-md border border-border">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">

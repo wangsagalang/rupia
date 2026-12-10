@@ -1,4 +1,4 @@
-﻿import { ErrorState } from "@/components/shared/error-state";
+import { ErrorState } from "@/components/shared/error-state";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BudgetsGoalsOverview } from "@/components/shared/budgets-goals-overview";
@@ -54,7 +54,7 @@ async function BudgetsContent() {
     return (
       <ErrorState
         title="Gagal memuat data anggaran"
-        description="Data anggaran, kategori, atau transaksi tidak dapat dimuat saat ini. Silakan muat ulang halaman."
+        description="Data anggaran, kategori, atau transaksi gagal dimuat. Coba muat ulang halaman."
       />
     );
   }
@@ -101,10 +101,11 @@ export default function BudgetsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Buku kas"
         title="Anggaran"
-        description="Atur batas pengeluaran berkala dan pantau pemakaiannya secara otomatis."
+        description="Pasang batas pengeluaran dan lihat sisa anggaran tanpa hitung manual."
       />
-      <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-80 w-full rounded-md" />}>
         <BudgetsContent />
       </Suspense>
     </div>

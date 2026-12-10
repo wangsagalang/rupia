@@ -1,4 +1,4 @@
-﻿import { ErrorState } from "@/components/shared/error-state";
+import { ErrorState } from "@/components/shared/error-state";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AmountText } from "@/components/shared/amount-text";
@@ -45,7 +45,7 @@ async function CalendarContent() {
     return (
       <ErrorState
         title="Gagal memuat data kalender"
-        description="Data transaksi, rekening, atau profil untuk kalender gagal dimuat. Silakan muat ulang halaman."
+        description="Data transaksi, rekening, atau profil gagal dimuat. Coba muat ulang halaman."
       />
     );
   }
@@ -122,10 +122,11 @@ export default function CalendarPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Analitik"
         title="Kalender Keuangan"
-        description="Lihat sebaran pemasukan dan pengeluaran harian dalam tampilan kalender."
+        description="Lihat transaksi dan tagihan per tanggal di kalender."
       />
-      <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-80 w-full rounded-md" />}>
         <CalendarContent />
       </Suspense>
     </div>

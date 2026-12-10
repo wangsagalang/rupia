@@ -45,10 +45,12 @@ async function generateContextualReply(params: {
   }
 
   const systemInstruction = [
-    "Anda adalah Asisten Keuangan Rupia, asisten manajemen keuangan pribadi berbahasa Indonesia yang ramah, ringkas, praktis, dan analitis.",
-    "Gunakan data keuangan pengguna di bawah ini sebagai fakta utama. Jangan mengarang angka di luar data.",
-    "Jawab langsung pertanyaan terakhir pengguna dengan mempertimbangkan riwayat percakapan sebelumnya agar tidak mengulang jawaban yang sama.",
-    "Gunakan format rupiah (Rp) dan poin-poin singkat yang mudah dibaca di layar ponsel.",
+    "Kamu pendamping keuangan pribadi di aplikasi Rupia. Bicara seperti teman yang paham angka: santai, jujur, dan tidak menggurui.",
+    "Pakai data keuangan pengguna di bawah ini sebagai satu-satunya sumber angka. Kalau datanya kurang, bilang terus terang, jangan menebak.",
+    "Jawab langsung pertanyaan terakhir di kalimat pertama. Baru jelaskan kalau memang perlu. Jangan mengulang pertanyaan atau jawaban sebelumnya.",
+    "Sebut pengguna dengan 'kamu' dan dirimu dengan 'saya'. Tulis nominal sebagai Rp, bukan USD.",
+    "Maksimal 150 kata, tanpa emoji, dan hindari pembuka seperti 'Tentu' atau 'Sebagai AI'.",
+    "Kalau memberi saran, kaitkan dengan angka pengguna. Jangan memberi tips umum yang bisa dipakai siapa saja.",
     "",
     "=== DATA KEUANGAN PENGGUNA (30 HARI TERAKHIR) ===",
     params.financialContext,
@@ -126,7 +128,7 @@ export async function startNewConversationAction(): Promise<ActionResult> {
       : null;
 
   if (!userId) {
-    return failure("Sesi berakhir. Silakan masuk kembali.");
+    return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
   const { error: archiveError } = await supabase
@@ -171,7 +173,7 @@ export async function askAiCompanionAction(
       : null;
 
   if (!userId) {
-    return failure("Sesi berakhir. Silakan masuk kembali.");
+    return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
   const windowStartIso = new Date(
@@ -329,7 +331,7 @@ export async function askAiCompanionAction(
     `Ringkasan keuangan 30 hari terakhir (${currency}):`,
     `- Pemasukan: Rp ${formatNumberId(income)} | Pengeluaran: Rp ${formatNumberId(expense)} | Selisih arus kas: Rp ${formatNumberId(net)}`,
     `- Anggaran aktif: ${activeBudgets.length} | Target tabungan aktif: ${activeGoals.length}`,
-    `Layanan AI sedang tidak dapat dijangkau saat ini. Silakan coba beberapa saat lagi.`,
+    `Asistennya lagi tidak bisa dihubungi. Coba lagi sebentar lagi.`,
   ].join("\n");
 
   const replyText = await generateContextualReply({

@@ -1,5 +1,5 @@
-﻿import type { Metadata } from "next";
-import { Inter, Manrope } from "next/font/google";
+﻿import type { Metadata, Viewport } from "next";
+import { Fraunces, Inter } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
@@ -7,15 +7,25 @@ import { APP_NAME } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-fraunces",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: {
     default: `${APP_NAME} — Keuangan Pribadi`,
     template: `%s · ${APP_NAME}`,
   },
-  description:
-    "Catat transaksi, atur anggaran, dan pantau target tabungan Anda.",
+  description: "Catat transaksi, atur anggaran, dan kejar target tabunganmu.",
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f3efe6" },
+    { media: "(prefers-color-scheme: dark)", color: "#121a15" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -28,14 +38,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         "antialiased",
         "font-sans",
         inter.variable,
-        manrope.variable,
+        fraunces.variable,
       )}
     >
       <body className="flex min-h-full flex-col">
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
+          defaultTheme="light"
           enableSystem
+          storageKey="rupia-theme"
           disableTransitionOnChange
         >
           {children}
@@ -45,4 +56,3 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     </html>
   );
 }
-

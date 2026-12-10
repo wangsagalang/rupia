@@ -7,6 +7,7 @@ const GUEST_ONLY_PATHS = new Set(["/login", "/register"]);
 
 const PUBLIC_PATHS = new Set([
   "/",
+  "/portfolio",
   "/login",
   "/register",
   "/forgot-password",

@@ -15,7 +15,7 @@ export async function completeOnboardingAction(
 ): Promise<ActionResult> {
   const parsed = onboardingSchema.safeParse(rawInput);
   if (!parsed.success) {
-    return failure("Periksa kembali isian profil Anda.", {
+    return failure("Cek lagi isian profilmu.", {
       fieldErrors: parsed.error.flatten().fieldErrors,
     });
   }
@@ -48,7 +48,7 @@ export async function completeOnboardingAction(
       "[onboarding] gagal menyimpan profil:",
       updateError.code ?? updateError.message,
     );
-    return failure("Gagal menyimpan profil awal. Silakan coba lagi.");
+    return failure("Profil awal gagal disimpan. Coba lagi.");
   }
 
   revalidatePath("/onboarding");

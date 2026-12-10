@@ -1,4 +1,4 @@
-﻿import { ErrorState } from "@/components/shared/error-state";
+import { ErrorState } from "@/components/shared/error-state";
 import type { AccountBalanceRow } from "@/lib/finance-queries";
 import type { Tables } from "@/types/db";
 import type { Metadata } from "next";
@@ -37,7 +37,7 @@ async function AccountsContent() {
     return (
       <ErrorState
         title="Gagal memuat data rekening"
-        description="Terjadi kendala saat mengambil data rekening atau profil dari server. Silakan muat ulang halaman."
+        description="Data rekening atau profil gagal diambil dari server. Coba muat ulang halaman."
       />
     );
   }
@@ -66,10 +66,11 @@ export default function AccountsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Buku kas"
         title="Rekening"
-        description="Kelola dompet tunai, rekening bank, e-wallet, dan sumber dana Anda."
+        description="Simpan uangmu di mana saja: tunai, bank, atau e-wallet."
       />
-      <Suspense fallback={<Skeleton className="h-72 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-72 w-full rounded-md" />}>
         <AccountsContent />
       </Suspense>
     </div>

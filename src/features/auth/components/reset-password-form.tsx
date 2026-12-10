@@ -47,7 +47,7 @@ export function ResetPasswordForm() {
   return (
     <AuthCard
       title="Atur ulang kata sandi"
-      description="Pilih kata sandi baru untuk akun Anda."
+      description="Buat kata sandi baru untuk akunmu."
     >
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <FormNotice notice={notice} />

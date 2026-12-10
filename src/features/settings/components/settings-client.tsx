@@ -2,8 +2,11 @@
 
 import { formatDate } from "@/lib/format";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState, useTransition } from "react";
+import { Monitor, Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
+import { useSyncExternalStore, useState, useTransition } from "react";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -41,6 +44,22 @@ const LIFE_STAGE_LABELS: Record<ProfileRow["life_stage"], string> = {
   other: "Lainnya",
 };
 
+const THEME_OPTIONS = [
+  { value: "light", label: "Terang", icon: Sun },
+  { value: "dark", label: "Gelap", icon: Moon },
+  { value: "system", label: "Ikuti sistem", icon: Monitor },
+] as const;
+
+const emptySubscribe = () => () => {};
+
+function useMounted() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+}
+
 interface SettingsClientProps {
   profile: ProfileRow;
 }
@@ -48,6 +67,8 @@ interface SettingsClientProps {
 export function SettingsClient({ profile }: SettingsClientProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isPending, startTransition] = useTransition();
+  const { theme, setTheme } = useTheme();
+  const mounted = useMounted();
 
   const initialStage: ProfileRow["life_stage"] = LIFE_STAGE_VALUES.includes(
     profile.life_stage,
@@ -125,8 +146,7 @@ export function SettingsClient({ profile }: SettingsClientProps) {
             Preferensi profil & mata uang
           </CardTitle>
           <CardDescription>
-            Sesuaikan identitas tampilan, tahap kehidupan, mata uang utama, dan
-            zona waktu akun Anda.
+            Atur nama tampilan, tahap kehidupan, mata uang, dan zona waktumu.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -265,6 +285,52 @@ export function SettingsClient({ profile }: SettingsClientProps) {
               {formatDate(profile.created_at)}
             </span>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className="xl:col-span-3 xl:col-start-10">
+        <CardHeader>
+          <CardTitle className="font-heading">Tampilan</CardTitle>
+          <CardDescription>
+            Pilih kontras yang paling nyaman untuk matamu.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-1.5">
+          {THEME_OPTIONS.map((option) => {
+            const Icon = option.icon;
+            const active = mounted
+              ? theme === option.value
+              : option.value === "light";
+
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setTheme(option.value)}
+                className={cn(
+                  "flex min-h-11 w-full items-center justify-between gap-3 rounded-sm border px-3 text-sm transition-colors",
+                  active
+                    ? "border-foreground bg-muted font-medium text-foreground"
+                    : "border-border text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                )}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Icon className="size-4" strokeWidth={1.6} aria-hidden />
+                  {option.label}
+                </span>
+                {active ? (
+                  <span
+                    aria-hidden
+                    className="size-1.5 rounded-full bg-foreground"
+                  />
+                ) : null}
+              </button>
+            );
+          })}
+          <p className="pt-1 text-[11px] leading-relaxed text-muted-foreground">
+            Tema terang memakai kertas hangat; tema gelap memakai hijau tinta.
+          </p>
         </CardContent>
       </Card>
     </div>

@@ -96,7 +96,7 @@ export function BudgetsGoalsOverview({
               tone="expense"
             />
           }
-          sublabel="Dihitung sesuai zona waktu Asia/Jakarta"
+          sublabel="Dihitung pakai zona waktu Asia/Jakarta"
           accent="expense"
         />
 
@@ -118,7 +118,7 @@ export function BudgetsGoalsOverview({
           value={
             <AmountText value={totalGoalTarget} currency={defaultCurrency} />
           }
-          sublabel="Akumulasi seluruh target"
+          sublabel="Gabungan semua target aktif"
           accent="sage"
         />
       </div>
@@ -136,7 +136,7 @@ export function BudgetsGoalsOverview({
         {budgetRows.length === 0 ? (
           <EmptyStateAction
             title="Belum ada anggaran aktif"
-            description="Atur batas pengeluaran per kategori atau periode untuk menjaga arus kas tetap terkendali."
+            description="Pasang batas pengeluaran per kategori biar arus kas tetap aman."
             actionLabel={onCreateBudget ? "Buat anggaran" : undefined}
             onAction={onCreateBudget}
           />
@@ -175,7 +175,7 @@ export function BudgetsGoalsOverview({
         {savingGoals.length === 0 ? (
           <EmptyStateAction
             title="Belum ada target tabungan"
-            description="Buat target tabungan baru dan catat setoran rutin untuk memantau progresnya."
+            description="Buat target baru, lalu catat setoranmu biar progresnya kelihatan."
             actionLabel={onCreateGoal ? "Buat target tabungan" : undefined}
             onAction={onCreateGoal}
           />

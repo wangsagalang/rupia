@@ -1,4 +1,5 @@
-﻿import { cn } from "@/lib/utils";
+﻿import { formatCurrency } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 type AmountTone = "neutral" | "income" | "expense" | "warning" | "auto";
 
@@ -10,18 +11,12 @@ interface AmountTextProps {
   className?: string;
 }
 
-export function formatRupiahValue(value: number, currency = "IDR"): string {
-  const safeValue = Number.isFinite(value) ? value : 0;
-  try {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency,
-      maximumFractionDigits: 0,
-    }).format(safeValue);
-  } catch {
-    return `Rp ${Math.round(safeValue).toLocaleString("id-ID")}`;
-  }
-}
+const TONE_CLASS: Record<Exclude<AmountTone, "auto">, string> = {
+  neutral: "text-foreground",
+  income: "text-[var(--income)]",
+  expense: "text-[var(--expense)]",
+  warning: "text-[var(--warning)]",
+};
 
 export function AmountText({
   value,
@@ -39,36 +34,19 @@ export function AmountText({
           : "neutral"
       : tone;
 
-  const toneClass =
-    resolvedTone === "income"
-      ? "text-[var(--income)]"
-      : resolvedTone === "expense"
-        ? "text-[var(--expense)]"
-        : resolvedTone === "warning"
-          ? "text-[var(--warning)]"
-          : "text-foreground";
-
-  const formatted = formatRupiahValue(Math.abs(value), currency);
-  const signPrefix = withSign
-    ? value > 0
-      ? "+"
-      : value < 0
-        ? "-"
-        : ""
-    : value < 0 && tone === "neutral"
-      ? "-"
-      : "";
+  // Pengeluaran selalu ditulis sebagai nilai negatif saat tanda ditampilkan.
+  const displayValue =
+    withSign && resolvedTone === "expense" ? -Math.abs(value) : value;
 
   return (
     <span
       className={cn(
-        "tabular-nums-finance inline-block font-medium",
-        toneClass,
+        "inline-block amount whitespace-nowrap tabular-nums-finance",
+        TONE_CLASS[resolvedTone],
         className,
       )}
     >
-      {signPrefix}
-      {formatted}
+      {formatCurrency(displayValue, { currency, signed: withSign })}
     </span>
   );
 }

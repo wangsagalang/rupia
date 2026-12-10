@@ -28,14 +28,14 @@ export async function createSavingGoalAction(
 ): Promise<ActionResult> {
   const parsed = createSavingGoalSchema.safeParse(rawInput);
   if (!parsed.success) {
-    return failure("Periksa kembali detail target tabungan Anda.", {
+    return failure("Cek lagi detail target tabungannya.", {
       fieldErrors: parsed.error.flatten().fieldErrors,
     });
   }
 
   const { supabase, userId } = await getAuthenticatedUserId();
   if (!userId) {
-    return failure("Sesi berakhir. Silakan masuk kembali.");
+    return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
   const { error: insertError } = await supabase.from("saving_goals").insert({
@@ -52,11 +52,11 @@ export async function createSavingGoalAction(
       "[saving-goals] gagal membuat target tabungan:",
       insertError.code ?? insertError.message,
     );
-    return failure("Gagal menyimpan target tabungan. Silakan coba lagi.");
+    return failure("Target tabungan gagal disimpan. Coba lagi.");
   }
 
   revalidatePath("/saving-goals");
-  return success("Target tabungan berhasil dibuat.");
+  return success("Target tabungan dibuat.");
 }
 
 export async function addGoalContributionAction(
@@ -71,7 +71,7 @@ export async function addGoalContributionAction(
 
   const { supabase, userId } = await getAuthenticatedUserId();
   if (!userId) {
-    return failure("Sesi berakhir. Silakan masuk kembali.");
+    return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
   const { data: goal, error: goalError } = await supabase
@@ -143,7 +143,7 @@ export async function addGoalContributionAction(
 
   revalidatePath("/saving-goals");
   revalidatePath("/overview");
-  return success("Setoran tabungan berhasil ditambahkan.");
+  return success("Setoran tabungan ditambahkan.");
 }
 
 export async function updateSavingGoalStatusAction(
@@ -156,7 +156,7 @@ export async function updateSavingGoalStatusAction(
 
   const { supabase, userId } = await getAuthenticatedUserId();
   if (!userId) {
-    return failure("Sesi berakhir. Silakan masuk kembali.");
+    return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
   const { error: updateError } = await supabase
@@ -178,7 +178,7 @@ export async function updateSavingGoalStatusAction(
   }
 
   revalidatePath("/saving-goals");
-  return success("Status target tabungan diperbarui.");
+  return success("Status target diperbarui.");
 }
 
 export async function deleteSavingGoalAction(
@@ -190,7 +190,7 @@ export async function deleteSavingGoalAction(
 
   const { supabase, userId } = await getAuthenticatedUserId();
   if (!userId) {
-    return failure("Sesi berakhir. Silakan masuk kembali.");
+    return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
   const { error: deleteError } = await supabase
@@ -208,5 +208,5 @@ export async function deleteSavingGoalAction(
   }
 
   revalidatePath("/saving-goals");
-  return success("Target tabungan berhasil dihapus.");
+  return success("Target tabungan dihapus.");
 }

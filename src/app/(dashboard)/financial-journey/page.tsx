@@ -1,4 +1,4 @@
-﻿import { ErrorState } from "@/components/shared/error-state";
+import { ErrorState } from "@/components/shared/error-state";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Target } from "lucide-react";
@@ -82,7 +82,7 @@ async function FinancialJourneyContent() {
     return (
       <ErrorState
         title="Gagal memuat perjalanan keuangan"
-        description="Data profil, rekening, target tabungan, atau anggaran gagal dimuat. Silakan muat ulang halaman."
+        description="Data profil, rekening, target tabungan, atau anggaran gagal dimuat. Coba muat ulang halaman."
       />
     );
   }
@@ -171,7 +171,7 @@ async function FinancialJourneyContent() {
               Progres target tabungan
             </CardTitle>
             <CardDescription>
-              Progres setiap tujuan finansial beserta tenggat waktu dan status.
+              Target, tenggat, dan status tiap tujuan.
             </CardDescription>
           </div>
           <Link
@@ -187,7 +187,7 @@ async function FinancialJourneyContent() {
             <EmptyState
               icon={Target}
               title="Belum ada target tabungan"
-              description="Mulai buat target tabungan untuk memantau progres perjalanan keuangan Anda."
+              description="Buat target tabungan supaya progres perjalanan keuanganmu kelihatan."
             />
           ) : (
             <div className="space-y-4">
@@ -205,7 +205,7 @@ async function FinancialJourneyContent() {
                 return (
                   <div
                     key={goal.id}
-                    className="space-y-2 rounded-xl border border-border p-3.5"
+                    className="space-y-2 rounded-md border border-border p-3.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="space-y-0.5">
@@ -262,10 +262,11 @@ export default function FinancialJourneyPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Analitik"
         title="Perjalanan Keuangan"
-        description="Pantau progres jangka panjang saldo awal, target tabungan, dan rencana anggaran Anda."
+        description="Lihat perjalanan keuanganmu dari saldo awal sampai target jangka panjang."
       />
-      <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-80 w-full rounded-md" />}>
         <FinancialJourneyContent />
       </Suspense>
     </div>

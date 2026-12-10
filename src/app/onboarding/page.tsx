@@ -54,9 +54,9 @@ export default function OnboardingPage() {
         fallback={
           <AuthCard
             title="Memuat onboarding"
-            description="Memeriksa data profil Anda…"
+            description="Memeriksa data profilmu…"
           >
-            <div className="h-44 animate-pulse rounded-lg bg-muted" />
+            <div className="h-44 animate-pulse rounded-sm bg-muted" />
           </AuthCard>
         }
       >

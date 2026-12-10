@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Rupia">
+  <rect width="64" height="64" rx="6" fill="#1D3B2F" />
+  <text
+    x="31"
+    y="45"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-size="38"
+    font-weight="600"
+    text-anchor="middle"
+    fill="#F3EFE6"
+  >R</text>
+  <circle cx="48" cy="18" r="3" fill="#B4553A" />
+</svg>

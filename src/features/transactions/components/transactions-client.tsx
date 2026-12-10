@@ -336,7 +336,7 @@ export function TransactionsClient({
             <EmptyState
               icon={ReceiptText}
               title="Belum ada rekening aktif"
-              description="Buat minimal satu rekening aktif di menu Rekening terlebih dahulu sebelum mencatat transaksi."
+              description="Buat satu rekening aktif dulu di menu Rekening, baru catat transaksi."
             />
           </CardContent>
         </Card>
@@ -346,7 +346,7 @@ export function TransactionsClient({
             <CardHeader>
               <CardTitle className="font-heading">Catat transaksi</CardTitle>
               <CardDescription>
-                Simpan pemasukan, pengeluaran, atau transfer antar-rekening.
+                Catat pemasukan, pengeluaran, atau pindah saldo antar rekening.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -720,8 +720,7 @@ export function TransactionsClient({
           <DialogHeader>
             <DialogTitle className="font-heading">Edit transaksi</DialogTitle>
             <DialogDescription>
-              Perbarui detail nominal, rekening, kategori, atau tanggal
-              transaksi.
+              Ubah nominal, rekening, kategori, atau tanggal transaksi.
             </DialogDescription>
           </DialogHeader>
 

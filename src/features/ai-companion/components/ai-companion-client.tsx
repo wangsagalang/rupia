@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { Bot, Send } from "lucide-react";
 import { useState, useTransition, type FormEvent } from "react";
@@ -37,10 +37,10 @@ interface AiCompanionClientProps {
 }
 
 const QUICK_PROMPTS = [
-  "Bagaimana kondisi arus kas saya bulan ini?",
-  "Di kategori mana saya paling boros?",
-  "Berapa yang sebaiknya saya sisihkan untuk tabungan?",
-  "Bagaimana cara mencapai target tabungan lebih cepat?",
+  "Bulan ini uangku habis ke mana?",
+  "Kategori apa yang paling boros?",
+  "Sebaiknya aku sisihkan berapa untuk tabungan?",
+  "Gimana caranya lebih cepat capai target tabungan?",
 ] as const;
 
 export function AiCompanionClient({
@@ -76,8 +76,8 @@ export function AiCompanionClient({
         <CardHeader>
           <CardTitle className="font-heading">Asisten Keuangan Rupia</CardTitle>
           <CardDescription>
-            Tanyakan kondisi arus kas, anggaran, atau strategi tabungan
-            berdasarkan data transaksi Anda.
+            Tanya soal arus kas, anggaran, atau cara menabung. Jawabannya pakai
+            data transaksimu.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -87,21 +87,21 @@ export function AiCompanionClient({
             <EmptyState
               icon={Bot}
               title="Belum ada percakapan"
-              description="Ajukan pertanyaan pertama Anda, misalnya: bagaimana kondisi arus kas dan target tabungan saya?"
+              description="Mulai dengan pertanyaan sederhana, misalnya: bulan ini uangku habis ke mana?"
             />
           ) : (
-            <div className="max-h-[55dvh] space-y-3 overflow-y-auto rounded-xl border p-4">
+            <div className="max-h-[55dvh] space-y-3 overflow-y-auto rounded-sm border p-4">
               {initialMessages.map((msg) => (
                 <div
                   key={msg.id}
-                  className={`rounded-lg p-3 text-sm whitespace-pre-line ${
+                  className={`border-l-2 p-3 text-sm whitespace-pre-line ${
                     msg.role === "user"
-                      ? "bg-primary/10 text-foreground"
-                      : "bg-muted/60 text-foreground"
+                      ? "border-foreground bg-muted/40 text-foreground"
+                      : "border-[var(--sage)] bg-card text-foreground"
                   }`}
                 >
                   <p className="mb-1 text-xs font-medium text-muted-foreground">
-                    {msg.role === "user" ? "Anda" : "Asisten Rupia"}
+                    {msg.role === "user" ? "Kamu" : "Asisten Rupia"}
                   </p>
                   {msg.content}
                 </div>
@@ -114,7 +114,7 @@ export function AiCompanionClient({
               type="text"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="Tanyakan evaluasi arus kas atau anggaran…"
+              placeholder="Tanya evaluasi arus kas atau anggaran…"
               disabled={isPending}
             />
             <Button type="submit" disabled={isPending} className="shrink-0">
@@ -152,7 +152,7 @@ export function AiCompanionClient({
           <CardHeader>
             <CardTitle className="font-heading">Konteks keuangan</CardTitle>
             <CardDescription>
-              Data yang menjadi dasar jawaban asisten.
+              Data yang dipakai asisten buat menjawab.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
@@ -188,7 +188,7 @@ export function AiCompanionClient({
         <Card>
           <CardHeader>
             <CardTitle className="font-heading">Topik terakhir</CardTitle>
-            <CardDescription>Pertanyaan Anda sebelumnya.</CardDescription>
+            <CardDescription>Pertanyaanmu sebelumnya.</CardDescription>
           </CardHeader>
           <CardContent>
             {recentTopics.length === 0 ? (

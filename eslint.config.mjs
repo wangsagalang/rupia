@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Installed assistant skills are not part of the app.
+    ".opencode/**",
+    ".agents/**",
+    "design-system/**",
   ]),
 ]);
 

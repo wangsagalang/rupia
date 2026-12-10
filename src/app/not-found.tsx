@@ -4,7 +4,7 @@
       <div className="space-y-1">
         <h2 className="text-xl font-semibold">Halaman tidak ditemukan</h2>
         <p className="text-sm text-muted-foreground">
-          Tautan yang Anda buka tidak tersedia atau sudah dipindahkan.
+          Halaman ini tidak ada atau sudah dipindahkan.
         </p>
       </div>
       <a

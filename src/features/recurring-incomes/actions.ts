@@ -43,14 +43,14 @@ export async function upsertRecurringIncomeAction(
 ): Promise<ActionResult> {
   const parsed = recurringIncomeSchema.safeParse(rawInput);
   if (!parsed.success) {
-    return failure("Periksa kembali jadwal pemasukan Anda.", {
+    return failure("Cek lagi jadwal pemasukanmu.", {
       fieldErrors: parsed.error.flatten().fieldErrors,
     });
   }
   const d = parsed.data;
 
   const { supabase, userId } = await getAuthenticatedUserId();
-  if (!userId) return failure("Sesi berakhir. Silakan masuk kembali.");
+  if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
 
   const { data: account } = await supabase
     .from("accounts")
@@ -116,7 +116,7 @@ export async function upsertRecurringIncomeAction(
         fieldErrors: { categoryId: ["Pilih kategori pemasukan"] },
       });
     }
-    return failure("Gagal menyimpan jadwal. Silakan coba lagi.");
+    return failure("Jadwal gagal disimpan. Coba lagi.");
   }
 
   revalidateRecurringRoutes();
@@ -132,7 +132,7 @@ export async function toggleRecurringIncomeAction(
   if (!id || typeof id !== "string") return failure("ID jadwal tidak valid.");
 
   const { supabase, userId } = await getAuthenticatedUserId();
-  if (!userId) return failure("Sesi berakhir. Silakan masuk kembali.");
+  if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
 
   const { error } = await supabase
     .from("recurring_incomes")
@@ -158,7 +158,7 @@ export async function skipTodayRecurringIncomeAction(
   if (!id || typeof id !== "string") return failure("ID jadwal tidak valid.");
 
   const { supabase, userId } = await getAuthenticatedUserId();
-  if (!userId) return failure("Sesi berakhir. Silakan masuk kembali.");
+  if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
 
   const { data, error } = await supabase.rpc("skip_recurring_income_today", {
     p_id: id,
@@ -178,7 +178,7 @@ export async function skipTodayRecurringIncomeAction(
 
 export async function processDueRecurringIncomesAction(): Promise<ProcessResult> {
   const { supabase, userId } = await getAuthenticatedUserId();
-  if (!userId) return failure("Sesi berakhir. Silakan masuk kembali.");
+  if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
 
   const { data, error } = await supabase.rpc("process_due_recurring_incomes");
   if (error) {
@@ -204,7 +204,7 @@ export async function deleteRecurringIncomeAction(
   if (!id || typeof id !== "string") return failure("ID jadwal tidak valid.");
 
   const { supabase, userId } = await getAuthenticatedUserId();
-  if (!userId) return failure("Sesi berakhir. Silakan masuk kembali.");
+  if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
 
   const { error } = await supabase
     .from("recurring_incomes")

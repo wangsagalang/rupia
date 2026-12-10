@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 interface SettingsSectionCardProps {
@@ -20,7 +20,7 @@ export function SettingsSectionCard({
     <section
       aria-label={title}
       className={cn(
-        "rounded-xl border border-border bg-card p-5 text-card-foreground",
+        "rounded-md border border-border bg-card p-5 text-card-foreground",
         className,
       )}
     >

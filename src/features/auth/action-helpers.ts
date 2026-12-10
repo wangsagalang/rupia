@@ -5,24 +5,23 @@ import { z } from "zod";
 import { failure, type ActionFailure } from "@/lib/action-result";
 
 export const MESSAGES = {
-  invalidInput: "Periksa kembali isian Anda.",
-  invalidCredentials: "Email atau kata sandi salah.",
+  invalidInput: "Ada isian yang perlu dicek lagi.",
+  invalidCredentials: "Email atau kata sandi tidak cocok.",
   emailNotConfirmed:
-    "Email Anda belum dikonfirmasi. Periksa kotak masuk atau kirim ulang email konfirmasi.",
-  rateLimited:
-    "Terlalu banyak percobaan. Silakan coba lagi beberapa menit lagi.",
+    "Emailmu belum dikonfirmasi. Cek kotak masuk, atau kirim ulang email konfirmasinya.",
+  rateLimited: "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.",
   weakPassword:
-    "Kata sandi terlalu lemah. Gunakan kombinasi yang lebih panjang dan unik.",
-  samePassword: "Kata sandi baru harus berbeda dari kata sandi lama.",
+    "Kata sandi masih terlalu lemah. Pakai kombinasi yang lebih panjang dan unik.",
+  samePassword: "Kata sandi baru harus beda dari yang lama.",
   checkEmail:
-    "Jika email Anda dapat didaftarkan, kami telah mengirim tautan konfirmasi. Periksa kotak masuk dan folder spam.",
+    "Kalau email itu bisa didaftarkan, tautan konfirmasi sudah kami kirim. Cek kotak masuk dan folder spam.",
   resendSent:
-    "Jika email Anda menunggu konfirmasi, kami telah mengirim ulang tautannya.",
+    "Kalau emailmu masih menunggu konfirmasi, tautannya sudah kami kirim ulang.",
   resetSent:
-    "Jika email terdaftar, kami telah mengirim tautan untuk mengatur ulang kata sandi.",
+    "Kalau email terdaftar, tautan untuk membuat kata sandi baru sudah dikirim.",
   sessionExpired:
-    "Tautan pemulihan tidak valid atau sudah kedaluwarsa. Silakan minta tautan baru.",
-  generic: "Terjadi kesalahan. Silakan coba lagi.",
+    "Tautan pemulihan tidak valid atau sudah kedaluwarsa. Minta tautan baru, ya.",
+  generic: "Ada yang salah. Coba lagi.",
 } as const;
 
 export function normalizeEmail(email: string): string {

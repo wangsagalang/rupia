@@ -37,7 +37,7 @@ export function AccountsOverviewList({
     <div className={cn("space-y-6", className)}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <StatBlock
-          label="Total saldo berjalan (rekening aktif)"
+          label="Total saldo aktif"
           value={
             <AmountText
               value={totalActiveBalance}
@@ -50,14 +50,14 @@ export function AccountsOverviewList({
         />
 
         <StatBlock
-          label="Total saldo awal (rekening aktif)"
+          label="Total saldo awal"
           value={
             <AmountText
               value={totalInitialBalance}
               currency={defaultCurrency}
             />
           }
-          sublabel="Modal awal sebelum mutasi transaksi"
+          sublabel="Saldo sebelum transaksi"
           accent="sage"
         />
       </div>
@@ -75,7 +75,7 @@ export function AccountsOverviewList({
         {activeAccounts.length === 0 ? (
           <EmptyStateAction
             title="Belum ada rekening aktif"
-            description="Tambahkan rekening kas, bank, atau dompet digital untuk mulai mencatat saldo dan transaksi."
+            description="Tambahkan rekening tunai, bank, atau e-wallet untuk mulai mencatat."
             actionLabel={onAddAccount ? "Tambah rekening" : undefined}
             onAction={onAddAccount}
           />

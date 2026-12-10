@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
@@ -70,7 +70,7 @@ export function PasswordFieldGroup({
           aria-pressed={visible}
           onClick={() => setVisible((prev) => !prev)}
           className={cn(
-            "absolute right-1 inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50",
+            "absolute right-1 inline-flex h-10 w-10 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50",
           )}
         >
           {visible ? (

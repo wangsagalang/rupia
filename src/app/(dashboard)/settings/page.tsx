@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatBlock } from "@/components/shared/stat-block";
@@ -66,10 +66,11 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Lainnya"
         title="Pengaturan"
-        description="Kelola profil, mata uang utama, dan preferensi akun Rupia Anda."
+        description="Atur profil, mata uang, dan preferensi akun."
       />
-      <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-80 w-full rounded-md" />}>
         <SettingsContent />
       </Suspense>
     </div>

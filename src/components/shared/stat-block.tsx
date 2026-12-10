@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 type AccentStrip =
@@ -13,12 +13,12 @@ interface StatBlockProps {
 }
 
 const ACCENT_TOP_CLASSES: Record<AccentStrip, string> = {
-  none: "",
-  forest: "border-t-2 border-t-primary",
-  sage: "border-t-2 border-t-accent",
-  income: "border-t-2 border-t-[var(--income)]",
-  expense: "border-t-2 border-t-[var(--expense)]",
-  warning: "border-t-2 border-t-[var(--warning)]",
+  none: "border-t-border",
+  forest: "border-t-primary",
+  sage: "border-t-[var(--sage)]",
+  income: "border-t-[var(--income)]",
+  expense: "border-t-[var(--expense)]",
+  warning: "border-t-[var(--warning)]",
 };
 
 export function StatBlock({
@@ -31,17 +31,19 @@ export function StatBlock({
   return (
     <div
       className={cn(
-        "rounded-xl border border-border bg-card p-4 transition-colors",
+        "rounded-md border border-t-2 border-border bg-card px-4 py-4 transition-colors",
         ACCENT_TOP_CLASSES[accent],
         className,
       )}
     >
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <div className="mt-1.5 min-w-0 truncate text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+      <p className="text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+        {label}
+      </p>
+      <div className="mt-2 min-w-0 amount text-2xl leading-tight tracking-tight break-words text-foreground sm:text-3xl">
         {value}
       </div>
       {sublabel ? (
-        <p className="mt-1 truncate text-xs text-muted-foreground">
+        <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
           {sublabel}
         </p>
       ) : null}

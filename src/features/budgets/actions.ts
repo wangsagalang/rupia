@@ -25,14 +25,14 @@ export async function createBudgetAction(
 ): Promise<ActionResult> {
   const parsed = createBudgetSchema.safeParse(rawInput);
   if (!parsed.success) {
-    return failure("Periksa kembali detail anggaran Anda.", {
+    return failure("Cek lagi detail anggarannya.", {
       fieldErrors: parsed.error.flatten().fieldErrors,
     });
   }
 
   const { supabase, userId } = await getAuthenticatedUserId();
   if (!userId) {
-    return failure("Sesi berakhir. Silakan masuk kembali.");
+    return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
   const { error: insertError } = await supabase.from("budgets").insert({
@@ -50,12 +50,12 @@ export async function createBudgetAction(
       "[budgets] gagal membuat anggaran:",
       insertError.code ?? insertError.message,
     );
-    return failure("Gagal menyimpan anggaran. Silakan coba lagi.");
+    return failure("Anggaran gagal disimpan. Coba lagi.");
   }
 
   revalidatePath("/budgets");
   revalidatePath("/overview");
-  return success("Anggaran berhasil ditambahkan.");
+  return success("Anggaran ditambahkan.");
 }
 
 export async function updateBudgetAction(
@@ -63,14 +63,14 @@ export async function updateBudgetAction(
 ): Promise<ActionResult> {
   const parsed = updateBudgetSchema.safeParse(rawInput);
   if (!parsed.success) {
-    return failure("Periksa kembali perubahan anggaran Anda.", {
+    return failure("Cek lagi perubahan anggarannya.", {
       fieldErrors: parsed.error.flatten().fieldErrors,
     });
   }
 
   const { supabase, userId } = await getAuthenticatedUserId();
   if (!userId) {
-    return failure("Sesi berakhir. Silakan masuk kembali.");
+    return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
   const { error: updateError } = await supabase
@@ -90,12 +90,12 @@ export async function updateBudgetAction(
       "[budgets] gagal memperbarui anggaran:",
       updateError.code ?? updateError.message,
     );
-    return failure("Gagal memperbarui anggaran. Silakan coba lagi.");
+    return failure("Anggaran gagal diperbarui. Coba lagi.");
   }
 
   revalidatePath("/budgets");
   revalidatePath("/overview");
-  return success("Perubahan anggaran berhasil disimpan.");
+  return success("Perubahan anggaran tersimpan.");
 }
 
 export async function toggleBudgetActiveAction(
@@ -108,7 +108,7 @@ export async function toggleBudgetActiveAction(
 
   const { supabase, userId } = await getAuthenticatedUserId();
   if (!userId) {
-    return failure("Sesi berakhir. Silakan masuk kembali.");
+    return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
   const { error: updateError } = await supabase
@@ -140,7 +140,7 @@ export async function deleteBudgetAction(
 
   const { supabase, userId } = await getAuthenticatedUserId();
   if (!userId) {
-    return failure("Sesi berakhir. Silakan masuk kembali.");
+    return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
   const { error: deleteError } = await supabase
@@ -158,5 +158,5 @@ export async function deleteBudgetAction(
   }
 
   revalidatePath("/budgets");
-  return success("Anggaran berhasil dihapus.");
+  return success("Anggaran dihapus.");
 }

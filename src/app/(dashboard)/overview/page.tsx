@@ -1,22 +1,24 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  DarkDashboard,
+  LedgerDashboard,
   type DashboardGoal,
   type DashboardRow,
-} from "@/features/dashboard/components/dark-dashboard";
+  type DashboardSeries,
+  type DashboardSpan,
+} from "@/features/dashboard/components/ledger-dashboard";
 import { RecurringIncomeSync } from "@/features/recurring-incomes/components/recurring-income-sync";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
-import { toDateKey } from "@/lib/format";
+import { formatDate, formatShortDate, toDateKey } from "@/lib/format";
 import { isScheduleDueOn } from "@/lib/recurring";
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/types/db";
 
 export const metadata: Metadata = { title: "Ringkasan" };
 
-type SpanKey = "1B" | "3B" | "6B" | "1T";
 type TxRow = Tables<"transactions">;
 
 function shiftDateKey(dateKey: string, days: number): string {
@@ -29,7 +31,7 @@ function buildBalanceSeries(
   todayKey: string,
   currentTotal: number,
   txs: TxRow[],
-): Record<SpanKey, number[]> {
+): Record<DashboardSpan, DashboardSeries> {
   const netByDay = new Map<string, number>();
   for (const tx of txs) {
     if (!tx.occurred_on) continue;
@@ -38,7 +40,7 @@ function buildBalanceSeries(
     netByDay.set(tx.occurred_on, (netByDay.get(tx.occurred_on) ?? 0) + delta);
   }
 
-  const buildSpan = (days: number, steps: number): number[] => {
+  const buildSpan = (days: number, steps: number): DashboardSeries => {
     const startKey = shiftDateKey(todayKey, -(days - 1));
     let afterStartNet = 0;
     for (const [dayKey, delta] of netByDay.entries()) {
@@ -47,7 +49,9 @@ function buildBalanceSeries(
       }
     }
     const baseline = currentTotal - afterStartNet;
-    const result: number[] = [];
+    const values: number[] = [];
+    const labels: string[] = [];
+
     for (let s = 0; s < steps; s++) {
       const endSliceKey =
         steps === days
@@ -62,9 +66,11 @@ function buildBalanceSeries(
           sliceNet += delta;
         }
       }
-      result.push(baseline + sliceNet);
+      values.push(baseline + sliceNet);
+      labels.push(formatShortDate(endSliceKey));
     }
-    return result;
+
+    return { values, labels };
   };
 
   return {
@@ -86,12 +92,12 @@ async function OverviewContent() {
   }
 
   const [
-    { data: profile },
-    { data: balances },
-    { data: transactions },
-    { data: goals },
-    { data: contributions },
-    { data: schedules },
+    profileResult,
+    balancesResult,
+    transactionsResult,
+    goalsResult,
+    contributionsResult,
+    schedulesResult,
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -128,13 +134,33 @@ async function OverviewContent() {
       .order("created_at", { ascending: true }),
   ]);
 
+  if (
+    profileResult.error ||
+    balancesResult.error ||
+    transactionsResult.error ||
+    goalsResult.error ||
+    contributionsResult.error ||
+    schedulesResult.error
+  ) {
+    return (
+      <ErrorState
+        title="Ringkasan tidak dapat dimuat"
+        description="Sebagian data keuangan gagal diambil. Muat ulang halaman untuk mencoba lagi."
+      />
+    );
+  }
+
+  const profile = profileResult.data;
+  const balances = balancesResult.data;
+  const transactions = transactionsResult.data;
+  const goals = goalsResult.data;
+  const contributions = contributionsResult.data;
+  const schedules = schedulesResult.data;
+
   const timeZone = profile?.timezone || DEFAULT_TIMEZONE;
   const todayKey =
     toDateKey(new Date(), timeZone) ?? new Date().toISOString().slice(0, 10);
   const monthPrefix = todayKey.slice(0, 7);
-  const prevMonthDate = new Date(`${monthPrefix}-01T00:00:00Z`);
-  prevMonthDate.setUTCMonth(prevMonthDate.getUTCMonth() - 1);
-  const prevMonthPrefix = prevMonthDate.toISOString().slice(0, 7);
 
   const activeBalances = (balances ?? []).filter((b) => !b.is_archived);
   const totalBalance = activeBalances.reduce(
@@ -143,17 +169,15 @@ async function OverviewContent() {
   );
 
   const txList = transactions ?? [];
-  const monthNet = (prefix: string) =>
-    txList
-      .filter((t) => t.occurred_on.startsWith(prefix))
-      .reduce((sum, t) => {
-        const amt = Number(t.amount) || 0;
-        if (t.type === "income") return sum + amt;
-        if (t.type === "expense") return sum - amt;
-        return sum;
-      }, 0);
-
-  const balanceDelta = monthNet(monthPrefix) - monthNet(prevMonthPrefix);
+  const monthlyIncome = txList
+    .filter((t) => t.occurred_on.startsWith(monthPrefix) && t.type === "income")
+    .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+  const monthlyExpense = txList
+    .filter(
+      (t) => t.occurred_on.startsWith(monthPrefix) && t.type === "expense",
+    )
+    .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+  const monthlyNet = monthlyIncome - monthlyExpense;
 
   const accountMap = new Map(
     activeBalances.map((b) => [b.account_id ?? "", b]),
@@ -168,7 +192,7 @@ async function OverviewContent() {
       sub: `${s.frequency === "monthly" ? "Bulanan" : "Harian"} · ${acc?.name ?? "Rekening"}`,
       amount: Number(s.amount) || 0,
       status: dueToday ? "Hari Ini" : "Aktif",
-      income: true,
+      kind: "schedule",
     };
   });
 
@@ -181,7 +205,7 @@ async function OverviewContent() {
           sub: b.type ?? "Saldo aktif",
           amount: Number(b.current_balance) || 0,
           status: "Aktif" as const,
-          income: (Number(b.current_balance) || 0) >= 0,
+          kind: "account" as const,
         }));
 
   const savedByGoal = new Map<string, number>();
@@ -199,18 +223,21 @@ async function OverviewContent() {
   }));
 
   const series = buildBalanceSeries(todayKey, totalBalance, txList);
-  const displayName = profile?.display_name?.trim() || "Galang";
+  const displayName = profile?.display_name?.trim() || "Sobat Rupia";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <RecurringIncomeSync />
-      <DarkDashboard
+      <LedgerDashboard
         userName={displayName}
         totalBalance={totalBalance}
-        balanceDelta={balanceDelta}
+        monthlyIncome={monthlyIncome}
+        monthlyExpense={monthlyExpense}
+        monthlyNet={monthlyNet}
         rows={rows}
         goals={dashboardGoals}
         series={series}
+        todayLabel={formatDate(new Date(), timeZone)}
       />
     </div>
   );
@@ -220,10 +247,11 @@ export default function OverviewPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Buku kas"
         title="Ringkasan"
-        description="Pantau saldo, jadwal uang saku, target tabungan, dan tren arus kas Anda."
+        description="Posisi saldo, uang yang masuk, dan target tabunganmu hari ini."
       />
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-md" />}>
         <OverviewContent />
       </Suspense>
     </div>

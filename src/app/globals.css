@@ -3,88 +3,93 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+  RUPIA — "Buku Kas"
+  Arah visual: kertas hangat, tinta hijau, garis tipis, angka tabular.
+  Sengaja menghindari gradien, glow, glassmorphism, dan sudut membulat besar.
+*/
 :root {
-  --radius: 0.75rem;
+  --radius: 0.375rem;
 
-  /* Warna merek (tetap, tidak berubah antar tema) */
-  --forest: #193d32;
+  /* Warna merek (tetap) */
+  --forest: #1d3b2f;
   --sage: #a9c5a0;
-  --cream: #f5f4ef;
-  --soft-orange: #e6a36b;
-  --muted-red: #d66b64;
+  --cream: #f3efe6;
+  --soft-orange: #b4553a;
+  --muted-red: #a6402f;
 
-  /* Semantik: light */
-  --background: #f5f4ef;
-  --foreground: #193d32;
-  --card: #ffffff;
-  --card-foreground: #193d32;
-  --popover: #ffffff;
-  --popover-foreground: #193d32;
-  --primary: #193d32;
-  --primary-foreground: #f5f4ef;
-  --secondary: #e6ede1;
-  --secondary-foreground: #193d32;
-  --muted: #eceae2;
-  --muted-foreground: #5b6a63;
-  --accent: #e6ede1;
-  --accent-foreground: #193d32;
-  --destructive: #c0524b;
-  --destructive-foreground: #ffffff;
-  --border: #e0ded4;
-  --input: #d5d3c8;
-  --ring: #7fa37a;
+  /* Semantik: terang (kertas) */
+  --background: #f3efe6;
+  --foreground: #17231d;
+  --card: #fbf8f1;
+  --card-foreground: #17231d;
+  --popover: #fffdf8;
+  --popover-foreground: #17231d;
+  --primary: #1d3b2f;
+  --primary-foreground: #f3efe6;
+  --secondary: #e7e0d2;
+  --secondary-foreground: #17231d;
+  --muted: #ece5d8;
+  --muted-foreground: #5e665f;
+  --accent: #dde7d5;
+  --accent-foreground: #1d3b2f;
+  --destructive: #a6402f;
+  --destructive-foreground: #fffaf3;
+  --border: #d8d0bf;
+  --input: #c9c0ae;
+  --ring: #2f6b4f;
 
-  --chart-1: #193d32;
-  --chart-2: #a9c5a0;
-  --chart-3: #e6a36b;
-  --chart-4: #d66b64;
-  --chart-5: #6e8f7a;
+  --chart-1: #1d3b2f;
+  --chart-2: #5e7a63;
+  --chart-3: #b4553a;
+  --chart-4: #a9c5a0;
+  --chart-5: #8a5a1e;
 
   /* Status keuangan */
-  --income: #2e6b4d;
-  --income-soft: #e1eddc;
-  --expense: #b24b45;
-  --expense-soft: #f6e1de;
-  --warning: #9a5a1f;
-  --warning-soft: #f8e8d8;
+  --income: #2f6b4f;
+  --income-soft: #dce8d8;
+  --expense: #a6402f;
+  --expense-soft: #f2dcd4;
+  --warning: #8a5a1e;
+  --warning-soft: #f3e4cc;
 }
 
-/* Tema gelap RUPIA: Slate + Emerald/Teal (tanpa ungu). */
+/* Tema gelap: papan tulis hijau-hitam, bukan slate + neon emerald. */
 .dark {
   color-scheme: dark;
 
-  --background: #0b0f19;
-  --foreground: #f1f5f9;
-  --card: #111827;
-  --card-foreground: #f1f5f9;
-  --popover: #131c2e;
-  --popover-foreground: #f1f5f9;
-  --primary: #10b981;
-  --primary-foreground: #052e22;
-  --secondary: #172033;
-  --secondary-foreground: #e2e8f0;
-  --muted: #172033;
-  --muted-foreground: #94a3b8;
-  --accent: #172033;
-  --accent-foreground: #f1f5f9;
-  --destructive: #f87171;
-  --destructive-foreground: #ffffff;
-  --border: #1f2937;
-  --input: #243247;
-  --ring: #2dd4bf;
+  --background: #121a15;
+  --foreground: #ece6d8;
+  --card: #17221b;
+  --card-foreground: #ece6d8;
+  --popover: #1a261e;
+  --popover-foreground: #ece6d8;
+  --primary: #a9c5a0;
+  --primary-foreground: #122016;
+  --secondary: #1f2c24;
+  --secondary-foreground: #dfe7d8;
+  --muted: #1c2821;
+  --muted-foreground: #a3ada1;
+  --accent: #22332a;
+  --accent-foreground: #e7efe0;
+  --destructive: #d98b78;
+  --destructive-foreground: #1a0f0b;
+  --border: #2b3a31;
+  --input: #33453a;
+  --ring: #a9c5a0;
 
-  --chart-1: #10b981;
-  --chart-2: #2dd4bf;
-  --chart-3: #f59e0b;
-  --chart-4: #38bdf8;
-  --chart-5: #94a3b8;
+  --chart-1: #a9c5a0;
+  --chart-2: #7fae8b;
+  --chart-3: #d08a6e;
+  --chart-4: #c9b98f;
+  --chart-5: #8fa3a0;
 
-  --income: #10b981;
-  --income-soft: rgba(16, 185, 129, 0.14);
-  --expense: #f59e0b;
-  --expense-soft: rgba(245, 158, 11, 0.14);
-  --warning: #facc15;
-  --warning-soft: rgba(250, 204, 21, 0.14);
+  --income: #8fc4a3;
+  --income-soft: rgba(143, 196, 163, 0.12);
+  --expense: #d98b78;
+  --expense-soft: rgba(217, 139, 120, 0.12);
+  --warning: #d9b06a;
+  --warning-soft: rgba(217, 176, 106, 0.12);
 }
 
 @theme inline {
@@ -126,48 +131,74 @@
   --color-soft-orange: var(--soft-orange);
   --color-muted-red: var(--muted-red);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
   --radius-xl: calc(var(--radius) + 4px);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-fraunces), ui-serif, Georgia, serif;
 }
 
-/* Angka finansial: Manrope, tebal, lebar digit sama agar sejajar */
+/* Angka finansial: tabular agar digit sejajar antar baris. */
 @utility amount {
-  font-family: var(--font-heading);
+  font-family: var(--font-sans);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
+}
+
+@utility tabular-nums-finance {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Label editorial kecil di atas judul/section. */
+@utility eyebrow {
+  font-size: 0.6875rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
   html {
+    background-color: var(--background);
     -webkit-tap-highlight-color: transparent;
-    background-color: #0b0f19;
   }
+
   body {
     @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings:
+      "kern" 1,
+      "liga" 1;
   }
-  .dark body {
-    background-attachment: fixed;
-    background-image: radial-gradient(
-      900px 420px at 70% -10%,
-      rgba(16, 185, 129, 0.1),
-      transparent 60%
-    );
-    background-repeat: no-repeat;
-  }
+
   h1,
   h2,
   h3,
   h4 {
     @apply font-heading tracking-tight;
+    font-optical-sizing: auto;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
-

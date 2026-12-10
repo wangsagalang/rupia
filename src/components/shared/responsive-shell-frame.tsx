@@ -24,7 +24,7 @@ export function ResponsiveShellFrame({
       )}
     >
       {topBar ? (
-        <header className="sticky top-0 z-30 border-b border-border bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
+        <header className="sticky top-0 z-30 border-b border-border bg-background pt-[env(safe-area-inset-top)]">
           {topBar}
         </header>
       ) : null}
@@ -41,7 +41,7 @@ export function ResponsiveShellFrame({
       {bottomBar ? (
         <nav
           aria-label="Navigasi bawah"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
         >
           {bottomBar}
         </nav>

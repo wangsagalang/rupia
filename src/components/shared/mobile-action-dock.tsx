@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -40,7 +40,7 @@ export function MobileActionDock({
           aria-current={item.active ? "page" : undefined}
           onClick={item.onClick}
           className={cn(
-            "flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors",
+            "flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-sm px-2 py-1 text-[11px] font-medium transition-colors",
             item.active
               ? "bg-secondary font-semibold text-primary"
               : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
@@ -61,7 +61,7 @@ export function MobileActionDock({
           type="button"
           aria-label={primaryAction.label}
           onClick={primaryAction.onClick}
-          className="mx-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
+          className="mx-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
         >
           <span
             className="flex h-4 w-4 items-center justify-center"

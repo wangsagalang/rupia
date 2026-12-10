@@ -1,4 +1,4 @@
-﻿import { ErrorState } from "@/components/shared/error-state";
+import { ErrorState } from "@/components/shared/error-state";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -51,7 +51,7 @@ async function TransactionsContent() {
     return (
       <ErrorState
         title="Gagal memuat data transaksi"
-        description="Terjadi gangguan saat memuat transaksi, rekening, atau kategori. Silakan muat ulang halaman."
+        description="Transaksi, rekening, atau kategori gagal dimuat. Coba muat ulang halaman."
       />
     );
   }
@@ -72,7 +72,7 @@ async function TransactionsContent() {
         defaultCurrency={defaultCurrency}
         today={today}
       />
-      <Suspense fallback={<Skeleton className="h-72 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-72 w-full rounded-md" />}>
         <RecurringIncomesSection />
       </Suspense>
     </div>
@@ -84,10 +84,11 @@ export default function TransactionsPage() {
     <div className="space-y-6">
       <RecurringIncomeSync />
       <PageHeader
+        eyebrow="Buku kas"
         title="Transaksi"
-        description="Catat pemasukan, pengeluaran, dan perpindahan saldo antar-rekening."
+        description="Catat pemasukan, pengeluaran, dan transfer antar rekening."
       />
-      <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-80 w-full rounded-md" />}>
         <TransactionsContent />
       </Suspense>
     </div>

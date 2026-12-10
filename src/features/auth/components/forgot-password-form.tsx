@@ -51,7 +51,7 @@ export function ForgotPasswordForm() {
   return (
     <AuthCard
       title="Lupa kata sandi"
-      description="Masukkan email Anda, kami kirim tautan untuk mengatur ulang kata sandi."
+      description="Masukkan emailmu. Kami kirim tautan untuk membuat kata sandi baru."
       footer={
         <Link href="/login" className={LINK_CLASS}>
           Kembali ke halaman masuk

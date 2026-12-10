@@ -32,14 +32,14 @@ export async function createAccountAction(
 ): Promise<ActionResult> {
   const parsed = createAccountSchema.safeParse(rawInput);
   if (!parsed.success) {
-    return failure("Periksa kembali detail rekening Anda.", {
+    return failure("Cek lagi detail rekeningnya.", {
       fieldErrors: parsed.error.flatten().fieldErrors,
     });
   }
 
   const { supabase, userId } = await getAuthenticatedUserId();
   if (!userId) {
-    return failure("Sesi berakhir. Silakan masuk kembali.");
+    return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
   const { data: profile } = await supabase
@@ -62,11 +62,11 @@ export async function createAccountAction(
       "[accounts] gagal membuat rekening:",
       insertError.code ?? insertError.message,
     );
-    return failure("Gagal menyimpan rekening. Silakan coba lagi.");
+    return failure("Rekening gagal disimpan. Coba lagi.");
   }
 
   revalidateAccountDependentRoutes();
-  return success("Rekening berhasil ditambahkan.");
+  return success("Rekening ditambahkan.");
 }
 
 export async function updateAccountAction(
@@ -74,14 +74,14 @@ export async function updateAccountAction(
 ): Promise<ActionResult> {
   const parsed = updateAccountSchema.safeParse(rawInput);
   if (!parsed.success) {
-    return failure("Periksa kembali perubahan rekening Anda.", {
+    return failure("Cek lagi perubahan rekeningnya.", {
       fieldErrors: parsed.error.flatten().fieldErrors,
     });
   }
 
   const { supabase, userId } = await getAuthenticatedUserId();
   if (!userId) {
-    return failure("Sesi berakhir. Silakan masuk kembali.");
+    return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
   const { error: updateError } = await supabase
@@ -99,11 +99,11 @@ export async function updateAccountAction(
       "[accounts] gagal memperbarui rekening:",
       updateError.code ?? updateError.message,
     );
-    return failure("Gagal memperbarui rekening. Silakan coba lagi.");
+    return failure("Rekening gagal diperbarui. Coba lagi.");
   }
 
   revalidateAccountDependentRoutes();
-  return success("Perubahan rekening berhasil disimpan.");
+  return success("Perubahan rekening tersimpan.");
 }
 
 export async function toggleArchiveAccountAction(
@@ -116,7 +116,7 @@ export async function toggleArchiveAccountAction(
 
   const { supabase, userId } = await getAuthenticatedUserId();
   if (!userId) {
-    return failure("Sesi berakhir. Silakan masuk kembali.");
+    return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
   const { error: updateError } = await supabase

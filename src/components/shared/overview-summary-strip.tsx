@@ -1,4 +1,4 @@
-﻿import { AmountText } from "@/components/shared/amount-text";
+import { AmountText } from "@/components/shared/amount-text";
 import { DateText } from "@/components/shared/date-text";
 import { StatBlock } from "@/components/shared/stat-block";
 import { StatusProgress } from "@/components/shared/status-progress";
@@ -44,7 +44,7 @@ export function OverviewSummaryStrip({
             {greeting}
           </h2>
           <p className="text-xs text-muted-foreground">
-            Saldo aktif berjalan dan arus kas periode{" "}
+            Saldo dan arus kas per{" "}
             <DateText
               value={referenceDate ?? new Date()}
               variant="short"
@@ -58,7 +58,7 @@ export function OverviewSummaryStrip({
         <StatBlock
           label="Total saldo aktif"
           value={<AmountText value={totalActiveBalance} currency={currency} />}
-          sublabel="Saldo berjalan seluruh rekening aktif"
+          sublabel="Gabungan semua rekening aktif"
           accent="forest"
         />
 
@@ -72,7 +72,7 @@ export function OverviewSummaryStrip({
               withSign
             />
           }
-          sublabel="Mutasi masuk bulan berjalan"
+          sublabel="Uang masuk bulan ini"
           accent="income"
         />
 
@@ -86,7 +86,7 @@ export function OverviewSummaryStrip({
               withSign={monthlyExpense > 0}
             />
           }
-          sublabel="Mutasi keluar bulan berjalan"
+          sublabel="Uang keluar bulan ini"
           accent="expense"
         />
 
@@ -100,7 +100,7 @@ export function OverviewSummaryStrip({
               withSign
             />
           }
-          sublabel="Selisih pemasukan & pengeluaran"
+          sublabel="Masuk dikurangi keluar"
           accent="sage"
         />
       </div>
@@ -108,7 +108,7 @@ export function OverviewSummaryStrip({
       {typeof budgetLimit === "number" &&
       budgetLimit > 0 &&
       typeof budgetSpent === "number" ? (
-        <div className="rounded-xl border border-border bg-card p-4">
+        <div className="rounded-md border border-border bg-card p-4">
           <StatusProgress
             current={budgetSpent}
             target={budgetLimit}

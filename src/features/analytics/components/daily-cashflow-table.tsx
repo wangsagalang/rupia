@@ -44,8 +44,8 @@ export function DailyCashflowTable({
           Arus kas harian ({rows.length} hari terakhir)
         </CardTitle>
         <CardDescription>
-          Pemasukan dan pengeluaran per tanggal transaksi. Transfer antar-rekening
-          tidak dihitung.
+          Pemasukan dan pengeluaran per tanggal. Transfer antar rekening tidak
+          ikut dihitung.
         </CardDescription>
       </CardHeader>
       <CardContent>

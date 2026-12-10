@@ -36,14 +36,14 @@ export async function createTransactionAction(
 ): Promise<ActionResult> {
   const parsed = createTransactionSchema.safeParse(rawInput);
   if (!parsed.success) {
-    return failure("Periksa kembali detail transaksi Anda.", {
+    return failure("Cek lagi detail transaksinya.", {
       fieldErrors: parsed.error.flatten().fieldErrors,
     });
   }
 
   const { supabase, userId } = await getAuthenticatedUserId();
   if (!userId) {
-    return failure("Sesi berakhir. Silakan masuk kembali.");
+    return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
   const isTransfer = parsed.data.type === "transfer";
@@ -67,11 +67,11 @@ export async function createTransactionAction(
       "[transactions] gagal menyimpan transaksi:",
       insertError.code ?? insertError.message,
     );
-    return failure("Gagal menyimpan transaksi. Silakan coba lagi.");
+    return failure("Transaksi gagal disimpan. Coba lagi.");
   }
 
   revalidateFinanceRoutes();
-  return success("Transaksi berhasil dicatat.");
+  return success("Transaksi tercatat.");
 }
 
 export async function updateTransactionAction(
@@ -79,14 +79,14 @@ export async function updateTransactionAction(
 ): Promise<ActionResult> {
   const parsed = updateTransactionSchema.safeParse(rawInput);
   if (!parsed.success) {
-    return failure("Periksa kembali perubahan transaksi Anda.", {
+    return failure("Cek lagi perubahan transaksinya.", {
       fieldErrors: parsed.error.flatten().fieldErrors,
     });
   }
 
   const { supabase, userId } = await getAuthenticatedUserId();
   if (!userId) {
-    return failure("Sesi berakhir. Silakan masuk kembali.");
+    return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
   const isTransfer = parsed.data.type === "transfer";
@@ -113,11 +113,11 @@ export async function updateTransactionAction(
       "[transactions] gagal memperbarui transaksi:",
       updateError.code ?? updateError.message,
     );
-    return failure("Gagal memperbarui transaksi. Silakan coba lagi.");
+    return failure("Transaksi gagal diperbarui. Coba lagi.");
   }
 
   revalidateFinanceRoutes();
-  return success("Perubahan transaksi berhasil disimpan.");
+  return success("Perubahan transaksi tersimpan.");
 }
 
 export async function deleteTransactionAction(
@@ -129,7 +129,7 @@ export async function deleteTransactionAction(
 
   const { supabase, userId } = await getAuthenticatedUserId();
   if (!userId) {
-    return failure("Sesi berakhir. Silakan masuk kembali.");
+    return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
   const { error: deleteError } = await supabase
@@ -143,9 +143,9 @@ export async function deleteTransactionAction(
       "[transactions] gagal menghapus transaksi:",
       deleteError.code ?? deleteError.message,
     );
-    return failure("Gagal menghapus transaksi. Silakan coba lagi.");
+    return failure("Transaksi gagal dihapus. Coba lagi.");
   }
 
   revalidateFinanceRoutes();
-  return success("Transaksi berhasil dihapus.");
+  return success("Transaksi dihapus.");
 }

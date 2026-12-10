@@ -262,7 +262,7 @@ export function SavingGoalsClient({
             <CardHeader>
               <CardTitle className="font-heading">Buat target baru</CardTitle>
               <CardDescription>
-                Rencanakan dana darurat, gadget, atau tujuan finansial Anda.
+                Kumpulkan dana darurat, buat beli gadget, atau target lain.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -353,7 +353,7 @@ export function SavingGoalsClient({
               <CardHeader>
                 <CardTitle className="font-heading">Catat setoran</CardTitle>
                 <CardDescription>
-                  Tambahkan dana ke salah satu target tabungan Anda.
+                  Tambah setoran ke salah satu targetmu.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -463,7 +463,7 @@ export function SavingGoalsClient({
               Daftar target tabungan
             </CardTitle>
             <CardDescription>
-              Pantau pencapaian masing-masing target secara langsung.
+              Progres tiap target bisa dilihat langsung di sini.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -471,7 +471,7 @@ export function SavingGoalsClient({
               <EmptyState
                 icon={Target}
                 title="Belum ada target tabungan"
-                description="Buat target tabungan pertama Anda melalui formulir di halaman ini."
+                description="Buat target pertamamu lewat formulir di samping."
               />
             ) : (
               <ul className="divide-y">
@@ -605,7 +605,7 @@ export function SavingGoalsClient({
             <CardHeader>
               <CardTitle className="font-heading">Estimasi tercapai</CardTitle>
               <CardDescription>
-                Berdasarkan rata-rata setoran bulanan Anda.
+                Dari rata-rata setoran per bulan.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
@@ -643,7 +643,7 @@ export function SavingGoalsClient({
             <CardHeader>
               <CardTitle className="font-heading">Riwayat setoran</CardTitle>
               <CardDescription>
-                Setoran terbaru ke semua target.
+                Setoran paling baru dari semua target.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
@@ -685,7 +685,7 @@ export function SavingGoalsClient({
       <ConfirmDialog
         open={deletingGoal !== null}
         title="Hapus target tabungan?"
-        description="Target tabungan yang dipilih akan dihapus permanen, termasuk seluruh setoran di dalamnya."
+        description="Target ini akan dihapus permanen, termasuk semua setorannya."
         confirmLabel="Hapus target"
         pending={isPending}
         onConfirm={() => {
@@ -696,4 +696,3 @@ export function SavingGoalsClient({
     </div>
   );
 }
-

@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AmountText } from "@/components/shared/amount-text";
 import { DateText } from "@/components/shared/date-text";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -48,7 +48,7 @@ export function TransactionRowCard({
   return (
     <div
       className={cn(
-        "flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-3.5 sm:flex-row sm:items-center",
+        "flex flex-col justify-between gap-3 rounded-md border border-border bg-card p-3.5 sm:flex-row sm:items-center",
         className,
       )}
     >

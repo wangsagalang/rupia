@@ -106,7 +106,9 @@ export function RecurringIncomesManager({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [scheduleToDelete, setScheduleToDelete] = useState<ScheduleRow | null>(null);
+  const [scheduleToDelete, setScheduleToDelete] = useState<ScheduleRow | null>(
+    null,
+  );
 
   const form = useForm<RecurringIncomeValues>({
     resolver: zodResolver(recurringIncomeSchema),
@@ -197,7 +199,8 @@ export function RecurringIncomesManager({
             {editingId ? "Edit pemasukan otomatis" : "Pemasukan otomatis"}
           </CardTitle>
           <CardDescription>
-            Uang saku masuk sendiri sesuai jadwal, tanpa input berulang.
+            Uang saku masuk sendiri sesuai jadwal, jadi tidak perlu dicatat tiap
+            hari.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -222,7 +225,7 @@ export function RecurringIncomesManager({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="ri-amount">Nominal per kali masuk</Label>
+              <Label htmlFor="ri-amount">Nominal tiap pemasukan</Label>
               <Input
                 id="ri-amount"
                 type="number"
@@ -328,8 +331,8 @@ export function RecurringIncomesManager({
                   Gunakan hari terakhir setiap bulan
                 </label>
                 <p className="text-xs text-muted-foreground">
-                  Tanggal 29–31 otomatis jatuh di hari terakhir pada bulan yang
-                  lebih pendek.
+                  Kalau tanggal 29–31 tidak ada, dipakai hari terakhir bulan
+                  itu.
                 </p>
               </div>
             )}
@@ -457,7 +460,7 @@ export function RecurringIncomesManager({
             </div>
             {accounts.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                Buat rekening aktif di menu Akun terlebih dahulu.
+                Buat rekening aktif dulu di menu Rekening.
               </p>
             ) : null}
           </form>
@@ -468,7 +471,7 @@ export function RecurringIncomesManager({
         <CardHeader>
           <CardTitle className="font-heading">Jadwal pemasukan</CardTitle>
           <CardDescription>
-            Diproses otomatis saat Anda membuka Ringkasan atau Transaksi.
+            Diproses saat kamu membuka Ringkasan atau Transaksi.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -476,7 +479,7 @@ export function RecurringIncomesManager({
             <EmptyState
               icon={CalendarClock}
               title="Belum ada jadwal"
-              description="Contoh: Rp 25.000 setiap Senin–Jumat sebagai uang saku sekolah."
+              description="Contoh: Rp 25.000 tiap Senin–Jumat buat uang saku sekolah."
             />
           ) : (
             <ul className="divide-y">
@@ -600,5 +603,3 @@ export function RecurringIncomesManager({
     </div>
   );
 }
-
-

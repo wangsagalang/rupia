@@ -53,7 +53,7 @@ export default function ResetPasswordPage({
           title="Atur ulang kata sandi"
           description="Memeriksa sesi pemulihan…"
         >
-          <div className="h-32 animate-pulse rounded-lg bg-muted" />
+          <div className="h-32 animate-pulse rounded-sm bg-muted" />
         </AuthCard>
       }
     >

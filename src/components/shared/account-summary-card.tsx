@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AmountText } from "@/components/shared/amount-text";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { cn } from "@/lib/utils";
@@ -27,7 +27,7 @@ export function AccountSummaryCard({
   return (
     <div
       className={cn(
-        "flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center",
+        "flex flex-col justify-between gap-3 rounded-md border border-border bg-card p-4 sm:flex-row sm:items-center",
         isArchived && "opacity-75",
         className,
       )}

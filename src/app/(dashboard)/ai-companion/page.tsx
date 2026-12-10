@@ -1,4 +1,4 @@
-﻿import { ErrorState } from "@/components/shared/error-state";
+import { ErrorState } from "@/components/shared/error-state";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AmountText } from "@/components/shared/amount-text";
@@ -56,7 +56,7 @@ async function AiCompanionContent() {
     return (
       <ErrorState
         title="Gagal memuat asisten keuangan"
-        description="Data percakapan, rekening, atau transaksi gagal dimuat. Silakan muat ulang halaman."
+        description="Percakapan, rekening, atau transaksi gagal dimuat. Coba muat ulang halaman."
       />
     );
   }
@@ -197,10 +197,11 @@ export default function AiCompanionPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Asisten AI"
-        description="Dapatkan ringkasan kondisi keuangan dan saran praktis berdasarkan catatan Anda."
+        eyebrow="Lainnya"
+        title="Asisten"
+        description="Tanya soal uangmu dan dapat jawaban dari catatan yang sudah kamu buat."
       />
-      <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-80 w-full rounded-md" />}>
         <AiCompanionContent />
       </Suspense>
     </div>

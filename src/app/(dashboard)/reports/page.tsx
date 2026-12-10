@@ -1,4 +1,4 @@
-﻿import { ErrorState } from "@/components/shared/error-state";
+import { ErrorState } from "@/components/shared/error-state";
 import type { Metadata } from "next";
 import { FileSpreadsheet } from "lucide-react";
 import { Suspense } from "react";
@@ -67,7 +67,7 @@ async function ReportsContent() {
     return (
       <ErrorState
         title="Gagal memuat data laporan"
-        description="Data laporan, rekening, atau transaksi gagal diambil. Silakan muat ulang halaman."
+        description="Data laporan, rekening, atau transaksi gagal diambil. Coba muat ulang halaman."
       />
     );
   }
@@ -202,10 +202,10 @@ async function ReportsContent() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold tracking-tight text-foreground sm:text-base">
-            Rekap Keseluruhan
+            Rekap Semua
           </h2>
           <p className="text-xs text-muted-foreground">
-            Total akumulasi transaksi dan saldo berjalan per rekening.
+            Total transaksi dan saldo berjalan tiap rekening.
           </p>
         </div>
         <ExportReportsButton
@@ -261,7 +261,7 @@ async function ReportsContent() {
         <CardHeader>
           <CardTitle>Ringkasan saldo rekening</CardTitle>
           <CardDescription>
-            Perbandingan saldo awal dan saldo akhir seluruh rekening.
+            Saldo awal dan akhir semua rekening.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -269,7 +269,7 @@ async function ReportsContent() {
             <EmptyState
               icon={FileSpreadsheet}
               title="Belum ada rekening"
-              description="Tambahkan rekening terlebih dahulu untuk melihat laporan saldo."
+              description="Tambahkan rekening dulu untuk lihat laporan saldo."
             />
           ) : (
             <div className="divide-y divide-border">
@@ -347,10 +347,11 @@ export default function ReportsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Analitik"
         title="Laporan"
-        description="Pantau akumulasi arus kas, saldo rekening, dan unduh rekap laporan Anda."
+        description="Rekap arus kas dan saldo rekening, siap diunduh."
       />
-      <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-80 w-full rounded-md" />}>
         <ReportsContent />
       </Suspense>
     </div>

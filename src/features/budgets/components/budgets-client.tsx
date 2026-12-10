@@ -338,7 +338,7 @@ export function BudgetsClient({
           <CardHeader>
             <CardTitle className="font-heading">Buat anggaran</CardTitle>
             <CardDescription>
-              Tetapkan batas pengeluaran per kategori atau keseluruhan periode.
+              Pasang batas untuk satu kategori atau semua pengeluaran.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -465,8 +465,7 @@ export function BudgetsClient({
           <CardHeader>
             <CardTitle className="font-heading">Daftar anggaran</CardTitle>
             <CardDescription>
-              Progres realisasi pengeluaran dihitung otomatis dari catatan
-              transaksi Anda.
+              Progresnya dihitung dari transaksi yang sudah kamu catat.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -474,7 +473,7 @@ export function BudgetsClient({
               <EmptyState
                 icon={PiggyBank}
                 title="Belum ada anggaran"
-                description="Buat anggaran pertama Anda untuk mengendalikan pengeluaran bulanan atau mingguan."
+                description="Buat anggaran pertamamu, biar pengeluaran bulanan atau mingguan lebih terkontrol."
               />
             ) : (
               <ul className="divide-y">
@@ -604,9 +603,7 @@ export function BudgetsClient({
           <Card>
             <CardHeader>
               <CardTitle className="font-heading">Sisa kuota</CardTitle>
-              <CardDescription>
-                Pemakaian seluruh anggaran aktif.
-              </CardDescription>
+              <CardDescription>Pemakaian semua anggaran aktif.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               <StatusProgress
@@ -633,13 +630,13 @@ export function BudgetsClient({
             <CardHeader>
               <CardTitle className="font-heading">Perlu perhatian</CardTitle>
               <CardDescription>
-                Anggaran aktif yang melebihi batas.
+                Anggaran yang sudah lewat batas.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
               {overBudgets.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Semua anggaran masih dalam batas.
+                  Masih aman, semua di bawah batas.
                 </p>
               ) : (
                 <ul className="space-y-2 text-sm">
@@ -831,7 +828,7 @@ export function BudgetsClient({
       <ConfirmDialog
         open={deletingBudget !== null}
         title="Hapus anggaran?"
-        description="Anggaran yang dipilih akan dihapus permanen. Catatan transaksi Anda tidak ikut terhapus."
+        description="Anggaran ini akan dihapus permanen. Transaksimu tidak ikut terhapus."
         confirmLabel="Hapus"
         pending={isPending}
         onConfirm={() => {
@@ -842,4 +839,3 @@ export function BudgetsClient({
     </div>
   );
 }
-

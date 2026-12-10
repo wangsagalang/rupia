@@ -1,4 +1,4 @@
-﻿import { AmountText } from "@/components/shared/amount-text";
+import { AmountText } from "@/components/shared/amount-text";
 import { StatBlock } from "@/components/shared/stat-block";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { StatusProgress } from "@/components/shared/status-progress";
@@ -91,7 +91,7 @@ export function AnalyticsSummaryGrid({
       </div>
 
       {categories.length > 0 ? (
-        <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+        <div className="space-y-3 rounded-md border border-border bg-card p-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-foreground">
               Komposisi Pengeluaran per Kategori

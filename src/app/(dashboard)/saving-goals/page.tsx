@@ -1,4 +1,4 @@
-﻿import { ErrorState } from "@/components/shared/error-state";
+import { ErrorState } from "@/components/shared/error-state";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
@@ -47,7 +47,7 @@ async function SavingGoalsContent() {
     return (
       <ErrorState
         title="Gagal memuat target tabungan"
-        description="Data target tabungan atau riwayat setoran gagal diambil. Silakan muat ulang halaman."
+        description="Data target tabungan atau riwayat setoran gagal diambil. Coba muat ulang halaman."
       />
     );
   }
@@ -79,10 +79,11 @@ export default function SavingGoalsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Buku kas"
         title="Target Tabungan"
-        description="Tetapkan target dana dan catat setoran tabungan secara bertahap."
+        description="Tentukan target, catat setoran, dan lihat progresnya."
       />
-      <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-80 w-full rounded-md" />}>
         <SavingGoalsContent />
       </Suspense>
     </div>

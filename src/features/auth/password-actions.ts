@@ -40,7 +40,7 @@ export async function requestPasswordResetAction(
   if (!parsed.success) {
     return {
       ok: false,
-      error: "Periksa kembali alamat email Anda.",
+      error: "Cek lagi alamat emailnya.",
       fieldErrors: parsed.error.flatten().fieldErrors,
     };
   }
@@ -61,7 +61,7 @@ export async function requestPasswordResetAction(
 
   return {
     ok: true,
-    message: "Tautan reset kata sandi telah dikirim ke email Anda.",
+    message: "Tautan untuk membuat kata sandi baru sudah dikirim ke emailmu.",
   };
 }
 
@@ -72,7 +72,7 @@ export async function updatePasswordAction(
   if (!parsed.success) {
     return {
       ok: false,
-      error: "Periksa kembali kata sandi baru Anda.",
+      error: "Cek lagi kata sandi barunya.",
       fieldErrors: parsed.error.flatten().fieldErrors,
     };
   }

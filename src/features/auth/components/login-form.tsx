@@ -64,7 +64,7 @@ export function LoginForm({ next }: { next?: string }) {
   return (
     <AuthCard
       title="Masuk"
-      description="Lanjutkan mengelola keuangan Anda."
+      description="Masuk untuk lanjut mencatat."
       footer={
         <span>
           Belum punya akun?{" "}

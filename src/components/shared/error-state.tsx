@@ -11,7 +11,7 @@ type ErrorStateProps = {
 
 export function ErrorState({
   title = "Terjadi kesalahan",
-  description = "Data tidak dapat dimuat saat ini. Silakan coba lagi.",
+  description = "Data belum bisa dimuat. Coba lagi sebentar.",
   onRetry,
   className,
 }: ErrorStateProps) {
@@ -19,7 +19,7 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-xl border border-expense/30 bg-expense-soft px-6 py-12 text-center",
+        "flex flex-col items-center justify-center gap-3 rounded-md border border-expense/30 bg-expense-soft px-6 py-12 text-center",
         className,
       )}
     >

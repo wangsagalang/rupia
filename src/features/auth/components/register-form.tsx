@@ -48,7 +48,7 @@ export function RegisterForm() {
   return (
     <AuthCard
       title="Buat akun"
-      description="Mulai catat dan rencanakan keuangan Anda."
+      description="Buat akun untuk mulai mencatat."
       footer={
         <span>
           Sudah punya akun?{" "}

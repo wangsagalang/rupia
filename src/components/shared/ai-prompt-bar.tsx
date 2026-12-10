@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,8 +18,8 @@ interface AiPromptBarProps {
 
 const DEFAULT_SUGGESTIONS = [
   "Ringkas pengeluaran bulan ini",
-  "Cek anggaran yang mendekati batas",
-  "Bandingkan pemasukan dan pengeluaran",
+  "Anggaran mana yang hampir habis?",
+  "Bandingkan uang masuk dan keluar",
 ];
 
 export function AiPromptBar({
@@ -29,7 +29,7 @@ export function AiPromptBar({
   suggestions = DEFAULT_SUGGESTIONS,
   disabled = false,
   loading = false,
-  placeholder = "Tanyakan tentang arus kas, anggaran, atau target tabungan Anda…",
+  placeholder = "Tanya soal arus kas, anggaran, atau target tabunganmu…",
   className,
 }: AiPromptBarProps) {
   function handleFormSubmit(e: FormEvent<HTMLFormElement>) {
@@ -42,7 +42,7 @@ export function AiPromptBar({
   return (
     <div
       className={cn(
-        "space-y-2.5 rounded-xl border border-border bg-card p-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))]",
+        "space-y-2.5 rounded-md border border-border bg-card p-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))]",
         className,
       )}
     >
@@ -57,7 +57,7 @@ export function AiPromptBar({
               type="button"
               disabled={disabled || loading}
               onClick={() => onChange(suggestion)}
-              className="min-h-9 rounded-lg border border-border bg-secondary px-2.5 py-1.5 text-left text-xs font-medium text-secondary-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
+              className="min-h-9 rounded-sm border border-border bg-secondary px-2.5 py-1.5 text-left text-xs font-medium text-secondary-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
             >
               {suggestion}
             </button>
@@ -90,7 +90,7 @@ export function AiPromptBar({
       </form>
 
       <p className="text-[11px] text-muted-foreground">
-        Jawaban disusun berdasarkan data keuangan Anda sendiri.
+        Jawabannya pakai data keuanganmu sendiri.
       </p>
     </div>
   );

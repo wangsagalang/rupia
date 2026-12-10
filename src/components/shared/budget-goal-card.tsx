@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AmountText } from "@/components/shared/amount-text";
 import { DateText } from "@/components/shared/date-text";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -35,7 +35,7 @@ export function BudgetGoalCard({
   return (
     <div
       className={cn(
-        "space-y-3 rounded-xl border border-border bg-card p-4",
+        "space-y-3 rounded-md border border-border bg-card p-4",
         isInactive && "opacity-75",
         className,
       )}

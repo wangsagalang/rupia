@@ -227,7 +227,7 @@ async function AnalyticsContent() {
             <EmptyState
               icon={BarChart3}
               title="Belum ada data untuk dianalisis"
-              description="Catat pemasukan dan pengeluaran di menu Transaksi untuk melihat distribusi kategori dan tren bulanan."
+              description="Catat pemasukan dan pengeluaran di menu Transaksi, nanti grafiknya muncul di sini."
             />
           </CardContent>
         </Card>
@@ -246,7 +246,7 @@ async function AnalyticsContent() {
                   Distribusi pengeluaran per kategori
                 </CardTitle>
                 <CardDescription>
-                  Proporsi belanja berdasarkan kategori yang tercatat.
+                  Ke mana uangmu paling banyak pergi.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -284,7 +284,7 @@ async function AnalyticsContent() {
                   Arus kas bulanan (6 bulan terakhir)
                 </CardTitle>
                 <CardDescription>
-                  Perbandingan pemasukan dan pengeluaran setiap bulan.
+                  Uang masuk dan keluar tiap bulan.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -346,10 +346,11 @@ export default function AnalyticsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Analitik"
         title="Analitik"
-        description="Analisis pola pengeluaran, rasio tabungan, dan tren arus kas harian serta bulanan Anda."
+        description="Lihat ke mana uangmu pergi dan bagaimana arus kas berubah tiap bulan."
       />
-      <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-80 w-full rounded-md" />}>
         <AnalyticsContent />
       </Suspense>
     </div>

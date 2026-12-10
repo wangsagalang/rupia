@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { formatDate } from "@/lib/format";
 
 import { getTodayKey } from "@/lib/date-utils";
@@ -135,7 +135,7 @@ export function CalendarClient({
               {MONTH_NAMES[month]} {year}
             </CardTitle>
             <CardDescription>
-              Klik tanggal untuk meninjau aktivitas transaksi harian.
+              Klik tanggal untuk lihat transaksinya.
             </CardDescription>
           </div>
           <div className="flex items-center gap-1.5">
@@ -190,7 +190,7 @@ export function CalendarClient({
                 return (
                   <div
                     key={`empty-${idx}`}
-                    className="h-14 rounded-lg xl:h-20"
+                    className="h-14 rounded-sm xl:h-20"
                   />
                 );
               }
@@ -208,7 +208,7 @@ export function CalendarClient({
                   aria-pressed={isSelected}
                   aria-label={`${formatDate(cell.iso!, "UTC")}${isToday ? ", hari ini" : ""}${isSelected ? ", terpilih" : ""}${items.length > 0 ? `, ${items.length} transaksi` : ", tidak ada transaksi"}`}
                   onClick={() => setSelectedDate(cell.iso!)}
-                  className={`flex h-14 flex-col items-center justify-between rounded-lg border p-1.5 text-xs transition-colors xl:h-20 ${
+                  className={`flex h-14 flex-col items-center justify-between rounded-sm border p-1.5 text-xs transition-colors xl:h-20 ${
                     isSelected
                       ? "border-primary bg-primary/10 font-semibold"
                       : isToday

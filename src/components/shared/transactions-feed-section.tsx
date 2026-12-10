@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useMemo, useState, type ReactNode } from "react";
 import { AmountText } from "@/components/shared/amount-text";
@@ -125,7 +125,7 @@ export function TransactionsFeedSection({
                   aria-selected={active}
                   onClick={() => setFilter(opt.key)}
                   className={cn(
-                    "min-h-9 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
+                    "min-h-9 rounded-sm border px-3 py-1.5 text-xs font-medium transition-colors",
                     active
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground",
@@ -145,7 +145,7 @@ export function TransactionsFeedSection({
         {filteredTransactions.length === 0 ? (
           <EmptyStateAction
             title="Belum ada transaksi sesuai filter"
-            description="Catat transaksi baru atau pilih filter lain untuk melihat riwayat arus kas."
+            description="Catat transaksi baru, atau ganti filter untuk lihat riwayat lainnya."
             actionLabel={onAddTransaction ? "Catat transaksi" : undefined}
             onAction={onAddTransaction}
           />

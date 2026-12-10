@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AmountText } from "@/components/shared/amount-text";
 import { DateText } from "@/components/shared/date-text";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -29,14 +29,14 @@ export function ReportTableCard({
   subtitle,
   rows,
   exportAction,
-  emptyMessage = "Belum ada data laporan untuk ditampilkan.",
+  emptyMessage = "Belum ada data untuk ditampilkan.",
   className,
 }: ReportTableCardProps) {
   return (
     <section
       aria-label={title}
       className={cn(
-        "overflow-hidden rounded-xl border border-border bg-card text-card-foreground",
+        "overflow-hidden rounded-md border border-border bg-card text-card-foreground",
         className,
       )}
     >

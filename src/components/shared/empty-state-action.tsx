@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -22,12 +22,12 @@ export function EmptyStateAction({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/60 px-6 py-10 text-center",
+        "flex flex-col items-center justify-center rounded-md border border-dashed border-border bg-card/60 px-6 py-10 text-center",
         className,
       )}
     >
       {icon ? (
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-secondary text-primary">
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-sm bg-secondary text-primary">
           {icon}
         </div>
       ) : null}
