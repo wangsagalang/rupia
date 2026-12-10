@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
 import { getTodayKey } from "@/lib/date-utils";
@@ -342,7 +342,7 @@ export function SavingGoalsClient({
                 </div>
 
                 <Button type="submit" className="w-full" disabled={isPending}>
-                  {isPending ? "MenyimpanÃ¢â‚¬Â¦" : "Simpan target"}
+                  {isPending ? "Menyimpan…" : "Simpan target"}
                 </Button>
               </form>
             </CardContent>
@@ -449,7 +449,7 @@ export function SavingGoalsClient({
                     className="w-full"
                     disabled={isPending}
                   >
-                    {isPending ? "MencatatÃ¢â‚¬Â¦" : "Tambah setoran"}
+                    {isPending ? "Mencatat…" : "Tambah setoran"}
                   </Button>
                 </form>
               </CardContent>
@@ -505,7 +505,7 @@ export function SavingGoalsClient({
                           <p className="text-xs text-muted-foreground">
                             {goal.note || "Target tabungan pribadi"}
                             {goal.target_date
-                              ? ` Ã‚Â· Target ${goal.target_date}`
+                              ? ` · Target ${goal.target_date}`
                               : ""}
                           </p>
                         </div>

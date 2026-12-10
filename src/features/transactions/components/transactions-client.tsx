@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { formatDate } from "@/lib/format";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
@@ -528,7 +528,7 @@ export function TransactionsClient({
                 </div>
 
                 <Button type="submit" className="w-full" disabled={isPending}>
-                  {isPending ? "MenyimpanÃ¢â‚¬Â¦" : "Simpan transaksi"}
+                  {isPending ? "Menyimpan…" : "Simpan transaksi"}
                 </Button>
               </form>
             </CardContent>
@@ -656,7 +656,7 @@ export function TransactionsClient({
                             </div>
                             <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                               <span>{formatDate(tx.occurred_on, "UTC")}</span>
-                              <span>Ã‚Â·</span>
+                              <span>·</span>
                               <span>
                                 {sourceAccount?.name ?? "Rekening terhapus"}
                               </span>
@@ -908,7 +908,7 @@ export function TransactionsClient({
                 Batal
               </Button>
               <Button type="submit" disabled={isPending}>
-                {isPending ? "MenyimpanÃ¢â‚¬Â¦" : "Simpan perubahan"}
+                {isPending ? "Menyimpan…" : "Simpan perubahan"}
               </Button>
             </div>
           </form>

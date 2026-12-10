@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { formatDate } from "@/lib/format";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
@@ -455,7 +455,7 @@ export function BudgetsClient({
               </div>
 
               <Button type="submit" className="w-full" disabled={isPending}>
-                {isPending ? "MenyimpanÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦" : "Simpan anggaran"}
+                {isPending ? "Menyimpan…" : "Simpan anggaran"}
               </Button>
             </form>
           </CardContent>
@@ -822,7 +822,7 @@ export function BudgetsClient({
                 Batal
               </Button>
               <Button type="submit" disabled={isPending}>
-                {isPending ? "MenyimpanÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦" : "Simpan perubahan"}
+                {isPending ? "Menyimpan…" : "Simpan perubahan"}
               </Button>
             </div>
           </form>
