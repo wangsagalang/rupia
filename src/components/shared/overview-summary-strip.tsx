@@ -108,7 +108,7 @@ export function OverviewSummaryStrip({
       {typeof budgetLimit === "number" &&
       budgetLimit > 0 &&
       typeof budgetSpent === "number" ? (
-        <div className="rounded-md border border-border bg-card p-4">
+        <div className="rounded-[1.5rem] border border-border/70 bg-card p-5 shadow-[var(--shadow-card)]">
           <StatusProgress
             current={budgetSpent}
             target={budgetLimit}

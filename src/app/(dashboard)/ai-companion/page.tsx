@@ -1,5 +1,6 @@
 import { ErrorState } from "@/components/shared/error-state";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { AmountText } from "@/components/shared/amount-text";
 import { PageHeader } from "@/components/shared/page-header";
@@ -9,11 +10,13 @@ import { AiCompanionClient } from "@/features/ai-companion/components/ai-compani
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { summarizeMonthlyCashflow } from "@/lib/finance-queries";
 import { toDateKey } from "@/lib/format";
+import { fetchAllRows } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Asisten AI" };
 
 async function AiCompanionContent() {
+  await connection();
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId =
@@ -38,13 +41,20 @@ async function AiCompanionContent() {
       .limit(1)
       .maybeSingle(),
     supabase
-      .from("accounts")
-      .select("id, name, initial_balance, is_archived")
+      .from("account_balances")
+      .select("account_id, name, current_balance, is_archived")
       .eq("user_id", userId),
-    supabase
-      .from("transactions")
-      .select("id, account_id, transfer_account_id, type, amount, occurred_on")
-      .eq("user_id", userId),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("transactions")
+        .select(
+          "id, account_id, transfer_account_id, type, amount, occurred_on",
+        )
+        .eq("user_id", userId)
+        .order("occurred_on", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+    ),
     supabase
       .from("profiles")
       .select("currency, timezone")
@@ -82,59 +92,32 @@ async function AiCompanionContent() {
     : [];
 
   const defaultCurrency = profile?.currency ?? "IDR";
-  const accountList = accounts ?? [];
+  const accountList = (accounts ?? []).filter((account) =>
+    Boolean(account.account_id),
+  );
   const txList = transactions ?? [];
-
-  const balanceByAccount = new Map<string, number>();
-  for (const acc of accountList) {
-    balanceByAccount.set(acc.id, Number(acc.initial_balance || 0));
-  }
-  for (const tx of txList) {
-    const amt = Number(tx.amount || 0);
-    if (tx.type === "income") {
-      balanceByAccount.set(
-        tx.account_id,
-        (balanceByAccount.get(tx.account_id) ?? 0) + amt,
-      );
-    } else if (tx.type === "expense") {
-      balanceByAccount.set(
-        tx.account_id,
-        (balanceByAccount.get(tx.account_id) ?? 0) - amt,
-      );
-    } else if (tx.type === "transfer") {
-      balanceByAccount.set(
-        tx.account_id,
-        (balanceByAccount.get(tx.account_id) ?? 0) - amt,
-      );
-      if (tx.transfer_account_id) {
-        balanceByAccount.set(
-          tx.transfer_account_id,
-          (balanceByAccount.get(tx.transfer_account_id) ?? 0) + amt,
-        );
-      }
-    }
-  }
 
   const activeAccounts = accountList.filter((a) => !a.is_archived);
   const totalBalance = activeAccounts.reduce(
-    (sum, acc) => sum + (balanceByAccount.get(acc.id) ?? 0),
+    (sum, acc) => sum + (Number(acc.current_balance) || 0),
     0,
   );
-  const monthlyCashflow = summarizeMonthlyCashflow(txList);
+  const monthlyCashflow = summarizeMonthlyCashflow(
+    txList,
+    new Date(),
+    timeZone,
+  );
 
-  const [{ data: txs }, { data: goals }] = await Promise.all([
-    supabase.from("transactions").select("type, amount").eq("user_id", userId),
-    supabase
-      .from("saving_goals")
-      .select("id, created_at")
-      .eq("user_id", userId)
-      .eq("status", "active"),
-  ]);
+  const { data: goals } = await supabase
+    .from("saving_goals")
+    .select("id, created_at")
+    .eq("user_id", userId)
+    .eq("status", "active");
 
-  const income = (txs ?? [])
+  const income = txList
     .filter((t) => t.type === "income")
     .reduce((s, t) => s + Number(t.amount || 0), 0);
-  const expense = (txs ?? [])
+  const expense = txList
     .filter((t) => t.type === "expense")
     .reduce((s, t) => s + Number(t.amount || 0), 0);
 

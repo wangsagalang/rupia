@@ -91,7 +91,7 @@ export async function updateTransactionAction(
 
   const isTransfer = parsed.data.type === "transfer";
 
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from("transactions")
     .update({
       type: parsed.data.type,
@@ -106,7 +106,13 @@ export async function updateTransactionAction(
       note: parsed.data.note ? parsed.data.note : null,
     })
     .eq("id", parsed.data.id)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
+
+  if (!updated && !updateError) {
+    return failure("Transaksi tidak ditemukan atau sudah dihapus.");
+  }
 
   if (updateError) {
     console.error(
@@ -132,11 +138,17 @@ export async function deleteTransactionAction(
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
-  const { error: deleteError } = await supabase
+  const { data: deleted, error: deleteError } = await supabase
     .from("transactions")
     .delete()
     .eq("id", transactionId)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
+
+  if (!deleted && !deleteError) {
+    return failure("Transaksi tidak ditemukan atau sudah dihapus.");
+  }
 
   if (deleteError) {
     console.error(

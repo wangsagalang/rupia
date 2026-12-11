@@ -2,9 +2,15 @@
 
 export function sanitizeCsvCell(value: unknown): string {
   if (value === null || value === undefined) return "";
-  let str = String(value);
 
+  // Angka (termasuk negatif) adalah data numerik, bukan formula.
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? String(value) : "0";
+  }
+
+  let str = String(value);
   const trimmedStart = str.replace(/^[ \t]+/, "");
+
   if (
     trimmedStart.length > 0 &&
     FORMULA_PREFIXES.some((prefix) => trimmedStart.startsWith(prefix))

@@ -1,4 +1,5 @@
 import { ErrorState } from "@/components/shared/error-state";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -7,9 +8,11 @@ import { RecurringIncomesSection } from "@/features/recurring-incomes/components
 import { TransactionsClient } from "@/features/transactions/components/transactions-client";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { toDateKey } from "@/lib/format";
+import { fetchAllRows } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 
 async function TransactionsContent() {
+  await connection();
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId =
@@ -39,12 +42,16 @@ async function TransactionsContent() {
       .select("*")
       .eq("is_archived", false)
       .order("name", { ascending: true }),
-    supabase
-      .from("transactions")
-      .select("*")
-      .eq("user_id", userId)
-      .order("occurred_on", { ascending: false })
-      .order("created_at", { ascending: false }),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("transactions")
+        .select("*")
+        .eq("user_id", userId)
+        .order("occurred_on", { ascending: false })
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+    ),
   ]);
 
   if (profileError || accountsError || categoriesError || txError) {

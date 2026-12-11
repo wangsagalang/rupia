@@ -1,11 +1,16 @@
 "use server";
 
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import {
+  MESSAGES,
+  isRateLimited,
+  normalizeEmail,
+} from "@/features/auth/action-helpers";
+import { failure, success, type ActionResult } from "@/lib/action-result";
 import { POST_AUTH_PATH } from "@/lib/auth/redirects";
+import { env } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
-import type { ActionResult } from "@/lib/action-result";
 import {
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -13,56 +18,34 @@ import {
   type ResetPasswordInput,
 } from "@/lib/validations/auth";
 
-async function resolveOrigin(): Promise<string> {
-  const hdrs = await headers();
-  const forwardedHost = hdrs.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const host = forwardedHost || hdrs.get("host")?.trim();
-
-  if (host) {
-    const isLocal =
-      host.startsWith("localhost") || host.startsWith("127.0.0.1");
-    const proto =
-      hdrs.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
-      (isLocal ? "http" : "https");
-    return `${proto}://${host}`;
-  }
-
-  return (
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    "http://localhost:3000"
-  );
-}
-
 export async function requestPasswordResetAction(
   input: ForgotPasswordInput,
 ): Promise<ActionResult> {
   const parsed = forgotPasswordSchema.safeParse(input);
   if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Cek lagi alamat emailnya.",
+    return failure("Cek lagi alamat emailnya.", {
       fieldErrors: parsed.error.flatten().fieldErrors,
-    };
+    });
   }
 
   const supabase = await createClient();
-  const origin = await resolveOrigin();
-
   const { error } = await supabase.auth.resetPasswordForEmail(
-    parsed.data.email.trim(),
+    normalizeEmail(parsed.data.email),
     {
-      redirectTo: `${origin}/auth/confirm?next=/reset-password`,
+      redirectTo: `${env.appUrl.replace(/\/$/, "")}/auth/confirm?next=/reset-password`,
     },
   );
 
   if (error) {
-    return { ok: false, error: error.message };
+    if (isRateLimited(error)) return failure(MESSAGES.rateLimited);
+    // Jangan bocorkan detail internal atau status keberadaan akun.
+    console.error(
+      "[auth] requestPasswordReset gagal:",
+      error.code ?? error.status,
+    );
   }
 
-  return {
-    ok: true,
-    message: "Tautan untuk membuat kata sandi baru sudah dikirim ke emailmu.",
-  };
+  return success(MESSAGES.resetSent);
 }
 
 export async function updatePasswordAction(
@@ -70,11 +53,9 @@ export async function updatePasswordAction(
 ): Promise<ActionResult> {
   const parsed = resetPasswordSchema.safeParse(input);
   if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Cek lagi kata sandi barunya.",
+    return failure("Cek lagi kata sandi barunya.", {
       fieldErrors: parsed.error.flatten().fieldErrors,
-    };
+    });
   }
 
   const supabase = await createClient();
@@ -83,7 +64,13 @@ export async function updatePasswordAction(
   });
 
   if (error) {
-    return { ok: false, error: error.message };
+    if (error.code === "same_password") {
+      return failure(MESSAGES.samePassword, {
+        fieldErrors: { password: [MESSAGES.samePassword] },
+      });
+    }
+    console.error("[auth] updatePassword gagal:", error.code ?? error.status);
+    return failure("Kata sandi gagal diperbarui. Coba lagi.");
   }
 
   revalidatePath(POST_AUTH_PATH);

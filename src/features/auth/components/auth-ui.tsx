@@ -25,16 +25,20 @@ export function AuthCard({
   footer,
 }: AuthCardProps) {
   return (
-    <Card>
+    <Card className="border-border/60 bg-card/80 shadow-[var(--shadow-float)] backdrop-blur-2xl">
       <CardHeader>
-        <h1 className="font-heading text-3xl font-semibold tracking-[-0.02em]">
+        <h1 className="font-heading text-[2rem] leading-tight font-semibold tracking-[-0.045em]">
           {title}
         </h1>
-        {description ? <CardDescription>{description}</CardDescription> : null}
+        {description ? (
+          <CardDescription className="text-[13px] leading-relaxed">
+            {description}
+          </CardDescription>
+        ) : null}
       </CardHeader>
-      <CardContent className="space-y-6">{children}</CardContent>
+      <CardContent className="space-y-5">{children}</CardContent>
       {footer ? (
-        <CardFooter className="justify-center text-sm text-muted-foreground">
+        <CardFooter className="justify-center pt-1 text-[13px] text-muted-foreground">
           {footer}
         </CardFooter>
       ) : null}
@@ -51,7 +55,7 @@ export function FormNotice({ notice }: { notice: Notice | null }) {
     <div
       role={isError ? "alert" : "status"}
       className={cn(
-        "rounded-sm border px-3 py-2 text-sm",
+        "rounded-2xl border px-3.5 py-3 text-[13px] leading-relaxed",
         isError
           ? "border-expense/30 bg-expense-soft text-expense"
           : "border-income/30 bg-income-soft text-income",
@@ -100,4 +104,4 @@ export function AuthField({
 }
 
 export const LINK_CLASS =
-  "font-medium text-foreground underline underline-offset-4";
+  "font-semibold text-primary underline-offset-4 transition-colors hover:underline";

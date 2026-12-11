@@ -73,7 +73,7 @@ export async function updateBudgetAction(
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from("budgets")
     .update({
       category_id: parsed.data.categoryId ? parsed.data.categoryId : null,
@@ -83,7 +83,13 @@ export async function updateBudgetAction(
       ends_on: parsed.data.endsOn ? parsed.data.endsOn : null,
     })
     .eq("id", parsed.data.id)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
+
+  if (!updated && !updateError) {
+    return failure("Anggaran tidak ditemukan atau sudah dihapus.");
+  }
 
   if (updateError) {
     console.error(
@@ -111,11 +117,17 @@ export async function toggleBudgetActiveAction(
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from("budgets")
     .update({ is_active: nextActive })
     .eq("id", budgetId)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
+
+  if (!updated && !updateError) {
+    return failure("Anggaran tidak ditemukan atau sudah dihapus.");
+  }
 
   if (updateError) {
     console.error(
@@ -143,11 +155,17 @@ export async function deleteBudgetAction(
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
-  const { error: deleteError } = await supabase
+  const { data: deleted, error: deleteError } = await supabase
     .from("budgets")
     .delete()
     .eq("id", budgetId)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
+
+  if (!deleted && !deleteError) {
+    return failure("Anggaran tidak ditemukan atau sudah dihapus.");
+  }
 
   if (deleteError) {
     console.error(

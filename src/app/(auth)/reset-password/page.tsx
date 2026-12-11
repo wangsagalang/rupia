@@ -8,20 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Atur ulang kata sandi" };
 
-type ResetPasswordPageProps = {
-  searchParams: Promise<{ code?: string }>;
-};
-
-async function ResetPasswordContent({
-  searchParams,
-}: ResetPasswordPageProps) {
-  const { code } = await searchParams;
+async function ResetPasswordContent() {
   const supabase = await createClient();
-
-  if (code) {
-    await supabase.auth.exchangeCodeForSession(code);
-  }
-
   const { data } = await supabase.auth.getClaims();
 
   if (!data?.claims) {
@@ -43,9 +31,7 @@ async function ResetPasswordContent({
   return <ResetPasswordForm />;
 }
 
-export default function ResetPasswordPage({
-  searchParams,
-}: ResetPasswordPageProps) {
+export default function ResetPasswordPage() {
   return (
     <Suspense
       fallback={
@@ -53,11 +39,11 @@ export default function ResetPasswordPage({
           title="Atur ulang kata sandi"
           description="Memeriksa sesi pemulihan…"
         >
-          <div className="h-32 animate-pulse rounded-sm bg-muted" />
+          <div className="h-32 animate-pulse rounded-[1.25rem] bg-muted" />
         </AuthCard>
       }
     >
-      <ResetPasswordContent searchParams={searchParams} />
+      <ResetPasswordContent />
     </Suspense>
   );
 }

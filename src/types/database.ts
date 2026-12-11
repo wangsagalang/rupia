@@ -552,6 +552,7 @@ export type Database = {
           type: Database["public"]["Enums"]["transaction_type"]
           updated_at: string
           user_id: string
+          wa_message_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -567,6 +568,7 @@ export type Database = {
           type: Database["public"]["Enums"]["transaction_type"]
           updated_at?: string
           user_id?: string
+          wa_message_id?: string | null
         }
         Update: {
           account_id?: string
@@ -581,6 +583,7 @@ export type Database = {
           type?: Database["public"]["Enums"]["transaction_type"]
           updated_at?: string
           user_id?: string
+          wa_message_id?: string | null
         }
         Relationships: [
           {
@@ -772,6 +775,10 @@ export type Database = {
         Returns: boolean
       }
       is_valid_timezone: { Args: { tz: string }; Returns: boolean }
+      process_all_due_recurring_incomes: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       process_due_recurring_incomes: {
         Args: Record<PropertyKey, never>
         Returns: number

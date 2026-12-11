@@ -22,12 +22,12 @@ export function EmptyStateAction({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-md border border-dashed border-border bg-card/60 px-6 py-10 text-center",
+        "flex flex-col items-center justify-center rounded-[1.5rem] border border-dashed border-border/80 bg-card/55 px-6 py-10 text-center backdrop-blur-xl",
         className,
       )}
     >
       {icon ? (
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-sm bg-secondary text-primary">
+        <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-muted text-primary shadow-[var(--shadow-material)]">
           {icon}
         </div>
       ) : null}

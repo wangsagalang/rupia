@@ -1,5 +1,6 @@
 import { ErrorState } from "@/components/shared/error-state";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { BudgetsGoalsOverview } from "@/components/shared/budgets-goals-overview";
 import { PageHeader } from "@/components/shared/page-header";
@@ -7,11 +8,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BudgetsClient } from "@/features/budgets/components/budgets-client";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { toDateKey } from "@/lib/format";
+import { fetchAllRows } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Anggaran" };
 
 async function BudgetsContent() {
+  await connection();
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId =
@@ -38,11 +41,16 @@ async function BudgetsContent() {
       .eq("kind", "expense")
       .eq("is_archived", false)
       .order("name", { ascending: true }),
-    supabase
-      .from("transactions")
-      .select("amount, category_id, occurred_on")
-      .eq("user_id", userId)
-      .eq("type", "expense"),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("transactions")
+        .select("id, amount, category_id, occurred_on")
+        .eq("user_id", userId)
+        .eq("type", "expense")
+        .order("occurred_on", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+    ),
     supabase
       .from("profiles")
       .select("currency, timezone")
@@ -85,6 +93,8 @@ async function BudgetsContent() {
         transactions={normalizedExpenseTransactions}
         categoryNamesById={categoryNamesById}
         defaultCurrency={defaultCurrency}
+        referenceDate={new Date()}
+        timeZone={timeZone}
       />
       <BudgetsClient
         budgets={budgetList}

@@ -54,7 +54,7 @@ export function StatusProgress({
           {showBadge ? (
             <span
               className={cn(
-                "inline-flex items-center rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold tracking-[0.08em] uppercase",
+                "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium tracking-[-0.01em]",
                 badgeClass,
               )}
             >
@@ -73,7 +73,7 @@ export function StatusProgress({
         aria-valuenow={actualPercent}
         aria-valuemin={0}
         aria-valuemax={100}
-        className="h-2 w-full overflow-hidden rounded-none bg-muted"
+        className="h-2 w-full overflow-hidden rounded-full bg-muted"
       >
         <div
           className={cn("h-full transition-all duration-200", barColorClass)}

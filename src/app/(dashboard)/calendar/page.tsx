@@ -1,5 +1,6 @@
 import { ErrorState } from "@/components/shared/error-state";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { AmountText } from "@/components/shared/amount-text";
 import { PageHeader } from "@/components/shared/page-header";
@@ -9,11 +10,13 @@ import { CalendarClient } from "@/features/calendar/components/calendar-client";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { summarizeMonthlyCashflow } from "@/lib/finance-queries";
 import { toDateKey } from "@/lib/format";
+import { fetchAllRows } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Kalender Keuangan" };
 
 async function CalendarContent() {
+  await connection();
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId =
@@ -28,11 +31,15 @@ async function CalendarContent() {
     { data: accounts, error: accountsError },
     { data: profile, error: profileError },
   ] = await Promise.all([
-    supabase
-      .from("transactions")
-      .select("id, type, amount, occurred_on, note, account_id")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false }),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("transactions")
+        .select("id, type, amount, occurred_on, note, account_id")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+    ),
     supabase.from("accounts").select("id, name").eq("user_id", userId),
     supabase
       .from("profiles")
@@ -60,7 +67,7 @@ async function CalendarContent() {
   const now = new Date();
   const today = toDateKey(now, timeZone) ?? "";
   const defaultCurrency = profile?.currency ?? "IDR";
-  const monthlyCashflow = summarizeMonthlyCashflow(txList, now);
+  const monthlyCashflow = summarizeMonthlyCashflow(txList, now, timeZone);
 
   return (
     <div className="space-y-6">

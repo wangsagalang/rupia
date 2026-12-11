@@ -36,7 +36,7 @@ export function ReportTableCard({
     <section
       aria-label={title}
       className={cn(
-        "overflow-hidden rounded-md border border-border bg-card text-card-foreground",
+        "overflow-hidden rounded-[1.5rem] border border-border/70 bg-card text-card-foreground shadow-[var(--shadow-card)]",
         className,
       )}
     >

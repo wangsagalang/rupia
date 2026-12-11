@@ -29,15 +29,22 @@ export async function updateProfileSettingsAction(
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from("profiles")
     .update({
       display_name: parsed.data.displayName,
       life_stage: parsed.data.lifeStage,
-      currency: parsed.data.currency,
+      // RUPIA belum mendukung konversi mata uang.
+      currency: "IDR",
       timezone: parsed.data.timezone,
     })
-    .eq("id", userId);
+    .eq("id", userId)
+    .select("id")
+    .maybeSingle();
+
+  if (!updated && !updateError) {
+    return failure("Profil tidak ditemukan. Coba masuk ulang.");
+  }
 
   if (updateError) {
     console.error(

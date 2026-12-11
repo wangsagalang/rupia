@@ -2,6 +2,7 @@
 import { formatDate } from "@/lib/format";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
+import { getBudgetWindow } from "@/lib/budget-window";
 import { getTodayKey } from "@/lib/date-utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -62,7 +63,7 @@ type BudgetRow = Tables<"budgets">;
 type CategoryRow = Tables<"categories">;
 type ExpenseTxRow = Pick<
   Tables<"transactions">,
-  "amount" | "category_id" | "occurred_on"
+  "id" | "amount" | "category_id" | "occurred_on"
 >;
 
 const PERIOD_LABELS: Record<BudgetRow["period"], string> = {
@@ -71,40 +72,21 @@ const PERIOD_LABELS: Record<BudgetRow["period"], string> = {
   yearly: "Tahunan",
 };
 
-function addPeriod(
-  iso: string,
-  period: BudgetRow["period"],
-  steps: number,
-): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  const date = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
-  if (period === "weekly") {
-    date.setUTCDate(date.getUTCDate() + 7 * steps);
-  } else if (period === "monthly") {
-    date.setUTCMonth(date.getUTCMonth() + steps);
-  } else {
-    date.setUTCFullYear(date.getUTCFullYear() + steps);
-  }
-  return date.toISOString().slice(0, 10);
+export function currentBudgetWindow(budget: BudgetRow, today: string) {
+  return getBudgetWindow(budget, today);
 }
 
-export function currentBudgetWindow(budget: BudgetRow, today: string) {
-  const anchor = budget.starts_on;
-  if (!anchor || today < anchor) {
-    const start = anchor || today;
-    return { start, end: addPeriod(start, budget.period, 1) };
+function expenseMatchesBudget(
+  budget: BudgetRow,
+  tx: ExpenseTxRow,
+  today: string,
+) {
+  const { startDate, endDate } = currentBudgetWindow(budget, today);
+  if (tx.occurred_on < startDate || tx.occurred_on >= endDate) return false;
+  if (budget.category_id && tx.category_id !== budget.category_id) {
+    return false;
   }
-
-  let i = 0;
-  while (addPeriod(anchor, budget.period, i + 1) <= today) {
-    i += 1;
-    if (i > 1000) break;
-  }
-
-  return {
-    start: addPeriod(anchor, budget.period, i),
-    end: addPeriod(anchor, budget.period, i + 1),
-  };
+  return true;
 }
 
 function computeBudgetSpent(
@@ -112,17 +94,34 @@ function computeBudgetSpent(
   expenses: ExpenseTxRow[],
   today: string,
 ) {
-  const { start, end } = currentBudgetWindow(budget, today);
   return expenses
-    .filter((tx) => {
-      if (tx.occurred_on < start || tx.occurred_on >= end) return false;
-      if (budget.ends_on && tx.occurred_on > budget.ends_on) return false;
-      if (budget.category_id && tx.category_id !== budget.category_id) {
-        return false;
-      }
-      return true;
-    })
+    .filter((tx) => expenseMatchesBudget(budget, tx, today))
     .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+}
+
+/**
+ * Total unik: satu pengeluaran dihitung sekali meski cocok
+ * dengan budget "semua pengeluaran" dan budget kategori.
+ */
+function computeUniqueBudgetSpent(
+  budgets: BudgetRow[],
+  expenses: ExpenseTxRow[],
+  today: string,
+) {
+  const seen = new Set<string>();
+  let total = 0;
+
+  for (const tx of expenses) {
+    if (!budgets.some((budget) => expenseMatchesBudget(budget, tx, today))) {
+      continue;
+    }
+    const key = tx.id ?? `${tx.occurred_on}-${tx.category_id}-${tx.amount}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    total += Number(tx.amount || 0);
+  }
+
+  return total;
 }
 
 interface BudgetsClientProps {
@@ -202,9 +201,10 @@ export function BudgetsClient({
     (sum, b) => sum + Number(b.amount || 0),
     0,
   );
-  const totalSpent = activeBudgets.reduce(
-    (sum, b) => sum + computeBudgetSpent(b, expenses, safeToday),
-    0,
+  const totalSpent = computeUniqueBudgetSpent(
+    activeBudgets,
+    expenses,
+    safeToday,
   );
   const utilization =
     totalAllocated > 0

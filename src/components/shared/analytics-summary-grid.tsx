@@ -91,7 +91,7 @@ export function AnalyticsSummaryGrid({
       </div>
 
       {categories.length > 0 ? (
-        <div className="space-y-3 rounded-md border border-border bg-card p-4">
+        <div className="space-y-4 rounded-[1.5rem] border border-border/70 bg-card p-5 shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-foreground">
               Komposisi Pengeluaran per Kategori

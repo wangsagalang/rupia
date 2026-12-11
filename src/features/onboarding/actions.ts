@@ -32,16 +32,22 @@ export async function completeOnboardingAction(
     redirect("/login?next=/onboarding");
   }
 
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from("profiles")
     .update({
       display_name: parsed.data.displayName,
       life_stage: parsed.data.lifeStage,
-      currency: parsed.data.currency.toUpperCase(),
+      currency: "IDR",
       timezone: parsed.data.timezone,
       onboarded_at: new Date().toISOString(),
     })
-    .eq("id", userId);
+    .eq("id", userId)
+    .select("id")
+    .maybeSingle();
+
+  if (!updated && !updateError) {
+    return failure("Profil tidak ditemukan. Coba masuk ulang.");
+  }
 
   if (updateError) {
     console.error(

@@ -74,71 +74,24 @@ export async function addGoalContributionAction(
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
-  const { data: goal, error: goalError } = await supabase
-    .from("saving_goals")
-    .select("id, target_amount, status")
-    .eq("id", parsed.data.goalId)
-    .eq("user_id", userId)
-    .maybeSingle();
+  const { error: rpcError } = await supabase.rpc("add_goal_contribution", {
+    p_goal_id: parsed.data.goalId,
+    p_amount: parsed.data.amount,
+    p_note: parsed.data.note || undefined,
+    p_contributed_on: parsed.data.contributedOn,
+  });
 
-  if (goalError || !goal) {
-    return failure("Target tabungan tidak ditemukan.");
-  }
-
-  if (goal.status !== "active") {
-    return failure(
-      "Setoran hanya dapat ditambahkan pada target tabungan yang aktif.",
-    );
-  }
-
-  const { error: insertError } = await supabase
-    .from("goal_contributions")
-    .insert({
-      user_id: userId,
-      goal_id: parsed.data.goalId,
-      amount: parsed.data.amount,
-      contributed_on: parsed.data.contributedOn,
-      note: parsed.data.note ? parsed.data.note : null,
-    });
-
-  if (insertError) {
+  if (rpcError) {
     console.error(
       "[saving-goals] gagal mencatat setoran:",
-      insertError.code ?? insertError.message,
+      rpcError.code ?? rpcError.message,
     );
-    return failure("Gagal mencatat setoran tabungan.");
-  }
-
-  const { data: contribs, error: sumError } = await supabase
-    .from("goal_contributions")
-    .select("amount")
-    .eq("goal_id", parsed.data.goalId)
-    .eq("user_id", userId);
-
-  if (!sumError && contribs) {
-    const savedTotal = contribs.reduce(
-      (sum, row) => sum + Number(row.amount || 0),
-      0,
-    );
-
-    if (savedTotal >= Number(goal.target_amount || 0)) {
-      const { error: updateError } = await supabase
-        .from("saving_goals")
-        .update({
-          status: "completed",
-          completed_at: new Date().toISOString(),
-        })
-        .eq("id", goal.id)
-        .eq("user_id", userId)
-        .eq("status", "active");
-
-      if (updateError) {
-        console.error(
-          "[saving-goals] gagal memperbarui status selesai:",
-          updateError.code ?? updateError.message,
-        );
-      }
+    if (rpcError.code === "23514") {
+      return failure(
+        "Setoran hanya dapat ditambahkan pada target tabungan yang aktif.",
+      );
     }
+    return failure("Gagal mencatat setoran tabungan.");
   }
 
   revalidatePath("/saving-goals");
@@ -159,7 +112,7 @@ export async function updateSavingGoalStatusAction(
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from("saving_goals")
     .update({
       status: nextStatus,
@@ -167,7 +120,13 @@ export async function updateSavingGoalStatusAction(
         nextStatus === "completed" ? new Date().toISOString() : null,
     })
     .eq("id", goalId)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
+
+  if (!updated && !updateError) {
+    return failure("Target tabungan tidak ditemukan.");
+  }
 
   if (updateError) {
     console.error(
@@ -193,11 +152,17 @@ export async function deleteSavingGoalAction(
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
-  const { error: deleteError } = await supabase
+  const { data: deleted, error: deleteError } = await supabase
     .from("saving_goals")
     .delete()
     .eq("id", goalId)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
+
+  if (!deleted && !deleteError) {
+    return failure("Target tabungan tidak ditemukan.");
+  }
 
   if (deleteError) {
     console.error(

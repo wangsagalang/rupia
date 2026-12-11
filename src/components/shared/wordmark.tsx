@@ -12,7 +12,7 @@ export function Wordmark({ href = "/overview", className }: WordmarkProps) {
     <Link
       href={href}
       className={cn(
-        "inline-flex items-baseline gap-1 font-heading text-xl font-semibold tracking-[-0.02em] text-foreground",
+        "inline-flex items-baseline gap-1 font-brand text-xl font-semibold tracking-[-0.03em] text-foreground",
         className,
       )}
     >

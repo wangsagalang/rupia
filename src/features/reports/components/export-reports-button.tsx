@@ -1,6 +1,7 @@
-﻿"use client";
+"use client";
 
 import { getTodayKey } from "@/lib/date-utils";
+import { sanitizeCsvCell } from "@/components/shared/csv-export-utils";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -26,21 +27,6 @@ interface ExportReportsButtonProps {
   transactions: ExportTransactionRow[];
 }
 
-function escapeCsvCell(value: string | number) {
-  if (value === null || value === undefined) {
-    return "";
-  }
-  if (typeof value === "number") {
-    return Number.isFinite(value) ? String(value) : "0";
-  }
-  const str = String(value);
-  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
-  if (/[",\n\r]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
-
 export function ExportReportsButton({
   accounts,
   transactions,
@@ -51,7 +37,7 @@ export function ExportReportsButton({
     lines.push("RINGKASAN REKENING");
     lines.push(
       ["Rekening", "Status", "Mata Uang", "Saldo Awal", "Saldo Akhir"]
-        .map(escapeCsvCell)
+        .map(sanitizeCsvCell)
         .join(","),
     );
     for (const acc of accounts) {
@@ -63,7 +49,7 @@ export function ExportReportsButton({
           acc.initialBalance,
           acc.currentBalance,
         ]
-          .map(escapeCsvCell)
+          .map(sanitizeCsvCell)
           .join(","),
       );
     }
@@ -79,7 +65,7 @@ export function ExportReportsButton({
         "Nominal",
         "Catatan",
       ]
-        .map(escapeCsvCell)
+        .map(sanitizeCsvCell)
         .join(","),
     );
     for (const tx of transactions) {
@@ -92,7 +78,7 @@ export function ExportReportsButton({
           tx.amount,
           tx.note,
         ]
-          .map(escapeCsvCell)
+          .map(sanitizeCsvCell)
           .join(","),
       );
     }

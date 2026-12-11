@@ -325,5 +325,6 @@ export function matchAccountId(
     }
   }
 
-  return accounts[0]?.id ?? null;
+  // Hanya aman menebak kalau pengguna punya satu rekening.
+  return accounts.length === 1 ? accounts[0].id : null;
 }

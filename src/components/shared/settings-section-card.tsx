@@ -20,7 +20,7 @@ export function SettingsSectionCard({
     <section
       aria-label={title}
       className={cn(
-        "rounded-md border border-border bg-card p-5 text-card-foreground",
+        "rounded-[1.5rem] border border-border/70 bg-card p-5 text-card-foreground shadow-[var(--shadow-card)] sm:p-6",
         className,
       )}
     >

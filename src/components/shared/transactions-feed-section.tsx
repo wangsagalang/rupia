@@ -125,7 +125,7 @@ export function TransactionsFeedSection({
                   aria-selected={active}
                   onClick={() => setFilter(opt.key)}
                   className={cn(
-                    "min-h-9 rounded-sm border px-3 py-1.5 text-xs font-medium transition-colors",
+                    "min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors",
                     active
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground",

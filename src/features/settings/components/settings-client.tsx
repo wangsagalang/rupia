@@ -4,7 +4,12 @@ import { formatDate } from "@/lib/format";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useSyncExternalStore, useState, useTransition } from "react";
+import {
+  useEffect,
+  useSyncExternalStore,
+  useState,
+  useTransition,
+} from "react";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -95,7 +100,8 @@ export function SettingsClient({
     handleSubmit,
     setValue,
     setError,
-    formState: { errors },
+    reset,
+    formState: { errors, isDirty },
   } = useForm<UpdateProfileSettingsValues>({
     resolver: zodResolver(
       updateProfileSettingsSchema,
@@ -107,6 +113,24 @@ export function SettingsClient({
       timezone: profile.timezone || "Asia/Jakarta",
     },
   });
+
+  useEffect(() => {
+    if (isDirty) return;
+    reset({
+      displayName: profile.display_name ?? "",
+      lifeStage: initialStage,
+      currency: initialCurrency,
+      timezone: profile.timezone || "Asia/Jakarta",
+    });
+  }, [
+    initialCurrency,
+    initialStage,
+    isDirty,
+    profile.display_name,
+    profile.timezone,
+    profile.updated_at,
+    reset,
+  ]);
 
   const selectedStage = useWatch({ control, name: "lifeStage" });
   const selectedCurrency = useWatch({ control, name: "currency" });
@@ -316,7 +340,7 @@ export function SettingsClient({
                 aria-pressed={active}
                 onClick={() => setTheme(option.value)}
                 className={cn(
-                  "flex min-h-11 w-full items-center justify-between gap-3 rounded-sm border px-3 text-sm transition-colors",
+                  "flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-border/60 bg-muted/35 px-3.5 text-sm transition-colors",
                   active
                     ? "border-foreground bg-muted font-medium text-foreground"
                     : "border-border text-muted-foreground hover:bg-muted/50 hover:text-foreground",

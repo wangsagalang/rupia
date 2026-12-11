@@ -34,7 +34,7 @@ export function JourneyMilestoneCard({
   return (
     <article
       className={cn(
-        "space-y-3 rounded-md border border-border bg-card p-4 text-card-foreground",
+        "space-y-4 rounded-[1.5rem] border border-border/70 bg-card p-5 text-card-foreground shadow-[var(--shadow-card)]",
         className,
       )}
     >

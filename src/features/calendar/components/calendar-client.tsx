@@ -190,7 +190,7 @@ export function CalendarClient({
                 return (
                   <div
                     key={`empty-${idx}`}
-                    className="h-14 rounded-sm xl:h-20"
+                    className="h-14 rounded-xl xl:h-20"
                   />
                 );
               }
@@ -208,7 +208,7 @@ export function CalendarClient({
                   aria-pressed={isSelected}
                   aria-label={`${formatDate(cell.iso!, "UTC")}${isToday ? ", hari ini" : ""}${isSelected ? ", terpilih" : ""}${items.length > 0 ? `, ${items.length} transaksi` : ", tidak ada transaksi"}`}
                   onClick={() => setSelectedDate(cell.iso!)}
-                  className={`flex h-14 flex-col items-center justify-between rounded-sm border p-1.5 text-xs transition-colors xl:h-20 ${
+                  className={`flex h-14 flex-col items-center justify-between rounded-xl border p-1.5 text-xs transition-colors xl:h-20 ${
                     isSelected
                       ? "border-primary bg-primary/10 font-semibold"
                       : isToday

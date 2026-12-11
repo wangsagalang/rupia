@@ -48,7 +48,7 @@ export function TransactionRowCard({
   return (
     <div
       className={cn(
-        "flex flex-col justify-between gap-3 rounded-md border border-border bg-card p-3.5 sm:flex-row sm:items-center",
+        "flex flex-col justify-between gap-3 rounded-[1.25rem] border border-border/70 bg-card p-4 shadow-[var(--shadow-card)] transition-colors sm:flex-row sm:items-center",
         className,
       )}
     >

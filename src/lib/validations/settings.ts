@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { LIFE_STAGE_VALUES } from "@/lib/validations/onboarding";
 
-export const SETTINGS_CURRENCIES = ["IDR", "USD", "SGD", "MYR", "EUR"] as const;
+// RUPIA adalah aplikasi IDR. Konversi mata uang belum didukung, jadi
+// jangan biarkan preferensi ini mencampur saldo antar mata uang.
+export const SETTINGS_CURRENCIES = ["IDR"] as const;
 
 export const updateProfileSettingsSchema = z.object({
   displayName: z

@@ -19,6 +19,8 @@ export const metadata: Metadata = {
     template: `%s · ${APP_NAME}`,
   },
   description: "Catat transaksi, atur anggaran, dan kejar target tabunganmu.",
+  manifest: "/manifest.webmanifest",
+  applicationName: APP_NAME,
 };
 
 export const viewport: Viewport = {

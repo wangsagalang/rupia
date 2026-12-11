@@ -35,7 +35,7 @@ export function BudgetGoalCard({
   return (
     <div
       className={cn(
-        "space-y-3 rounded-md border border-border bg-card p-4",
+        "space-y-4 rounded-[1.5rem] border border-border/70 bg-card p-5 shadow-[var(--shadow-card)]",
         isInactive && "opacity-75",
         className,
       )}

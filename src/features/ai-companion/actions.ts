@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { failure, success, type ActionResult } from "@/lib/action-result";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { toDateKey } from "@/lib/format";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -131,7 +132,14 @@ export async function startNewConversationAction(): Promise<ActionResult> {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
-  const { error: archiveError } = await supabase
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch {
+    return failure("Asisten belum dikonfigurasi di server.");
+  }
+
+  const { error: archiveError } = await admin
     .from("ai_conversations")
     .update({ is_archived: true })
     .eq("user_id", userId)
@@ -174,6 +182,13 @@ export async function askAiCompanionAction(
 
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
+  }
+
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch {
+    return failure("Asisten belum dikonfigurasi di server.");
   }
 
   const windowStartIso = new Date(
@@ -245,7 +260,7 @@ export async function askAiCompanionAction(
       : null;
 
     if (!convMeta || convMeta.is_archived || convDateKey !== todayKey) {
-      await supabase
+      await admin
         .from("ai_conversations")
         .update({ is_archived: true })
         .eq("user_id", userId)
@@ -265,7 +280,7 @@ export async function askAiCompanionAction(
     prevMessages = (existingMsgs ?? []).reverse();
   } else {
     const title = prompt.slice(0, 60);
-    const { data: createdConv, error: convError } = await supabase
+    const { data: createdConv, error: convError } = await admin
       .from("ai_conversations")
       .insert({
         user_id: userId,
@@ -344,7 +359,7 @@ export async function askAiCompanionAction(
   const nowIso = new Date().toISOString();
   const nextSeqIso = new Date(Date.now() + 1).toISOString();
 
-  const { error: insertPairError } = await supabase.from("ai_messages").insert([
+  const { error: insertPairError } = await admin.from("ai_messages").insert([
     {
       user_id: userId,
       conversation_id: conversationId,

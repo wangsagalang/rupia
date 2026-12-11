@@ -56,7 +56,7 @@ export default function OnboardingPage() {
             title="Memuat onboarding"
             description="Memeriksa data profilmu…"
           >
-            <div className="h-44 animate-pulse rounded-sm bg-muted" />
+            <div className="h-44 animate-pulse rounded-[1.5rem] bg-muted" />
           </AuthCard>
         }
       >

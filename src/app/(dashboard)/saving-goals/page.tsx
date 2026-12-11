@@ -1,5 +1,6 @@
 import { ErrorState } from "@/components/shared/error-state";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { SavingGoalsOverview } from "@/components/shared/saving-goals-overview";
@@ -7,11 +8,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SavingGoalsClient } from "@/features/saving-goals/components/saving-goals-client";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { toDateKey } from "@/lib/format";
+import { fetchAllRows } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Target Tabungan" };
 
 async function SavingGoalsContent() {
+  await connection();
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId =
@@ -31,11 +34,15 @@ async function SavingGoalsContent() {
       .select("*")
       .eq("user_id", userId)
       .order("created_at", { ascending: false }),
-    supabase
-      .from("goal_contributions")
-      .select("id, goal_id, amount, contributed_on, note")
-      .eq("user_id", userId)
-      .order("contributed_on", { ascending: false }),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("goal_contributions")
+        .select("id, goal_id, amount, contributed_on, note")
+        .eq("user_id", userId)
+        .order("contributed_on", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+    ),
     supabase
       .from("profiles")
       .select("currency, timezone")

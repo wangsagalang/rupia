@@ -18,8 +18,9 @@ const PUBLIC_PATHS = new Set([
 
 function isPublicPath(pathname: string): boolean {
   if (PUBLIC_PATHS.has(pathname)) return true;
-  // Webhook WhatsApp memverifikasi signature sendiri, bukan sesi pengguna.
+  // Webhook WhatsApp dan cron memverifikasi secret sendiri, bukan sesi pengguna.
   if (pathname.startsWith("/api/whatsapp/")) return true;
+  if (pathname.startsWith("/api/cron/")) return true;
   if (pathname.startsWith("/auth/")) return true;
   return false;
 }
@@ -84,6 +85,11 @@ export async function updateSession(request: NextRequest) {
 
   if (isAuthenticated && GUEST_ONLY_PATHS.has(pathname)) {
     return buildRedirect(new URL(POST_AUTH_PATH, request.url));
+  }
+
+  if (isAuthenticated) {
+    // Data keuangan tidak boleh masuk cache browser/CDN bersama.
+    supabaseResponse.headers.set("Cache-Control", "private, no-store");
   }
 
   return supabaseResponse;

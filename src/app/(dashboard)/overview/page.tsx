@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
@@ -16,6 +17,7 @@ import { RecurringIncomeSync } from "@/features/recurring-incomes/components/rec
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { formatDate, formatShortDate, toDateKey } from "@/lib/format";
 import { isScheduleDueOn } from "@/lib/recurring";
+import { fetchAllRows } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/types/db";
 
@@ -84,6 +86,8 @@ function buildBalanceSeries(
 }
 
 async function OverviewContent() {
+  // Date/today harus dihitung per request, bukan saat prerender.
+  await connection();
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId =
@@ -113,23 +117,29 @@ async function OverviewContent() {
         "account_id, name, type, currency, initial_balance, current_balance, is_archived",
       )
       .eq("user_id", userId),
-    supabase
-      .from("transactions")
-      .select("*")
-      .eq("user_id", userId)
-      .order("occurred_on", { ascending: false })
-      .order("created_at", { ascending: false })
-      .range(0, 4999),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("transactions")
+        .select("*")
+        .eq("user_id", userId)
+        .order("occurred_on", { ascending: false })
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+    ),
     supabase.from("categories").select("id, name").eq("is_archived", false),
     supabase
       .from("saving_goals")
       .select("id, name, target_amount, status")
       .eq("user_id", userId)
       .eq("status", "active"),
-    supabase
-      .from("goal_contributions")
-      .select("goal_id, amount")
-      .eq("user_id", userId),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("goal_contributions")
+        .select("goal_id, amount")
+        .eq("user_id", userId)
+        .range(from, to),
+    ),
     supabase
       .from("recurring_incomes")
       .select("*")

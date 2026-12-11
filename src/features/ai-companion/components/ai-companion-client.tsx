@@ -1,6 +1,7 @@
 "use client";
 
 import { Bot, Send } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,7 +15,10 @@ import { Input } from "@/components/ui/input";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FormNotice, type Notice } from "@/features/auth/components/auth-ui";
-import { askAiCompanionAction } from "@/features/ai-companion/actions";
+import {
+  askAiCompanionAction,
+  startNewConversationAction,
+} from "@/features/ai-companion/actions";
 import type { Tables } from "@/types/db";
 
 type MessageRow = Pick<
@@ -48,9 +52,11 @@ export function AiCompanionClient({
   initialMessages,
   summary,
 }: AiCompanionClientProps) {
+  const router = useRouter();
   const [prompt, setPrompt] = useState("");
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [isStarting, startNewConversation] = useTransition();
 
   const recentTopics = initialMessages
     .filter((m) => m.role === "user")
@@ -67,6 +73,7 @@ export function AiCompanionClient({
         return;
       }
       setPrompt("");
+      router.refresh();
     });
   };
 
@@ -83,6 +90,28 @@ export function AiCompanionClient({
         <CardContent className="space-y-4">
           <FormNotice notice={notice} />
 
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isPending || isStarting}
+              onClick={() => {
+                setNotice(null);
+                startNewConversation(async () => {
+                  const result = await startNewConversationAction();
+                  if (!result.ok) {
+                    setNotice({ type: "error", text: result.error });
+                    return;
+                  }
+                  setPrompt("");
+                });
+              }}
+            >
+              {isStarting ? "Menyiapkan…" : "Percakapan baru"}
+            </Button>
+          </div>
+
           {initialMessages.length === 0 ? (
             <EmptyState
               icon={Bot}
@@ -90,7 +119,7 @@ export function AiCompanionClient({
               description="Mulai dengan pertanyaan sederhana, misalnya: bulan ini uangku habis ke mana?"
             />
           ) : (
-            <div className="max-h-[55dvh] space-y-3 overflow-y-auto rounded-sm border p-4">
+            <div className="max-h-[55dvh] space-y-3 overflow-y-auto rounded-[1.5rem] border border-border/60 bg-muted/20 p-4">
               {initialMessages.map((msg) => (
                 <div
                   key={msg.id}

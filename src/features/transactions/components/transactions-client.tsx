@@ -89,6 +89,7 @@ export function TransactionsClient({
   const [filterMonth, setFilterMonth] = useState("");
   const [editingTx, setEditingTx] = useState<TransactionRow | null>(null);
   const [deletingTx, setDeletingTx] = useState<TransactionRow | null>(null);
+  const [visibleLimit, setVisibleLimit] = useState(100);
   const [isPending, startTransition] = useTransition();
 
   const activeAccounts = accounts.filter((item) => !item.is_archived);
@@ -216,6 +217,8 @@ export function TransactionsClient({
     }
     return true;
   });
+
+  const shownTransactions = visibleTransactions.slice(0, visibleLimit);
 
   const onSubmit = (values: CreateTransactionValues) => {
     setNotice(null);
@@ -544,8 +547,9 @@ export function TransactionsClient({
                       Riwayat transaksi
                     </CardTitle>
                     <CardDescription>
-                      Menampilkan {visibleTransactions.length} dari{" "}
-                      {transactions.length} transaksi.
+                      Menampilkan {shownTransactions.length} dari{" "}
+                      {visibleTransactions.length} transaksi yang cocok (
+                      {transactions.length} total).
                     </CardDescription>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -611,7 +615,7 @@ export function TransactionsClient({
                   />
                 ) : (
                   <ul className="divide-y">
-                    {visibleTransactions.map((tx) => {
+                    {shownTransactions.map((tx) => {
                       const sourceAccount = accountMap.get(tx.account_id);
                       const targetAccount = tx.transfer_account_id
                         ? accountMap.get(tx.transfer_account_id)
@@ -705,6 +709,19 @@ export function TransactionsClient({
                     })}
                   </ul>
                 )}
+
+                {visibleTransactions.length > visibleLimit ? (
+                  <div className="flex justify-center border-t border-border/60 pt-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setVisibleLimit((value) => value + 100)}
+                    >
+                      Muat 100 transaksi lagi
+                    </Button>
+                  </div>
+                ) : null}
               </CardContent>
             </Card>
           </div>

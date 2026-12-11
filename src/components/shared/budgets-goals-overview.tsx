@@ -5,6 +5,7 @@ import { EmptyStateAction } from "@/components/shared/empty-state-action";
 import { StatBlock } from "@/components/shared/stat-block";
 import {
   calculateBudgetSpent,
+  isTransactionInBudget,
   type BudgetRecord,
   type TransactionRecord,
 } from "@/lib/finance-queries";
@@ -25,6 +26,8 @@ interface BudgetsGoalsOverviewProps {
   savingGoals?: SavingGoalItem[];
   categoryNamesById?: Record<string, string>;
   defaultCurrency?: string;
+  referenceDate?: Date;
+  timeZone?: string;
   onCreateBudget?: () => void;
   onCreateGoal?: () => void;
   renderBudgetActions?: (budget: BudgetRecord) => ReactNode;
@@ -38,6 +41,8 @@ export function BudgetsGoalsOverview({
   savingGoals = [],
   categoryNamesById = {},
   defaultCurrency = "IDR",
+  referenceDate = new Date(),
+  timeZone = "Asia/Jakarta",
   onCreateBudget,
   onCreateGoal,
   renderBudgetActions,
@@ -47,7 +52,12 @@ export function BudgetsGoalsOverview({
   const activeBudgets = budgets.filter((b) => b.is_active !== false);
 
   const budgetRows = activeBudgets.map((budget) => {
-    const spent = calculateBudgetSpent(budget, transactions);
+    const spent = calculateBudgetSpent(
+      budget,
+      transactions,
+      referenceDate,
+      timeZone,
+    );
     const limit = Number.isFinite(budget.amount) ? Number(budget.amount) : 0;
     const categoryLabel =
       (budget.category_id && categoryNamesById[budget.category_id]) ||
@@ -64,7 +74,21 @@ export function BudgetsGoalsOverview({
   });
 
   const totalBudgetLimit = budgetRows.reduce((sum, r) => sum + r.limit, 0);
-  const totalBudgetSpent = budgetRows.reduce((sum, r) => sum + r.spent, 0);
+  const seenExpenses = new Set<string>();
+  let totalBudgetSpent = 0;
+  for (const tx of transactions) {
+    if (
+      !activeBudgets.some((budget) =>
+        isTransactionInBudget(budget, tx, referenceDate, timeZone),
+      )
+    ) {
+      continue;
+    }
+    const key = tx.id ?? `${tx.occurred_on}-${tx.category_id}-${tx.amount}`;
+    if (seenExpenses.has(key)) continue;
+    seenExpenses.add(key);
+    totalBudgetSpent += Number(tx.amount) || 0;
+  }
 
   const totalGoalTarget = savingGoals.reduce(
     (sum, g) => sum + (Number.isFinite(g.targetAmount) ? g.targetAmount : 0),

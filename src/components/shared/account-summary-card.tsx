@@ -27,7 +27,7 @@ export function AccountSummaryCard({
   return (
     <div
       className={cn(
-        "flex flex-col justify-between gap-3 rounded-md border border-border bg-card p-4 sm:flex-row sm:items-center",
+        "flex flex-col justify-between gap-4 rounded-[1.5rem] border border-border/70 bg-card p-5 shadow-[var(--shadow-card)] transition-colors sm:flex-row sm:items-center",
         isArchived && "opacity-75",
         className,
       )}

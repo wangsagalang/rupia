@@ -42,7 +42,7 @@ export function AiPromptBar({
   return (
     <div
       className={cn(
-        "space-y-2.5 rounded-md border border-border bg-card p-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))]",
+        "space-y-3 rounded-[1.5rem] border border-border/70 bg-card/85 p-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] shadow-[var(--shadow-float)] backdrop-blur-2xl",
         className,
       )}
     >
@@ -57,7 +57,7 @@ export function AiPromptBar({
               type="button"
               disabled={disabled || loading}
               onClick={() => onChange(suggestion)}
-              className="min-h-9 rounded-sm border border-border bg-secondary px-2.5 py-1.5 text-left text-xs font-medium text-secondary-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
+              className="min-h-9 rounded-full border border-border/60 bg-secondary px-3 py-1.5 text-left text-xs font-medium text-secondary-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
             >
               {suggestion}
             </button>

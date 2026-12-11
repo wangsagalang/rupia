@@ -288,6 +288,7 @@ async function recordTransaction(
   admin: AdminClient,
   userId: string,
   text: string,
+  messageId: string,
 ): Promise<string> {
   const parsed = parseTransactionMessage(text);
   if (!parsed) {
@@ -334,7 +335,15 @@ async function recordTransaction(
 
   const accountId = matchAccountId(text, accounts);
   if (!accountId) {
-    return "Rekening tidak ditemukan. Tambahkan rekening dulu di web.";
+    const names = accounts
+      .slice(0, 5)
+      .map((account) => account.name)
+      .join(", ");
+    return [
+      "Rekeningnya belum jelas.",
+      `Sebutkan salah satu: ${names}.`,
+      "Contoh: `makan 25rb BCA`.",
+    ].join("\n");
   }
 
   const categories = (categoriesResult.data ?? [])
@@ -363,9 +372,13 @@ async function recordTransaction(
     amount: parsed.amount,
     occurred_on: today,
     note: parsed.note,
+    wa_message_id: messageId,
   });
 
   if (insertError) {
+    if (insertError.code === "23505") {
+      return "Pesan ini sudah pernah dicatat.";
+    }
     console.error("[whatsapp] gagal menyimpan transaksi:", insertError.code);
     return "Transaksi gagal disimpan. Coba lagi sebentar.";
   }
@@ -470,5 +483,5 @@ export async function handleWhatsAppMessage(
     return "Transfer antar rekening belum didukung lewat WhatsApp. Catat di web, ya.";
   }
 
-  return recordTransaction(admin, userId, text);
+  return recordTransaction(admin, userId, text, message.messageId);
 }

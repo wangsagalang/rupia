@@ -30,7 +30,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0",
+        "fixed inset-0 z-50 bg-black/30 backdrop-blur-md transition-opacity duration-[var(--duration-surface)] ease-[var(--ease-out-quart)] data-ending-style:opacity-0 data-starting-style:opacity-0",
         className,
       )}
       {...props}
@@ -52,7 +52,7 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain rounded-md border border-border bg-card p-5 text-card-foreground shadow-lg transition duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0",
+          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-lg origin-center -translate-x-1/2 -translate-y-1/2 gap-5 overflow-y-auto overscroll-contain rounded-[1.75rem] border border-border/60 bg-card/95 p-5 text-card-foreground shadow-[var(--shadow-float)] backdrop-blur-2xl transition-[opacity,scale] duration-[var(--duration-surface)] ease-[var(--ease-out-quart)] data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 sm:p-6",
           className,
         )}
         {...props}
@@ -62,7 +62,7 @@ function DialogContent({
           <DialogPrimitive.Close
             data-slot="dialog-close"
             aria-label="Tutup"
-            className="absolute top-3.5 right-3.5 inline-flex h-10 w-10 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            className="absolute top-4 right-4 inline-flex size-9 items-center justify-center rounded-full bg-muted/70 text-muted-foreground transition-[color,background-color,transform] duration-[var(--duration-press)] ease-[var(--ease-press)] hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring active:scale-95"
           >
             <XIcon className="h-4 w-4" />
             <span className="sr-only">Tutup</span>
@@ -101,7 +101,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        "text-base leading-snug font-semibold text-foreground",
+        "text-[17px] leading-snug font-semibold tracking-[-0.02em] text-foreground",
         className,
       )}
       {...props}
@@ -116,7 +116,10 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn("text-xs leading-relaxed text-muted-foreground", className)}
+      className={cn(
+        "text-[13px] leading-relaxed text-muted-foreground",
+        className,
+      )}
       {...props}
     />
   );

@@ -12,13 +12,13 @@ interface StatBlockProps {
   className?: string;
 }
 
-const ACCENT_TOP_CLASSES: Record<AccentStrip, string> = {
-  none: "border-t-border",
-  forest: "border-t-primary",
-  sage: "border-t-[var(--sage)]",
-  income: "border-t-[var(--income)]",
-  expense: "border-t-[var(--expense)]",
-  warning: "border-t-[var(--warning)]",
+const ACCENT_DOT_CLASSES: Record<AccentStrip, string> = {
+  none: "bg-border",
+  forest: "bg-primary",
+  sage: "bg-[var(--sage)]",
+  income: "bg-[var(--income)]",
+  expense: "bg-[var(--expense)]",
+  warning: "bg-[var(--warning)]",
 };
 
 export function StatBlock({
@@ -31,19 +31,22 @@ export function StatBlock({
   return (
     <div
       className={cn(
-        "rounded-md border border-t-2 border-border bg-card px-4 py-4 transition-colors",
-        ACCENT_TOP_CLASSES[accent],
+        "rounded-[1.5rem] border border-border/70 bg-card p-5 shadow-[var(--shadow-card)] transition-colors",
         className,
       )}
     >
-      <p className="text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-        {label}
-      </p>
-      <div className="mt-2 min-w-0 amount text-2xl leading-tight tracking-tight break-words text-foreground sm:text-3xl">
+      <div className="flex items-center gap-2">
+        <span
+          aria-hidden
+          className={cn("size-1.5 rounded-full", ACCENT_DOT_CLASSES[accent])}
+        />
+        <p className="text-[12px] font-medium text-muted-foreground">{label}</p>
+      </div>
+      <div className="mt-2.5 min-w-0 amount text-3xl leading-none tracking-[-0.045em] break-words text-foreground sm:text-[2rem]">
         {value}
       </div>
       {sublabel ? (
-        <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">
           {sublabel}
         </p>
       ) : null}

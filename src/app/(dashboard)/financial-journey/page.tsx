@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { fetchAllRows } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Perjalanan Keuangan" };
@@ -62,10 +63,15 @@ async function FinancialJourneyContent() {
       .select("*")
       .eq("user_id", userId)
       .order("created_at", { ascending: false }),
-    supabase
-      .from("goal_contributions")
-      .select("goal_id, amount, contributed_on")
-      .eq("user_id", userId),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("goal_contributions")
+        .select("id, goal_id, amount, contributed_on")
+        .eq("user_id", userId)
+        .order("contributed_on", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+    ),
     supabase
       .from("budgets")
       .select("id, amount, period, is_active")
@@ -205,7 +211,7 @@ async function FinancialJourneyContent() {
                 return (
                   <div
                     key={goal.id}
-                    className="space-y-2 rounded-md border border-border p-3.5"
+                    className="space-y-3 rounded-[1.25rem] border border-border/70 bg-card p-4 shadow-[var(--shadow-card)]"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="space-y-0.5">

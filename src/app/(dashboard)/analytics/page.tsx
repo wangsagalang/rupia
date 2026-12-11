@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { BarChart3 } from "lucide-react";
 import { Suspense } from "react";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
@@ -80,6 +81,7 @@ async function fetchAllTransactions(
 }
 
 async function AnalyticsContent() {
+  await connection();
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId =
@@ -92,7 +94,11 @@ async function AnalyticsContent() {
   const [txList, { data: categories }, { data: profile }] = await Promise.all([
     fetchAllTransactions(supabase, userId),
     supabase.from("categories").select("id, name, kind"),
-    supabase.from("profiles").select("currency").eq("id", userId).maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("currency, timezone")
+      .eq("id", userId)
+      .maybeSingle(),
   ]);
 
   if (txList === null) {
@@ -108,7 +114,7 @@ async function AnalyticsContent() {
   const categoryMap = new Map((categories ?? []).map((c) => [c.id, c.name]));
 
   // Dipanggil setelah akses data dinamis (cookies) agar aman dengan cacheComponents.
-  const todayKey = todayDateKey();
+  const todayKey = todayDateKey(profile?.timezone ?? "Asia/Jakarta");
 
   const totalIncome = txList
     .filter((tx) => tx.type === "income")

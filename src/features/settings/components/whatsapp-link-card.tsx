@@ -98,7 +98,7 @@ export function WhatsAppLinkCard({
     <Card className={cn("xl:col-span-12", className)}>
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="flex size-9 items-center justify-center rounded-sm border border-border bg-background text-foreground">
+          <span className="flex size-10 items-center justify-center rounded-2xl border border-border/60 bg-background text-foreground">
             <MessageCircle className="size-4" strokeWidth={1.6} aria-hidden />
           </span>
           <CardTitle className="font-heading">WhatsApp</CardTitle>
@@ -176,7 +176,7 @@ export function WhatsAppLinkCard({
             </div>
 
             {code ? (
-              <div className="space-y-3 rounded-sm border border-border bg-background p-4">
+              <div className="space-y-3 rounded-[1.25rem] border border-border/60 bg-background p-4">
                 <p className="text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
                   Kode tautan
                 </p>
@@ -240,7 +240,7 @@ export function WhatsAppLinkCard({
             <div
               role="img"
               aria-label="QR untuk membuka chat bot WhatsApp Rupia"
-              className="w-fit rounded-sm border border-border bg-white p-2"
+              className="w-fit rounded-[1.25rem] border border-border/60 bg-white p-2"
             >
               <QRCodeSVG
                 value={chatUrl}

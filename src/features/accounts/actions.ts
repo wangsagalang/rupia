@@ -42,17 +42,11 @@ export async function createAccountAction(
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("currency")
-    .eq("id", userId)
-    .maybeSingle();
-
   const { error: insertError } = await supabase.from("accounts").insert({
     user_id: userId,
     name: parsed.data.name,
     type: parsed.data.type,
-    currency: profile?.currency ?? "IDR",
+    currency: "IDR",
     initial_balance: parsed.data.initialBalance,
     is_archived: false,
   });
@@ -84,7 +78,7 @@ export async function updateAccountAction(
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from("accounts")
     .update({
       name: parsed.data.name,
@@ -92,7 +86,13 @@ export async function updateAccountAction(
       initial_balance: parsed.data.initialBalance,
     })
     .eq("id", parsed.data.id)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
+
+  if (!updated && !updateError) {
+    return failure("Rekening tidak ditemukan atau sudah dihapus.");
+  }
 
   if (updateError) {
     console.error(
@@ -119,11 +119,17 @@ export async function toggleArchiveAccountAction(
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
 
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from("accounts")
     .update({ is_archived: nextArchived })
     .eq("id", accountId)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
+
+  if (!updated && !updateError) {
+    return failure("Rekening tidak ditemukan atau sudah dihapus.");
+  }
 
   if (updateError) {
     console.error(

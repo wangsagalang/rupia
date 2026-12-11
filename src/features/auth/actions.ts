@@ -14,6 +14,7 @@ import {
   type ActionResult,
 } from "@/lib/action-result";
 import { POST_AUTH_PATH, safeNextPath } from "@/lib/auth/redirects";
+import { env } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import {
   forgotPasswordSchema,
@@ -56,6 +57,9 @@ export async function signUpAction(input: unknown): Promise<ActionResult> {
   const { data, error } = await supabase.auth.signUp({
     email: normalizeEmail(parsed.data.email),
     password: parsed.data.password,
+    options: {
+      emailRedirectTo: `${env.appUrl.replace(/\/$/, "")}/auth/confirm?next=/onboarding`,
+    },
   });
 
   if (error) {
@@ -89,6 +93,9 @@ export async function resendConfirmationAction(
   const { error } = await supabase.auth.resend({
     type: "signup",
     email: normalizeEmail(parsed.data.email),
+    options: {
+      emailRedirectTo: `${env.appUrl.replace(/\/$/, "")}/auth/confirm?next=/onboarding`,
+    },
   });
 
   if (error) {

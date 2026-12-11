@@ -26,8 +26,10 @@ async function AccountsContent() {
     { data: profile, error: profileError },
   ] = await Promise.all([
     supabase
-      .from("accounts")
-      .select("*")
+      .from("account_balances")
+      .select(
+        "account_id, name, type, currency, initial_balance, current_balance, is_archived, created_at",
+      )
       .eq("user_id", userId)
       .order("created_at", { ascending: false }),
     supabase.from("profiles").select("currency").eq("id", userId).maybeSingle(),
@@ -41,7 +43,12 @@ async function AccountsContent() {
       />
     );
   }
-  const accountList = (accounts ?? []) as AccountBalanceRow[];
+  const accountList = (accounts ?? [])
+    .filter((account) => Boolean(account.account_id))
+    .map((account) => ({
+      ...account,
+      id: account.account_id as string,
+    })) as unknown as (Tables<"accounts"> & Partial<AccountBalanceRow>)[];
   const defaultCurrency = profile?.currency ?? "IDR";
 
   return (

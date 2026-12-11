@@ -33,6 +33,12 @@ function formatUtcDate(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+/** Date-only tidak boleh dikonversi lewat timezone; itu bisa menggeser hari. */
+function toDateKeySafe(value: string, timeZone: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  return toProfileDateKey(value, timeZone);
+}
+
 /**
  * Menghitung rentang tanggal aktif [startDate, endDate] (YYYY-MM-DD) untuk anggaran
  * berdasarkan tipe periode dan tanggal acuan zona waktu profil.
@@ -74,14 +80,14 @@ export function getBudgetPeriodWindow(
   }
 
   if (budget.starts_on) {
-    const startsKey = toProfileDateKey(budget.starts_on, timeZone);
+    const startsKey = toDateKeySafe(budget.starts_on, timeZone);
     if (startsKey > startDate) {
       startDate = startsKey;
     }
   }
 
   if (budget.ends_on) {
-    const endsKey = toProfileDateKey(budget.ends_on, timeZone);
+    const endsKey = toDateKeySafe(budget.ends_on, timeZone);
     if (endsKey < endDate) {
       endDate = endsKey;
     }
@@ -95,6 +101,6 @@ export function isTransactionInBudgetWindow(
   window: BudgetDateWindow,
   timeZone: string = DEFAULT_TIMEZONE,
 ): boolean {
-  const txKey = toProfileDateKey(occurredOn, timeZone);
+  const txKey = toDateKeySafe(occurredOn, timeZone);
   return txKey >= window.startDate && txKey <= window.endDate;
 }

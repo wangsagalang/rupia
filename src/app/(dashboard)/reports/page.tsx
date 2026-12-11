@@ -1,5 +1,6 @@
 import { ErrorState } from "@/components/shared/error-state";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { FileSpreadsheet } from "lucide-react";
 import { Suspense } from "react";
 import { AmountText } from "@/components/shared/amount-text";
@@ -22,6 +23,7 @@ import {
   type ExportTransactionRow,
 } from "@/features/reports/components/export-reports-button";
 import { summarizeMonthlyCashflow } from "@/lib/finance-queries";
+import { fetchAllRows } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Laporan" };
@@ -33,6 +35,7 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 async function ReportsContent() {
+  await connection();
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId =
@@ -47,19 +50,29 @@ async function ReportsContent() {
     { data: accounts, error: accountsError },
     { data: transactions, error: txError },
   ] = await Promise.all([
-    supabase.from("profiles").select("currency").eq("id", userId).maybeSingle(),
     supabase
-      .from("accounts")
-      .select("id, name, type, currency, initial_balance, is_archived")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false }),
+      .from("profiles")
+      .select("currency, timezone")
+      .eq("id", userId)
+      .maybeSingle(),
     supabase
-      .from("transactions")
+      .from("account_balances")
       .select(
-        "id, account_id, transfer_account_id, type, amount, occurred_on, note",
+        "account_id, name, type, currency, initial_balance, current_balance, is_archived",
       )
       .eq("user_id", userId)
-      .order("occurred_on", { ascending: false }),
+      .order("created_at", { ascending: false }),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("transactions")
+        .select(
+          "id, account_id, transfer_account_id, type, amount, occurred_on, note",
+        )
+        .eq("user_id", userId)
+        .order("occurred_on", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+    ),
   ]);
 
   const defaultCurrency = profile?.currency ?? "IDR";
@@ -72,9 +85,18 @@ async function ReportsContent() {
     );
   }
 
-  const accountList = accounts ?? [];
+  const accountList = (accounts ?? [])
+    .filter((account) => Boolean(account.account_id))
+    .map((account) => ({
+      ...account,
+      id: account.account_id as string,
+    }));
   const txList = transactions ?? [];
-  const monthlyCashflow = summarizeMonthlyCashflow(txList);
+  const monthlyCashflow = summarizeMonthlyCashflow(
+    txList,
+    new Date(),
+    profile?.timezone ?? "Asia/Jakarta",
+  );
 
   const totalIncome = txList
     .filter((t) => t.type === "income")
@@ -88,44 +110,23 @@ async function ReportsContent() {
     .filter((t) => t.type === "transfer")
     .reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
-  const balanceByAccount = new Map<string, number>();
-  for (const acc of accountList) {
-    balanceByAccount.set(acc.id, Number(acc.initial_balance || 0));
-  }
-  for (const tx of txList) {
-    const amt = Number(tx.amount || 0);
-    if (tx.type === "income") {
-      balanceByAccount.set(
-        tx.account_id,
-        (balanceByAccount.get(tx.account_id) ?? 0) + amt,
-      );
-    } else if (tx.type === "expense") {
-      balanceByAccount.set(
-        tx.account_id,
-        (balanceByAccount.get(tx.account_id) ?? 0) - amt,
-      );
-    } else if (tx.type === "transfer") {
-      balanceByAccount.set(
-        tx.account_id,
-        (balanceByAccount.get(tx.account_id) ?? 0) - amt,
-      );
-      if (tx.transfer_account_id) {
-        balanceByAccount.set(
-          tx.transfer_account_id,
-          (balanceByAccount.get(tx.transfer_account_id) ?? 0) + amt,
-        );
-      }
-    }
-  }
+  const currentBalanceByAccount = new Map(
+    accountList.map((account) => [
+      account.id,
+      Number(account.current_balance || 0),
+    ]),
+  );
 
-  const accountNameMap = new Map(accountList.map((a) => [a.id, a.name]));
+  const accountNameMap = new Map(
+    accountList.map((account) => [account.id, account.name]),
+  );
 
   const exportAccounts: ExportAccountSummary[] = accountList.map((acc) => ({
-    name: acc.name,
+    name: acc.name ?? "Rekening",
     status: acc.is_archived ? "Diarsipkan" : "Aktif",
-    currency: acc.currency,
+    currency: acc.currency ?? defaultCurrency,
     initialBalance: Number(acc.initial_balance || 0),
-    currentBalance: balanceByAccount.get(acc.id) ?? 0,
+    currentBalance: currentBalanceByAccount.get(acc.id) ?? 0,
   }));
 
   const exportTransactions: ExportTransactionRow[] = txList.map((tx) => ({
@@ -144,12 +145,12 @@ async function ReportsContent() {
     totalIncome > 0
       ? Math.max(0, Math.round((netFlow / totalIncome) * 100))
       : 0;
-  const activeCount = (accounts ?? []).filter((a) => !a.is_archived).length;
+  const activeCount = accountList.filter((a) => !a.is_archived).length;
   const topAccount =
-    (accounts ?? [])
+    accountList
       .map((a) => ({
         name: a.name,
-        balance: balanceByAccount?.get(a.id) ?? Number(a.initial_balance ?? 0),
+        balance: currentBalanceByAccount.get(a.id) ?? 0,
       }))
       .sort((a, b) => b.balance - a.balance)[0] ?? null;
 

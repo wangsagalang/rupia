@@ -40,7 +40,7 @@ export function CalendarDayDetailCard({
     <section
       aria-label="Rincian aktivitas tanggal"
       className={cn(
-        "rounded-md border border-border bg-card p-4 text-card-foreground sm:p-5",
+        "rounded-[1.5rem] border border-border/70 bg-card p-5 text-card-foreground shadow-[var(--shadow-card)]",
         className,
       )}
     >

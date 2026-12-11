@@ -96,15 +96,23 @@ export async function upsertRecurringIncomeAction(
     use_last_day_of_month: !isDaily && d.useLastDayOfMonth,
   };
 
-  const { error } = d.id
+  const { data: saved, error } = d.id
     ? await supabase
         .from("recurring_incomes")
         .update(payload)
         .eq("id", d.id)
         .eq("user_id", userId)
+        .select("id")
+        .maybeSingle()
     : await supabase
         .from("recurring_incomes")
-        .insert({ ...payload, user_id: userId });
+        .insert({ ...payload, user_id: userId })
+        .select("id")
+        .maybeSingle();
+
+  if (d.id && !saved && !error) {
+    return failure("Jadwal tidak ditemukan atau sudah dihapus.");
+  }
 
   if (error) {
     console.error(
@@ -134,11 +142,17 @@ export async function toggleRecurringIncomeAction(
   const { supabase, userId } = await getAuthenticatedUserId();
   if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("recurring_incomes")
     .update({ is_active: nextActive })
     .eq("id", id)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
+
+  if (!updated && !error) {
+    return failure("Jadwal tidak ditemukan atau sudah dihapus.");
+  }
 
   if (error) {
     console.error(
@@ -206,11 +220,17 @@ export async function deleteRecurringIncomeAction(
   const { supabase, userId } = await getAuthenticatedUserId();
   if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
 
-  const { error } = await supabase
+  const { data: deleted, error } = await supabase
     .from("recurring_incomes")
     .delete()
     .eq("id", id)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
+
+  if (!deleted && !error) {
+    return failure("Jadwal tidak ditemukan atau sudah dihapus.");
+  }
 
   if (error) {
     console.error(

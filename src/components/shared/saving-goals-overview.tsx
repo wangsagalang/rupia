@@ -14,6 +14,7 @@ export interface SavingGoalRecord {
   target_date?: string | null;
   deadline?: string | null;
   note?: string | null;
+  status?: string | null;
   is_archived?: boolean | null;
 }
 
@@ -42,7 +43,9 @@ export function SavingGoalsOverview({
   renderGoalActions,
   className,
 }: SavingGoalsOverviewProps) {
-  const activeGoals = goals.filter((g) => g.is_archived !== true);
+  const activeGoals = goals.filter(
+    (g) => g.is_archived !== true && g.status !== "cancelled",
+  );
 
   const contributionTotals = new Map<string, number>();
   for (const item of contributions) {

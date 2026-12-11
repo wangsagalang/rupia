@@ -202,7 +202,7 @@ function TrendChart({
             role="img"
             tabIndex={0}
             aria-label={`Grafik tren saldo dari ${labels[0]} sampai ${labels[n - 1]}. Terendah ${money(lowest)}, tertinggi ${money(highest)}.`}
-            className="relative h-52 cursor-crosshair rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            className="relative h-52 cursor-crosshair rounded-2xl outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             onPointerMove={(event) => {
               const rect = event.currentTarget.getBoundingClientRect();
               if (rect.width <= 0) return;
@@ -365,7 +365,7 @@ export function LedgerDashboard({
 
   return (
     <div className="space-y-6">
-      <section className="grid gap-6 border-b border-border pb-6 xl:grid-cols-12 xl:items-end">
+      <section className="grid gap-6 border-b border-border/50 pb-6 xl:grid-cols-12 xl:items-end">
         <div className="xl:col-span-6">
           <p className="eyebrow text-muted-foreground">{todayLabel}</p>
           <p className="mt-3 text-sm text-muted-foreground">
@@ -410,7 +410,7 @@ export function LedgerDashboard({
             ))}
           </nav>
 
-          <dl className="grid grid-cols-3 divide-x divide-border overflow-hidden rounded-md border border-border bg-card">
+          <dl className="grid grid-cols-3 divide-x divide-border overflow-hidden rounded-[1.5rem] border border-border/70 bg-card shadow-[var(--shadow-card)]">
             <div className="px-4 py-3">
               <dt className="text-[10px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
                 Masuk
@@ -451,9 +451,9 @@ export function LedgerDashboard({
         <div className="space-y-6 xl:col-span-4">
           <section
             aria-labelledby="activity-title"
-            className="overflow-hidden rounded-md border border-border bg-card"
+            className="overflow-hidden rounded-[1.5rem] border border-border/70 bg-card shadow-[var(--shadow-card)]"
           >
-            <header className="flex items-end justify-between gap-3 border-b border-border px-5 py-4">
+            <header className="flex items-end justify-between gap-3 border-b border-border/60 px-5 py-4">
               <div>
                 <p className="eyebrow text-muted-foreground">Catatan</p>
                 <h2 id="activity-title" className="mt-1 font-heading text-xl">
@@ -513,7 +513,7 @@ export function LedgerDashboard({
                     >
                       <span
                         className={cn(
-                          "grid size-8 shrink-0 place-items-center rounded-sm border",
+                          "grid size-9 shrink-0 place-items-center rounded-xl border",
                           isIncome
                             ? "border-[var(--income)]/25 bg-[var(--income-soft)] text-[var(--income)]"
                             : isTransfer
@@ -557,9 +557,9 @@ export function LedgerDashboard({
 
           <section
             aria-labelledby="accounts-title"
-            className="overflow-hidden rounded-md border border-border bg-card"
+            className="overflow-hidden rounded-[1.5rem] border border-border/70 bg-card shadow-[var(--shadow-card)]"
           >
-            <header className="flex items-end justify-between gap-3 border-b border-border px-5 py-4">
+            <header className="flex items-end justify-between gap-3 border-b border-border/60 px-5 py-4">
               <div>
                 <p className="eyebrow text-muted-foreground">Tertaut</p>
                 <h2 id="accounts-title" className="mt-1 font-heading text-xl">
@@ -602,7 +602,7 @@ export function LedgerDashboard({
                         className="group bg-card p-4 transition-colors hover:bg-muted/40"
                       >
                         <div className="flex items-center gap-2.5">
-                          <span className="grid size-9 shrink-0 place-items-center rounded-sm border border-border bg-background font-heading text-[11px] font-semibold tracking-[0.06em] text-foreground">
+                          <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-background font-heading text-[11px] font-semibold tracking-[0.06em] text-foreground">
                             {accountInitials(account.name)}
                           </span>
                           <div className="min-w-0">
@@ -650,8 +650,8 @@ export function LedgerDashboard({
         </div>
 
         <div className="space-y-6 xl:col-span-5">
-          <section className="overflow-hidden rounded-md border border-border bg-card">
-            <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border px-5 py-4">
+          <section className="overflow-hidden rounded-[1.5rem] border border-border/70 bg-card shadow-[var(--shadow-card)]">
+            <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border/60 px-5 py-4">
               <div>
                 <p className="eyebrow text-muted-foreground">Arus kas</p>
                 <h2 className="mt-1 font-heading text-xl">Tren saldo</h2>
@@ -693,9 +693,9 @@ export function LedgerDashboard({
 
           <section
             aria-labelledby="jadwal-title"
-            className="overflow-hidden rounded-md border border-border bg-card"
+            className="overflow-hidden rounded-[1.5rem] border border-border/70 bg-card shadow-[var(--shadow-card)]"
           >
-            <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border px-5 py-4">
+            <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border/60 px-5 py-4">
               <div>
                 <p className="eyebrow text-muted-foreground">Jadwal</p>
                 <h2 id="jadwal-title" className="mt-1 font-heading text-xl">
@@ -738,7 +738,7 @@ export function LedgerDashboard({
                     key={`${row.code}-${row.title}-${index}`}
                     className="grid grid-cols-[auto_1fr_auto] items-center gap-3 px-5 py-3.5"
                   >
-                    <span className="grid size-8 place-items-center rounded-sm border border-border bg-background text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                    <span className="grid size-9 place-items-center rounded-xl border border-border bg-background text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
                       {row.code}
                     </span>
                     <div className="min-w-0">
@@ -777,9 +777,9 @@ export function LedgerDashboard({
         <div className="space-y-6 xl:col-span-3">
           <section
             aria-labelledby="target-title"
-            className="overflow-hidden rounded-md border border-border bg-card"
+            className="overflow-hidden rounded-[1.5rem] border border-border/70 bg-card shadow-[var(--shadow-card)]"
           >
-            <header className="flex items-end justify-between gap-3 border-b border-border px-5 py-4">
+            <header className="flex items-end justify-between gap-3 border-b border-border/60 px-5 py-4">
               <div>
                 <p className="eyebrow text-muted-foreground">Target</p>
                 <h2 id="target-title" className="mt-1 font-heading text-xl">
@@ -851,7 +851,7 @@ export function LedgerDashboard({
             )}
           </section>
 
-          <section className="rounded-md border border-border bg-card px-5 py-4">
+          <section className="rounded-[1.5rem] border border-border/70 bg-card px-5 py-4 shadow-[var(--shadow-card)]">
             <div className="flex items-baseline justify-between gap-3">
               <div>
                 <p className="eyebrow text-muted-foreground">Rasio</p>

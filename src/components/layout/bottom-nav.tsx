@@ -20,7 +20,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const ITEM_CLASS =
-  "relative flex min-h-16 flex-col items-center justify-center gap-1.5 text-[11px] font-medium transition-colors";
+  "relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-[10px] font-medium transition-[color,background-color,transform] duration-[var(--duration-press)] ease-[var(--ease-press)] active:scale-[0.96]";
 
 export function BottomNav() {
   const pathname = usePathname();
@@ -33,9 +33,10 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navigasi bawah"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
+      data-slot="app-bottom-nav"
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-[1.75rem] border border-border/50 bg-card/80 p-1.5 shadow-[var(--shadow-float)] backdrop-blur-2xl backdrop-saturate-150 lg:hidden"
     >
-      <ul className="grid grid-cols-5">
+      <ul className="grid grid-cols-5 gap-0.5">
         {primaryItems.map((item) => {
           const active = isNavActive(pathname, item.href);
           const Icon = item.icon;
@@ -46,21 +47,17 @@ export function BottomNav() {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   ITEM_CLASS,
-                  active ? "text-foreground" : "text-muted-foreground",
+                  active
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-muted/70",
                 )}
               >
-                {active ? (
-                  <span
-                    aria-hidden
-                    className="absolute inset-x-4 top-0 h-0.5 bg-foreground"
-                  />
-                ) : null}
                 <Icon
                   className="size-5"
-                  strokeWidth={active ? 2 : 1.6}
+                  strokeWidth={active ? 2.2 : 1.7}
                   aria-hidden
                 />
-                <span className="max-w-full truncate px-1">
+                <span className="max-w-full truncate px-0.5">
                   {item.shortLabel}
                 </span>
               </Link>
@@ -73,15 +70,18 @@ export function BottomNav() {
               className={cn(
                 ITEM_CLASS,
                 "w-full",
-                moreActive ? "text-foreground" : "text-muted-foreground",
+                moreActive
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:bg-muted/70",
               )}
             >
-              <Ellipsis className="size-5" strokeWidth={1.8} aria-hidden />
+              <Ellipsis className="size-5" strokeWidth={1.9} aria-hidden />
               <span>Lainnya</span>
             </SheetTrigger>
             <SheetContent
               side="bottom"
-              className="max-h-[85dvh] overflow-y-auto rounded-t-sm"
+              className="max-h-[85dvh] rounded-t-[2rem]"
+              onDismiss={() => setOpen(false)}
             >
               <SheetHeader>
                 <SheetTitle className="font-heading">Menu</SheetTitle>
@@ -89,10 +89,10 @@ export function BottomNav() {
                   Semua halaman RUPIA
                 </SheetDescription>
               </SheetHeader>
-              <div className="space-y-5 px-4 pb-6">
+              <div className="space-y-6 px-1 pb-4">
                 {NAV_GROUPS.map((group) => (
                   <div key={group}>
-                    <p className="mb-2 text-[10px] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
+                    <p className="mb-2 px-2 text-[11px] font-semibold tracking-[0.04em] text-muted-foreground">
                       {group}
                     </p>
                     <ul className="space-y-0.5">
@@ -107,17 +107,26 @@ export function BottomNav() {
                                 onClick={() => setOpen(false)}
                                 aria-current={active ? "page" : undefined}
                                 className={cn(
-                                  "flex min-h-11 items-center gap-3 border-l-2 px-3 text-sm font-medium transition-colors",
+                                  "flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[15px] transition-colors",
                                   active
-                                    ? "border-foreground bg-muted text-foreground"
-                                    : "border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                                    ? "bg-primary/10 font-semibold text-primary"
+                                    : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
                                 )}
                               >
-                                <Icon
-                                  className="size-4"
-                                  strokeWidth={1.6}
-                                  aria-hidden
-                                />
+                                <span
+                                  className={cn(
+                                    "flex size-8 items-center justify-center rounded-xl",
+                                    active
+                                      ? "bg-primary text-primary-foreground"
+                                      : "bg-muted text-muted-foreground",
+                                  )}
+                                >
+                                  <Icon
+                                    className="size-4"
+                                    strokeWidth={active ? 2.1 : 1.7}
+                                    aria-hidden
+                                  />
+                                </span>
                                 {item.label}
                               </Link>
                             </li>

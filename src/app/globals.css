@@ -9,7 +9,20 @@
   Sengaja menghindari gradien, glow, glassmorphism, dan sudut membulat besar.
 */
 :root {
-  --radius: 0.375rem;
+  --radius: 1rem;
+
+  /* Motion: cepat untuk feedback, lembut untuk permukaan. */
+  --ease-out-quart: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-press: cubic-bezier(0.2, 0, 0, 1);
+  --duration-press: 120ms;
+  --duration-surface: 240ms;
+
+  /* Depth: bayangan tipis seperti material Apple, bukan glow. */
+  --shadow-card:
+    0 1px 2px rgb(18 35 27 / 0.04), 0 16px 40px -28px rgb(18 35 27 / 0.28);
+  --shadow-float:
+    0 1px 2px rgb(18 35 27 / 0.06), 0 24px 64px -28px rgb(18 35 27 / 0.35);
+  --shadow-material: 0 1px 0 rgb(255 255 255 / 0.55) inset;
 
   /* Warna merek (tetap) */
   --forest: #1d3b2f;
@@ -18,28 +31,28 @@
   --soft-orange: #b4553a;
   --muted-red: #a6402f;
 
-  /* Semantik: terang (kertas hijau) */
-  --background: #dce9d4;
-  --foreground: #12231b;
-  --card: #f4faf0;
-  --card-foreground: #12231b;
-  --popover: #fafdf7;
-  --popover-foreground: #12231b;
-  --primary: #1b6b4a;
-  --primary-foreground: #f0f7ec;
-  --secondary: #cbdfc2;
-  --secondary-foreground: #12231b;
-  --muted: #d2e3c9;
-  --muted-foreground: #46594c;
-  --accent: #bfd7b2;
-  --accent-foreground: #143828;
+  /* Semantik: terang, bersih, sedikit hijau seperti kertas. */
+  --background: #eef3ea;
+  --foreground: #13251b;
+  --card: #ffffff;
+  --card-foreground: #13251b;
+  --popover: #ffffff;
+  --popover-foreground: #13251b;
+  --primary: #1f6b4a;
+  --primary-foreground: #f7fbf4;
+  --secondary: #e4ede0;
+  --secondary-foreground: #183225;
+  --muted: #e9f0e5;
+  --muted-foreground: #5d6f62;
+  --accent: #dcebd5;
+  --accent-foreground: #173c2a;
   --destructive: #a6402f;
   --destructive-foreground: #fff9f4;
-  --border: #b8cbae;
-  --input: #a8bf9d;
+  --border: #d9e3d4;
+  --input: #d3dfcd;
   --ring: #2f8a5f;
 
-  --chart-1: #1b6b4a;
+  --chart-1: #1f6b4a;
   --chart-2: #4f8a68;
   --chart-3: #8faf7c;
   --chart-4: #b4553a;
@@ -47,35 +60,41 @@
 
   /* Status keuangan */
   --income: #2f6b4f;
-  --income-soft: #d6e7d2;
+  --income-soft: #e1efe0;
   --expense: #a6402f;
-  --expense-soft: #f1dad3;
+  --expense-soft: #fae8e2;
   --warning: #8a5a1e;
-  --warning-soft: #f1e2c9;
+  --warning-soft: #f7edd9;
 }
 
-/* Tema gelap default: hutan pinus, bukan slate + neon emerald. */
+/* Tema gelap default: hutan pinus malam, tetap tenang. */
 .dark {
   color-scheme: dark;
 
-  --background: #0f2218;
-  --foreground: #e7efe1;
-  --card: #153021;
-  --card-foreground: #e7efe1;
-  --popover: #193726;
-  --popover-foreground: #e7efe1;
+  --shadow-card:
+    0 1px 2px rgb(0 0 0 / 0.28), 0 18px 48px -30px rgb(0 0 0 / 0.75);
+  --shadow-float:
+    0 1px 2px rgb(0 0 0 / 0.35), 0 28px 72px -32px rgb(0 0 0 / 0.85);
+  --shadow-material: 0 1px 0 rgb(255 255 255 / 0.06) inset;
+
+  --background: #0a1610;
+  --foreground: #e9f0e5;
+  --card: #12251a;
+  --card-foreground: #e9f0e5;
+  --popover: #172b1e;
+  --popover-foreground: #e9f0e5;
   --primary: #8fc4a3;
-  --primary-foreground: #0f2218;
-  --secondary: #1d3a29;
-  --secondary-foreground: #dde9d6;
-  --muted: #182f20;
-  --muted-foreground: #a6b8aa;
-  --accent: #234430;
+  --primary-foreground: #0a1610;
+  --secondary: #1a3324;
+  --secondary-foreground: #dce9d6;
+  --muted: #162a1d;
+  --muted-foreground: #9db2a3;
+  --accent: #1f3d2c;
   --accent-foreground: #e4efde;
   --destructive: #d98b78;
   --destructive-foreground: #1a0f0b;
-  --border: #2e4b38;
-  --input: #3a5b46;
+  --border: #284232;
+  --input: #34513d;
   --ring: #8fc4a3;
 
   --chart-1: #8fc4a3;
@@ -85,11 +104,11 @@
   --chart-5: #d9b06a;
 
   --income: #8fc4a3;
-  --income-soft: rgba(143, 196, 163, 0.12);
+  --income-soft: rgb(143 196 163 / 0.12);
   --expense: #d98b78;
-  --expense-soft: rgba(217, 139, 120, 0.12);
+  --expense-soft: rgb(217 139 120 / 0.12);
   --warning: #d9b06a;
-  --warning-soft: rgba(217, 176, 106, 0.12);
+  --warning-soft: rgb(217 176 106 / 0.12);
 }
 
 @theme inline {
@@ -136,8 +155,17 @@
   --radius-lg: calc(var(--radius) + 2px);
   --radius-xl: calc(var(--radius) + 4px);
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-heading:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-brand: var(--font-fraunces), ui-serif, Georgia, serif;
+}
+
+@utility font-brand {
+  font-family: var(--font-brand);
 }
 
 /* Angka finansial: tabular agar digit sejajar antar baris. */
@@ -168,11 +196,26 @@
 
   html {
     background-color: var(--background);
+    scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
   }
 
   body {
     @apply bg-background font-sans text-foreground antialiased;
+    min-height: 100dvh;
+    background-image:
+      radial-gradient(
+        1100px 680px at 100% -12%,
+        color-mix(in srgb, var(--primary) 9%, transparent),
+        transparent 62%
+      ),
+      radial-gradient(
+        900px 620px at -12% 108%,
+        color-mix(in srgb, var(--sage) 12%, transparent),
+        transparent 58%
+      );
+    background-attachment: fixed;
+    text-rendering: optimizeLegibility;
     font-feature-settings:
       "kern" 1,
       "liga" 1;
@@ -184,6 +227,25 @@
   h4 {
     @apply font-heading tracking-tight;
     font-optical-sizing: auto;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Feedback sentuh tidak menunggu click/touch-up. */
+  :where(button, a, [role="button"], summary) {
+    touch-action: manipulation;
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  :where(input, textarea, select) {
+    caret-color: var(--primary);
   }
 
   ::selection {
@@ -191,14 +253,92 @@
     color: var(--accent-foreground);
   }
 
+  /* Scroll edge: chrome terasa seperti kertas yang menaungi konten. */
+  [data-slot="app-header"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: 14px;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--background) 92%, transparent),
+      transparent
+    );
+  }
+
+  /*
+    Reduced motion bukan "tanpa feedback": hentikan gerak besar,
+    tetapi pertahankan cross-fade opacity agar perubahan state tetap terbaca.
+  */
   @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
     *,
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
     }
+
+    [data-slot="dialog-content"],
+    [data-slot="sheet-content"] {
+      transition-duration: 160ms !important;
+    }
+
+    /* Jangan hapus translate centering dialog; hanya matikan scale-nya. */
+    [data-slot="dialog-content"] {
+      scale: 1 !important;
+    }
+
+    [data-slot="sheet-content"] {
+      translate: 0 !important;
+    }
+
+    [data-slot="dialog-overlay"],
+    [data-slot="sheet-overlay"] {
+      transition-duration: 160ms !important;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    [data-slot="dialog-overlay"],
+    [data-slot="sheet-overlay"] {
+      backdrop-filter: none !important;
+      background-color: rgb(0 0 0 / 0.55);
+    }
+
+    [data-slot="app-header"],
+    [data-slot="app-sidebar"],
+    [data-slot="app-bottom-nav"] {
+      backdrop-filter: none !important;
+      background-color: var(--background) !important;
+    }
+  }
+}
+
+/* Di luar layer agar menang atas token :root yang unlayered. */
+@media (prefers-contrast: more) {
+  :root {
+    --border: #5f7a66;
+    --input: #5f7a66;
+    --muted-foreground: #2f4236;
+    --ring: #0d5c3a;
+  }
+
+  .dark {
+    --border: #6f8f7a;
+    --input: #6f8f7a;
+    --muted-foreground: #d3e0d5;
+    --ring: #b7dcc5;
+  }
+
+  [data-slot="dialog-content"],
+  [data-slot="sheet-content"] {
+    border-width: 2px;
   }
 }
