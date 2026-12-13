@@ -15,6 +15,7 @@ import {
 } from "@/features/dashboard/components/ledger-dashboard";
 import { RecurringIncomeSync } from "@/features/recurring-incomes/components/recurring-income-sync";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
+import { daysAgoKey } from "@/lib/date-utils";
 import { formatDate, formatShortDate, toDateKey } from "@/lib/format";
 import { isScheduleDueOn } from "@/lib/recurring";
 import { fetchAllRows } from "@/lib/supabase/paginate";
@@ -23,7 +24,17 @@ import type { Tables } from "@/types/db";
 
 export const metadata: Metadata = { title: "Ringkasan" };
 
-type TxRow = Tables<"transactions">;
+type TxRow = Pick<
+  Tables<"transactions">,
+  | "id"
+  | "type"
+  | "amount"
+  | "occurred_on"
+  | "note"
+  | "category_id"
+  | "account_id"
+  | "created_at"
+>;
 
 function shiftDateKey(dateKey: string, days: number): string {
   const [y, m, d] = dateKey.split("-").map(Number);
@@ -97,6 +108,9 @@ async function OverviewContent() {
     return null;
   }
 
+  // Grafik terpanjang hanya 1 tahun; jangan ambil seluruh riwayat.
+  const oneYearAgoKey = daysAgoKey(367);
+
   const [
     profileResult,
     balancesResult,
@@ -120,8 +134,11 @@ async function OverviewContent() {
     fetchAllRows((from, to) =>
       supabase
         .from("transactions")
-        .select("*")
+        .select(
+          "id, type, amount, occurred_on, note, category_id, account_id, created_at",
+        )
         .eq("user_id", userId)
+        .gte("occurred_on", oneYearAgoKey)
         .order("occurred_on", { ascending: false })
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
@@ -138,6 +155,7 @@ async function OverviewContent() {
         .from("goal_contributions")
         .select("goal_id, amount")
         .eq("user_id", userId)
+        .order("id", { ascending: true })
         .range(from, to),
     ),
     supabase

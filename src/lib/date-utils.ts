@@ -38,22 +38,12 @@ export function getTodayKey(timeZone: string = DEFAULT_TIMEZONE): string {
   return toProfileDateKey(new Date(), timeZone);
 }
 
-/**
- * Mengembalikan awal dan akhir bulan berjalan (YYYY-MM-DD) dalam zona waktu profil.
- */
-export function getCurrentMonthRange(timeZone: string = DEFAULT_TIMEZONE): {
-  startOfMonth: string;
-  endOfMonth: string;
-  today: string;
-} {
-  const today = getTodayKey(timeZone);
-  const [yearStr, monthStr] = today.split("-");
-  const year = Number(yearStr);
-  const month = Number(monthStr);
-
-  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const startOfMonth = `${yearStr}-${monthStr}-01`;
-  const endOfMonth = `${yearStr}-${monthStr}-${String(lastDay).padStart(2, "0")}`;
-
-  return { startOfMonth, endOfMonth, today };
+/** Kunci tanggal N hari lalu; berguna untuk membatasi query riwayat. */
+export function daysAgoKey(
+  days: number,
+  timeZone: string = DEFAULT_TIMEZONE,
+): string {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  return toProfileDateKey(date, timeZone);
 }

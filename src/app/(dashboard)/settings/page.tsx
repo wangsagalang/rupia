@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsClient } from "@/features/settings/components/settings-client";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/server";
+import { getMissingWhatsAppEnvKeys } from "@/lib/whatsapp/env";
 
 export const metadata: Metadata = { title: "Pengaturan" };
 
@@ -76,6 +77,7 @@ async function SettingsContent() {
         whatsappBotNumber={
           process.env.NEXT_PUBLIC_WHATSAPP_BOT_NUMBER?.trim() || null
         }
+        whatsappMissingEnv={getMissingWhatsAppEnvKeys()}
       />
     </div>
   );

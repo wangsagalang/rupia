@@ -34,7 +34,9 @@ export function HeroVisual() {
             {"  "}
             <span className="text-[var(--income)]">name</span>
             <span className="text-muted-foreground">:</span>{" "}
-            <span className="text-foreground">&quot;Rania Putri&quot;</span>
+            <span className="text-foreground">
+              &quot;Galang Satrio Wicaksono&quot;
+            </span>
             <span className="text-muted-foreground">,</span>
           </CodeLine>
           <CodeLine n="3">

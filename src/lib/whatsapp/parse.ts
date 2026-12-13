@@ -264,6 +264,13 @@ export function detectTransactionType(text: string): TransactionKind {
   return "expense";
 }
 
+/** Transfer, top up, dan tarik tunai bukan pengeluaran biasa. */
+export function isTransferMessage(text: string): boolean {
+  return /\b(transfer|top\s*up|isi saldo|tarik tunai|pindah dana)\b/i.test(
+    text,
+  );
+}
+
 export function parseTransactionMessage(
   text: string,
 ): ParsedTransaction | null {

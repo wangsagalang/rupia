@@ -35,15 +35,20 @@ type WhatsAppLink = {
 interface WhatsAppLinkCardProps {
   link: WhatsAppLink | null;
   botNumber: string | null;
+  missingEnv: string[];
+  timeZone: string;
   className?: string;
 }
 
 export function WhatsAppLinkCard({
   link,
   botNumber,
+  missingEnv,
+  timeZone,
   className,
 }: WhatsAppLinkCardProps) {
   const router = useRouter();
+  const isConfigured = missingEnv.length === 0;
   const [isPending, startTransition] = useTransition();
   const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(
     null,
@@ -98,12 +103,15 @@ export function WhatsAppLinkCard({
     <Card className={cn("xl:col-span-12", className)}>
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="flex size-10 items-center justify-center rounded-2xl border border-border/60 bg-background text-foreground">
+          <span className="flex size-10 items-center justify-center rounded-sm border border-border/60 bg-background text-foreground">
             <MessageCircle className="size-4" strokeWidth={1.6} aria-hidden />
           </span>
           <CardTitle className="font-heading">WhatsApp</CardTitle>
           <StatusBadge variant={link ? "income" : "neutral"}>
             {link ? "Terhubung" : "Belum terhubung"}
+          </StatusBadge>
+          <StatusBadge variant={isConfigured ? "sage" : "warning"}>
+            {isConfigured ? "Bot siap" : "Server belum siap"}
           </StatusBadge>
         </div>
         <CardDescription>
@@ -119,6 +127,34 @@ export function WhatsAppLinkCard({
           </p>
         ) : null}
 
+        {!isConfigured ? (
+          <div className="space-y-2 rounded-sm border border-[var(--warning)]/30 bg-[var(--warning-soft)] p-3.5">
+            <p className="text-xs font-semibold text-[var(--warning)]">
+              Bot belum bisa membalas pesan
+            </p>
+            <p className="text-[11px] leading-relaxed text-foreground/80">
+              Lengkapi environment berikut di{" "}
+              <code className="font-mono">.env.local</code> dan Vercel, lalu
+              redeploy. Tanpa ini webhook menolak pesan dengan status 503.
+            </p>
+            <ul className="flex flex-wrap gap-1.5">
+              {missingEnv.map((key) => (
+                <li
+                  key={key}
+                  className="rounded-sm border border-[var(--warning)]/30 bg-background px-2 py-0.5 font-mono text-[10px]"
+                >
+                  {key}
+                </li>
+              ))}
+            </ul>
+            <p className="text-[11px] leading-relaxed text-foreground/80">
+              Cara setup lengkap ada di{" "}
+              <code className="font-mono">docs/whatsapp-bot.md</code>, lalu cek
+              dengan <code className="font-mono">npm run wa:check</code>.
+            </p>
+          </div>
+        ) : null}
+
         {link ? (
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="space-y-1">
@@ -127,8 +163,8 @@ export function WhatsAppLinkCard({
               </p>
               <p className="font-mono text-lg">{link.phone}</p>
               <p className="text-xs text-muted-foreground">
-                Terhubung sejak {formatDate(link.createdAt)}. Coba kirim{" "}
-                <code className="font-mono">/saldo</code> atau{" "}
+                Terhubung sejak {formatDate(link.createdAt, timeZone)}. Coba
+                kirim <code className="font-mono">/saldo</code> atau{" "}
                 <code className="font-mono">makan 25rb</code>.
               </p>
             </div>
@@ -155,7 +191,11 @@ export function WhatsAppLinkCard({
                 .
               </p>
 
-              <Button type="button" disabled={isPending} onClick={createCode}>
+              <Button
+                type="button"
+                disabled={isPending || !isConfigured}
+                onClick={createCode}
+              >
                 {isPending ? (
                   <RefreshCw className="size-4 animate-spin" aria-hidden />
                 ) : (
@@ -163,6 +203,12 @@ export function WhatsAppLinkCard({
                 )}
                 {code ? "Buat kode baru" : "Buat kode tautan"}
               </Button>
+
+              {!isConfigured ? (
+                <p className="text-xs text-[var(--warning)]">
+                  Tombol aktif lagi setelah environment WhatsApp lengkap.
+                </p>
+              ) : null}
 
               {!botNumber ? (
                 <p className="text-xs text-[var(--warning)]">
@@ -176,7 +222,7 @@ export function WhatsAppLinkCard({
             </div>
 
             {code ? (
-              <div className="space-y-3 rounded-[1.25rem] border border-border/60 bg-background p-4">
+              <div className="space-y-3 rounded-sm border border-border/60 bg-background p-4">
                 <p className="text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
                   Kode tautan
                 </p>
@@ -209,7 +255,7 @@ export function WhatsAppLinkCard({
                     )}
                     {copied ? "Tersalin" : "Salin perintah"}
                   </Button>
-                  {chatUrl ? (
+                  {isConfigured && chatUrl ? (
                     <a
                       href={chatUrl}
                       target="_blank"
@@ -235,12 +281,12 @@ export function WhatsAppLinkCard({
           </div>
         )}
 
-        {chatUrl ? (
+        {isConfigured && chatUrl ? (
           <div className="flex flex-col gap-4 border-t border-border pt-4 sm:flex-row sm:items-center">
             <div
               role="img"
               aria-label="QR untuk membuka chat bot WhatsApp Rupia"
-              className="w-fit rounded-[1.25rem] border border-border/60 bg-white p-2"
+              className="w-fit rounded-sm border border-border/60 bg-white p-2"
             >
               <QRCodeSVG
                 value={chatUrl}
@@ -256,10 +302,12 @@ export function WhatsAppLinkCard({
                 Scan untuk membuka chat bot
               </p>
               <p className="text-[11px] leading-relaxed text-muted-foreground">
-                Buka kamera WhatsApp, arahkan ke QR, lalu kirim pesan yang sudah
-                terisi otomatis.
+                Scan dengan kamera HP, <strong>bukan</strong> dari menu{" "}
+                <em>Perangkat tertaut</em> di WhatsApp. QR ini hanya membuka
+                chat ke bot, bukan QR pairing perangkat — di menu tertaut akan
+                muncul &quot;QR tidak valid&quot;.
                 {code
-                  ? " QR ini sekalian membawa kode tautanmu."
+                  ? " Pesan /link dengan kode tautanmu sudah terisi otomatis."
                   : link
                     ? " QR ini membuka perintah /saldo."
                     : " QR ini membuka perintah /help."}

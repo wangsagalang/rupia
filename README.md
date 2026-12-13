@@ -47,4 +47,8 @@ QR bot bisa dibuat dari terminal:
 ```bash
 npm run wa:qr        # tampil di terminal
 npm run wa:qr:save   # simpan ke public/whatsapp-bot-qr.png
+npm run wa:check     # validasi env & nomor bot ke Graph API
 ```
+
+QR di atas hanya membuka chat bot, bukan QR pairing perangkat. Scan dengan kamera
+HP, jangan lewat menu **Perangkat tertaut** WhatsApp.

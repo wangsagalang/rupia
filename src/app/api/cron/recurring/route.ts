@@ -30,7 +30,20 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Gagal memproses." }, { status: 500 });
     }
 
-    return NextResponse.json({ created: data ?? 0 });
+    const { data: cleaned, error: cleanupError } = await supabase.rpc(
+      "cleanup_whatsapp_data",
+    );
+    if (cleanupError) {
+      console.error(
+        "[cron] cleanup WhatsApp gagal:",
+        cleanupError.code ?? cleanupError.message,
+      );
+    }
+
+    return NextResponse.json({
+      created: data ?? 0,
+      cleaned: cleaned ?? 0,
+    });
   } catch (error) {
     console.error("[cron] recurring error:", error);
     return NextResponse.json({ error: "Gagal memproses." }, { status: 500 });

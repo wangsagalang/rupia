@@ -24,16 +24,16 @@ export function PortfolioHeader() {
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-6 lg:px-8">
         <Link
           href="/portfolio"
-          className="flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          className="flex min-w-0 items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
-          <span className="flex size-9 items-center justify-center rounded-sm bg-primary font-heading text-sm font-semibold text-primary-foreground">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-primary font-heading text-sm font-semibold text-primary-foreground">
             {profile.initials}
           </span>
-          <span className="hidden flex-col leading-tight sm:flex">
-            <span className="font-heading text-sm font-semibold">
+          <span className="hidden min-w-0 flex-col leading-tight sm:flex">
+            <span className="truncate font-heading text-sm font-semibold">
               {profile.name}
             </span>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="truncate text-[11px] text-muted-foreground">
               {profile.role}
             </span>
           </span>

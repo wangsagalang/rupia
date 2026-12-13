@@ -10,9 +10,11 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types tests/run-tests.mjs",
     "db:types": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/gen-types.ps1",
     "wa:qr": "node scripts/whatsapp-qr.mjs",
-    "wa:qr:save": "node scripts/whatsapp-qr.mjs --save"
+    "wa:qr:save": "node scripts/whatsapp-qr.mjs --save",
+    "wa:check": "node scripts/whatsapp-check.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -21,7 +23,6 @@
     "@supabase/supabase-js": "^2.120.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "cn": "^0.5.2",
     "lucide-react": "^1.86.0",
     "next": "16.5.0",
     "next-themes": "^0.4.6",
@@ -29,9 +30,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "^7.92.0",
-    "recharts": "^3.11.3",
     "server-only": "^0.0.1",
-    "shadcn": "^4.23.1",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",
     "tw-animate-css": "^1.4.0",

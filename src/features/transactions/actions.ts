@@ -1,8 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { failure, success, type ActionResult } from "@/lib/action-result";
+import {
+  failure,
+  success,
+  type ActionFailure,
+  type ActionResult,
+} from "@/lib/action-result";
+import { fetchAllRows } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
+import type { Tables } from "@/types/db";
 import {
   createTransactionSchema,
   updateTransactionSchema,
@@ -29,6 +36,33 @@ function revalidateFinanceRoutes() {
   revalidatePath("/calendar");
   revalidatePath("/reports");
   revalidatePath("/financial-journey");
+}
+
+export type LoadAllTransactionsResult =
+  { ok: true; transactions: Tables<"transactions">[] } | ActionFailure;
+
+/** Dipakai tombol "Muat semua riwayat"; halaman awal hanya memuat 1.000 terbaru. */
+export async function loadAllTransactionsAction(): Promise<LoadAllTransactionsResult> {
+  const { supabase, userId } = await getAuthenticatedUserId();
+  if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
+
+  const { data, error } = await fetchAllRows((from, to) =>
+    supabase
+      .from("transactions")
+      .select("*")
+      .eq("user_id", userId)
+      .order("occurred_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, to),
+  );
+
+  if (error) {
+    console.error("[transactions] gagal memuat semua riwayat:", error.code);
+    return failure("Riwayat lengkap gagal dimuat. Coba lagi.");
+  }
+
+  return { ok: true, transactions: data };
 }
 
 export async function createTransactionAction(

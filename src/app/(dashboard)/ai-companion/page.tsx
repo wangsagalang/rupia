@@ -11,6 +11,7 @@ import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { summarizeMonthlyCashflow } from "@/lib/finance-queries";
 import { toDateKey } from "@/lib/format";
 import { fetchAllRows } from "@/lib/supabase/paginate";
+import { daysAgoKey } from "@/lib/date-utils";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Asisten AI" };
@@ -25,6 +26,8 @@ async function AiCompanionContent() {
   if (!userId) {
     return null;
   }
+
+  const thirtyOneDaysAgoKey = daysAgoKey(31);
 
   const [
     { data: latestConv, error: convError },
@@ -51,6 +54,7 @@ async function AiCompanionContent() {
           "id, account_id, transfer_account_id, type, amount, occurred_on",
         )
         .eq("user_id", userId)
+        .gte("occurred_on", thirtyOneDaysAgoKey)
         .order("occurred_on", { ascending: false })
         .order("id", { ascending: false })
         .range(from, to),

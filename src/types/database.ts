@@ -774,6 +774,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      cleanup_whatsapp_data: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       is_valid_timezone: { Args: { tz: string }; Returns: boolean }
       process_all_due_recurring_incomes: {
         Args: Record<PropertyKey, never>

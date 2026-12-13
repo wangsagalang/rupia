@@ -26,3 +26,26 @@ export function hasWhatsAppWebhookConfig(config: WhatsAppConfig): boolean {
     config.appSecret,
   );
 }
+
+export const WHATSAPP_ENV_KEYS = [
+  "WHATSAPP_VERIFY_TOKEN",
+  "WHATSAPP_ACCESS_TOKEN",
+  "WHATSAPP_PHONE_NUMBER_ID",
+  "WHATSAPP_APP_SECRET",
+  "NEXT_PUBLIC_WHATSAPP_BOT_NUMBER",
+] as const;
+
+/** Daftar env WhatsApp yang belum diisi, untuk ditampilkan di Pengaturan. */
+export function getMissingWhatsAppEnvKeys(): string[] {
+  const config = getWhatsAppConfig();
+  const filled: Record<(typeof WHATSAPP_ENV_KEYS)[number], string> = {
+    WHATSAPP_VERIFY_TOKEN: config.verifyToken,
+    WHATSAPP_ACCESS_TOKEN: config.accessToken,
+    WHATSAPP_PHONE_NUMBER_ID: config.phoneNumberId,
+    WHATSAPP_APP_SECRET: config.appSecret,
+    NEXT_PUBLIC_WHATSAPP_BOT_NUMBER:
+      process.env.NEXT_PUBLIC_WHATSAPP_BOT_NUMBER?.trim() ?? "",
+  };
+
+  return WHATSAPP_ENV_KEYS.filter((key) => !filled[key]);
+}

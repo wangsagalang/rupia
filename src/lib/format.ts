@@ -98,24 +98,6 @@ export function formatShortDate(
   return formatInZone(value, { day: "numeric", month: "short" }, timeZone);
 }
 
-export function formatDateTime(
-  value: DateInput,
-  timeZone: string = DEFAULT_TIMEZONE,
-): string {
-  return formatInZone(
-    value,
-    {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    },
-    timeZone,
-  );
-}
-
 export function formatMonthYear(
   value: DateInput,
   timeZone: string = DEFAULT_TIMEZONE,

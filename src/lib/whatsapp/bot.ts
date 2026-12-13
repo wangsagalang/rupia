@@ -4,6 +4,7 @@ import { formatCurrency, formatMonthYear, toDateKey } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hashLinkCode } from "./codes";
 import {
+  isTransferMessage,
   matchAccountId,
   matchCategoryId,
   normalizePhone,
@@ -479,8 +480,8 @@ export async function handleWhatsAppMessage(
     return monthlyReport(admin, userId);
   if (/^\/?(akun|rekening)\b/.test(lower)) return accountList(admin, userId);
 
-  if (/\btransfer\b/.test(lower)) {
-    return "Transfer antar rekening belum didukung lewat WhatsApp. Catat di web, ya.";
+  if (isTransferMessage(lower)) {
+    return "Transfer antar rekening, top up, dan tarik tunai belum didukung lewat WhatsApp. Catat di web, ya.";
   }
 
   return recordTransaction(admin, userId, text, message.messageId);

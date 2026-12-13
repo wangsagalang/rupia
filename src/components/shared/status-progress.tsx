@@ -70,7 +70,7 @@ export function StatusProgress({
 
       <div
         role="progressbar"
-        aria-valuenow={actualPercent}
+        aria-valuenow={Math.min(100, actualPercent)}
         aria-valuemin={0}
         aria-valuemax={100}
         className="h-2 w-full overflow-hidden rounded-full bg-muted"

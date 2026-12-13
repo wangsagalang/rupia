@@ -66,13 +66,22 @@ export function DailyCashflowTable({
                   <th scope="col" className="py-2.5 pr-4 font-medium">
                     Tanggal
                   </th>
-                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
+                  <th
+                    scope="col"
+                    className="px-4 py-2.5 text-right font-medium"
+                  >
                     Masuk
                   </th>
-                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
+                  <th
+                    scope="col"
+                    className="px-4 py-2.5 text-right font-medium"
+                  >
                     Keluar
                   </th>
-                  <th scope="col" className="py-2.5 pl-4 text-right font-medium">
+                  <th
+                    scope="col"
+                    className="py-2.5 pl-4 text-right font-medium"
+                  >
                     Bersih
                   </th>
                 </tr>

@@ -8,7 +8,6 @@ import { RecurringIncomesSection } from "@/features/recurring-incomes/components
 import { TransactionsClient } from "@/features/transactions/components/transactions-client";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { toDateKey } from "@/lib/format";
-import { fetchAllRows } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 
 async function TransactionsContent() {
@@ -20,39 +19,38 @@ async function TransactionsContent() {
 
   if (!userId) return null;
 
-  const [
-    { data: profile, error: profileError },
-    { data: accounts, error: accountsError },
-    { data: categories, error: categoriesError },
-    { data: transactions, error: txError },
-  ] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("currency, timezone")
-      .eq("id", userId)
-      .maybeSingle(),
-    supabase
-      .from("accounts")
-      .select("*")
-      .eq("user_id", userId)
-      .eq("is_archived", false)
-      .order("name", { ascending: true }),
-    supabase
-      .from("categories")
-      .select("*")
-      .eq("is_archived", false)
-      .order("name", { ascending: true }),
-    fetchAllRows((from, to) =>
+  const [profileResult, accountsResult, categoriesResult, transactionsResult] =
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .select("currency, timezone")
+        .eq("id", userId)
+        .maybeSingle(),
+      supabase
+        .from("accounts")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("is_archived", false)
+        .order("name", { ascending: true }),
+      supabase
+        .from("categories")
+        .select("*")
+        .eq("is_archived", false)
+        .order("name", { ascending: true }),
       supabase
         .from("transactions")
-        .select("*")
+        .select("*", { count: "exact" })
         .eq("user_id", userId)
         .order("occurred_on", { ascending: false })
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
-        .range(from, to),
-    ),
-  ]);
+        .range(0, 999),
+    ]);
+
+  const { data: profile, error: profileError } = profileResult;
+  const { data: accounts, error: accountsError } = accountsResult;
+  const { data: categories, error: categoriesError } = categoriesResult;
+  const { data: transactions, error: txError } = transactionsResult;
 
   if (profileError || accountsError || categoriesError || txError) {
     return (
@@ -66,6 +64,7 @@ async function TransactionsContent() {
   const accountList = accounts ?? [];
   const categoryList = categories ?? [];
   const transactionList = transactions ?? [];
+  const hasMore = (transactionsResult.count ?? 0) > transactionList.length;
   const timeZone = profile?.timezone ?? DEFAULT_TIMEZONE;
   const today = toDateKey(new Date(), timeZone) ?? "";
   const defaultCurrency = profile?.currency ?? "IDR";
@@ -75,7 +74,8 @@ async function TransactionsContent() {
       <TransactionsClient
         accounts={accountList}
         categories={categoryList}
-        transactions={transactionList}
+        initialTransactions={transactionList}
+        initialHasMore={hasMore}
         defaultCurrency={defaultCurrency}
         today={today}
       />

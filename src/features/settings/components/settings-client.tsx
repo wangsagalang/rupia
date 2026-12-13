@@ -70,12 +70,14 @@ interface SettingsClientProps {
   profile: ProfileRow;
   whatsappLink: { phone: string; createdAt: string } | null;
   whatsappBotNumber: string | null;
+  whatsappMissingEnv: string[];
 }
 
 export function SettingsClient({
   profile,
   whatsappLink,
   whatsappBotNumber,
+  whatsappMissingEnv,
 }: SettingsClientProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -313,7 +315,7 @@ export function SettingsClient({
           <div className="flex items-center justify-between gap-2">
             <span className="text-muted-foreground">Bergabung sejak</span>
             <span className="font-medium">
-              {formatDate(profile.created_at)}
+              {formatDate(profile.created_at, profile.timezone)}
             </span>
           </div>
         </CardContent>
@@ -368,6 +370,8 @@ export function SettingsClient({
       <WhatsAppLinkCard
         link={whatsappLink}
         botNumber={whatsappBotNumber}
+        missingEnv={whatsappMissingEnv}
+        timeZone={profile.timezone}
         className="xl:col-span-12"
       />
     </div>

@@ -622,7 +622,7 @@ export function LedgerDashboard({
                             </p>
                           </div>
                         </div>
-                        <p className="mt-3 truncate amount text-lg">
+                        <p className="mt-3 amount text-base leading-snug break-words sm:text-lg">
                           {formatCurrency(account.balance, {
                             currency: account.currency,
                           })}

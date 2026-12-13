@@ -21,7 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: { absolute: "Rania Putri — Full-stack Developer & UI Engineer" },
+  title: { absolute: `${profile.name} — ${profile.role}` },
   description: profile.intro,
 };
 

@@ -11,6 +11,7 @@ import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { summarizeMonthlyCashflow } from "@/lib/finance-queries";
 import { toDateKey } from "@/lib/format";
 import { fetchAllRows } from "@/lib/supabase/paginate";
+import { daysAgoKey } from "@/lib/date-utils";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Kalender Keuangan" };
@@ -26,6 +27,8 @@ async function CalendarContent() {
     return null;
   }
 
+  const threeYearsAgoKey = daysAgoKey(3 * 367);
+
   const [
     { data: transactions, error: txError },
     { data: accounts, error: accountsError },
@@ -36,6 +39,7 @@ async function CalendarContent() {
         .from("transactions")
         .select("id, type, amount, occurred_on, note, account_id")
         .eq("user_id", userId)
+        .gte("occurred_on", threeYearsAgoKey)
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(from, to),

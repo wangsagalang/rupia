@@ -4,4 +4,8 @@ package-lock.json
 public
 next-env.d.ts
 
+# installed assistant skills (local tooling, not app source)
+.opencode/
+.agents/
+
 src/types/database.ts

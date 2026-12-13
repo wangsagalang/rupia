@@ -9,6 +9,7 @@ import { BudgetsClient } from "@/features/budgets/components/budgets-client";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { toDateKey } from "@/lib/format";
 import { fetchAllRows } from "@/lib/supabase/paginate";
+import { daysAgoKey } from "@/lib/date-utils";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Anggaran" };
@@ -23,6 +24,8 @@ async function BudgetsContent() {
   if (!userId) {
     return null;
   }
+
+  const oneYearAgoKey = daysAgoKey(367);
 
   const [
     { data: budgets, error: budgetsError },
@@ -47,6 +50,7 @@ async function BudgetsContent() {
         .select("id, amount, category_id, occurred_on")
         .eq("user_id", userId)
         .eq("type", "expense")
+        .gte("occurred_on", oneYearAgoKey)
         .order("occurred_on", { ascending: false })
         .order("id", { ascending: false })
         .range(from, to),

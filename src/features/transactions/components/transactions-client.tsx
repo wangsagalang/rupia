@@ -45,6 +45,7 @@ import { FormNotice, type Notice } from "@/features/auth/components/auth-ui";
 import {
   createTransactionAction,
   deleteTransactionAction,
+  loadAllTransactionsAction,
   updateTransactionAction,
 } from "@/features/transactions/actions";
 import { applyFieldErrors } from "@/lib/forms";
@@ -69,7 +70,8 @@ const TYPE_LABELS: Record<TransactionRow["type"], string> = {
 interface TransactionsClientProps {
   accounts: AccountRow[];
   categories: CategoryRow[];
-  transactions: TransactionRow[];
+  initialTransactions: TransactionRow[];
+  initialHasMore: boolean;
   defaultCurrency: string;
   today: string;
 }
@@ -77,10 +79,16 @@ interface TransactionsClientProps {
 export function TransactionsClient({
   accounts,
   categories,
-  transactions,
+  initialTransactions,
+  initialHasMore,
   defaultCurrency,
   today,
 }: TransactionsClientProps) {
+  const [allTransactions, setAllTransactions] = useState<
+    TransactionRow[] | null
+  >(null);
+  const transactions = allTransactions ?? initialTransactions;
+  const hasMore = allTransactions === null ? initialHasMore : false;
   const [notice, setNotice] = useState<Notice | null>(null);
   const [filterType, setFilterType] = useState<"all" | TransactionRow["type"]>(
     "all",
@@ -230,6 +238,7 @@ export function TransactionsClient({
         return;
       }
       setNotice({ type: "success", text: result.message });
+      setAllTransactions(null);
       reset({
         type: values.type,
         accountId: values.accountId,
@@ -267,7 +276,20 @@ export function TransactionsClient({
         return;
       }
       setEditingTx(null);
+      setAllTransactions(null);
       setNotice({ type: "success", text: result.message });
+    });
+  };
+
+  const loadAllTransactions = () => {
+    setNotice(null);
+    startTransition(async () => {
+      const result = await loadAllTransactionsAction();
+      if (!result.ok) {
+        setNotice({ type: "error", text: result.error });
+        return;
+      }
+      setAllTransactions(result.transactions);
     });
   };
 
@@ -281,6 +303,7 @@ export function TransactionsClient({
         return;
       }
       setNotice({ type: "success", text: result.message });
+      setAllTransactions(null);
     });
   };
 
@@ -539,6 +562,23 @@ export function TransactionsClient({
 
           <div className="space-y-6 xl:col-span-8 2xl:col-span-9">
             {summaryCards}
+            {hasMore ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3 text-xs">
+                <span className="text-muted-foreground">
+                  Menampilkan 1.000 transaksi terbaru. Muat semua untuk mencari
+                  seluruh riwayat.
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={loadAllTransactions}
+                >
+                  Muat semua riwayat
+                </Button>
+              </div>
+            ) : null}
             <Card>
               <CardHeader className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
