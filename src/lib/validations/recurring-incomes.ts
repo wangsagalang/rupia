@@ -13,6 +13,7 @@ export const recurringIncomeSchema = z
     amount: z
       .number({ error: "Nominal harus berupa angka" })
       .finite("Nominal tidak valid")
+      .int("Nominal harus Rupiah bulat")
       .positive("Nominal harus lebih dari 0")
       .max(1_000_000_000_000, "Nominal terlalu besar"),
     accountId: z.string().min(1, "Pilih rekening tujuan"),

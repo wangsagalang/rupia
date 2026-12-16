@@ -1,4 +1,5 @@
 ﻿import { z } from "zod";
+import { isValidTimeZone } from "@/lib/date-utils";
 
 export const LIFE_STAGE_VALUES = [
   "high_school",
@@ -24,7 +25,8 @@ export const onboardingSchema = z.object({
     .string()
     .trim()
     .min(3, "Zona waktu wajib diisi")
-    .max(64, "Zona waktu terlalu panjang"),
+    .max(64, "Zona waktu terlalu panjang")
+    .refine(isValidTimeZone, "Zona waktu tidak dikenali"),
 });
 
 export type OnboardingValues = z.infer<typeof onboardingSchema>;

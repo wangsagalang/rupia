@@ -6,6 +6,7 @@ interface StatusProgressProps {
   warningThreshold?: number;
   label?: string;
   showBadge?: boolean;
+  mode?: "budget" | "goal";
   className?: string;
 }
 
@@ -15,6 +16,7 @@ export function StatusProgress({
   warningThreshold = 0.8,
   label,
   showBadge = true,
+  mode = "budget",
   className,
 }: StatusProgressProps) {
   const safeTarget = target > 0 ? target : 1;
@@ -26,25 +28,35 @@ export function StatusProgress({
     ratio >= 1 ? "exceeded" : ratio >= warningThreshold ? "warning" : "normal";
 
   const barColorClass =
-    state === "exceeded"
-      ? "bg-[var(--expense)]"
-      : state === "warning"
-        ? "bg-[var(--warning)]"
-        : "bg-[var(--income)]";
+    mode === "goal"
+      ? "bg-primary"
+      : state === "exceeded"
+        ? "bg-[var(--expense)]"
+        : state === "warning"
+          ? "bg-[var(--warning)]"
+          : "bg-[var(--income)]";
 
   const badgeClass =
-    state === "exceeded"
-      ? "bg-[var(--expense-soft)] text-[var(--expense)] border-[var(--expense)]/20"
-      : state === "warning"
-        ? "bg-[var(--warning-soft)] text-[var(--warning)] border-[var(--warning)]/25"
-        : "bg-[var(--income-soft)] text-[var(--income)] border-[var(--income)]/20";
+    mode === "goal"
+      ? "bg-primary/10 text-primary border-primary/20"
+      : state === "exceeded"
+        ? "bg-[var(--expense-soft)] text-[var(--expense)] border-[var(--expense)]/20"
+        : state === "warning"
+          ? "bg-[var(--warning-soft)] text-[var(--warning)] border-[var(--warning)]/25"
+          : "bg-[var(--income-soft)] text-[var(--income)] border-[var(--income)]/20";
 
   const defaultStatusLabel =
-    state === "exceeded"
-      ? "Melebihi batas"
-      : state === "warning"
-        ? "Mendekati batas"
-        : "Aman";
+    mode === "goal"
+      ? state === "exceeded"
+        ? "Tercapai"
+        : state === "warning"
+          ? "Hampir tercapai"
+          : "Berjalan"
+      : state === "exceeded"
+        ? "Melebihi batas"
+        : state === "warning"
+          ? "Mendekati batas"
+          : "Aman";
 
   return (
     <div className={cn("space-y-1.5", className)}>

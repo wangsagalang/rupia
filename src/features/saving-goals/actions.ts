@@ -1,8 +1,9 @@
 ﻿"use server";
 
-import { revalidatePath } from "next/cache";
 import { failure, success, type ActionResult } from "@/lib/action-result";
-import { createClient } from "@/lib/supabase/server";
+import { revalidateFinanceRoutes } from "@/lib/revalidate-finance";
+import { getAuthenticatedClient } from "@/lib/supabase/auth";
+import { fetchAllRows } from "@/lib/supabase/paginate";
 import {
   addGoalContributionSchema,
   createSavingGoalSchema,
@@ -12,16 +13,6 @@ import {
 import type { Tables } from "@/types/db";
 
 type GoalStatus = Tables<"saving_goals">["status"];
-
-async function getAuthenticatedUserId() {
-  const supabase = await createClient();
-  const { data: claimsData, error } = await supabase.auth.getClaims();
-  const userId =
-    !error && typeof claimsData?.claims?.sub === "string"
-      ? claimsData.claims.sub
-      : null;
-  return { supabase, userId };
-}
 
 export async function createSavingGoalAction(
   rawInput: CreateSavingGoalValues,
@@ -33,7 +24,7 @@ export async function createSavingGoalAction(
     });
   }
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
@@ -55,7 +46,7 @@ export async function createSavingGoalAction(
     return failure("Target tabungan gagal disimpan. Coba lagi.");
   }
 
-  revalidatePath("/saving-goals");
+  revalidateFinanceRoutes();
   return success("Target tabungan dibuat.");
 }
 
@@ -69,7 +60,7 @@ export async function addGoalContributionAction(
     });
   }
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
@@ -94,8 +85,7 @@ export async function addGoalContributionAction(
     return failure("Gagal mencatat setoran tabungan.");
   }
 
-  revalidatePath("/saving-goals");
-  revalidatePath("/overview");
+  revalidateFinanceRoutes();
   return success("Setoran tabungan ditambahkan.");
 }
 
@@ -107,9 +97,50 @@ export async function updateSavingGoalStatusAction(
     return failure("ID target tabungan tidak valid.");
   }
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
+  }
+
+  if (nextStatus === "completed") {
+    const [
+      { data: goal, error: goalError },
+      { data: contributions, error: contribError },
+    ] = await Promise.all([
+      supabase
+        .from("saving_goals")
+        .select("target_amount")
+        .eq("id", goalId)
+        .eq("user_id", userId)
+        .maybeSingle(),
+      fetchAllRows((from, to) =>
+        supabase
+          .from("goal_contributions")
+          .select("amount")
+          .eq("goal_id", goalId)
+          .eq("user_id", userId)
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
+    ]);
+
+    if (goalError || contribError) {
+      console.error(
+        "[saving-goals] gagal memeriksa progres target:",
+        (goalError ?? contribError)?.code,
+      );
+      return failure("Gagal memeriksa progres target. Coba lagi.");
+    }
+    if (!goal) {
+      return failure("Target tabungan tidak ditemukan.");
+    }
+    const saved = (contributions ?? []).reduce(
+      (sum, item) => sum + Number(item.amount || 0),
+      0,
+    );
+    if (saved < Number(goal.target_amount || 0)) {
+      return failure("Target belum tercapai. Tambah setoran dulu, ya.");
+    }
   }
 
   const { data: updated, error: updateError } = await supabase
@@ -136,7 +167,7 @@ export async function updateSavingGoalStatusAction(
     return failure("Gagal memperbarui status target tabungan.");
   }
 
-  revalidatePath("/saving-goals");
+  revalidateFinanceRoutes();
   return success("Status target diperbarui.");
 }
 
@@ -147,7 +178,7 @@ export async function deleteSavingGoalAction(
     return failure("ID target tabungan tidak valid.");
   }
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
@@ -172,6 +203,6 @@ export async function deleteSavingGoalAction(
     return failure("Gagal menghapus target tabungan.");
   }
 
-  revalidatePath("/saving-goals");
+  revalidateFinanceRoutes();
   return success("Target tabungan dihapus.");
 }

@@ -62,9 +62,17 @@ export function formatCurrency(
 
 type DateInput = Date | string | number;
 
+const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 function toDate(value: DateInput): Date | null {
   const date = value instanceof Date ? value : new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function displayZone(value: DateInput, timeZone: string): string {
+  return typeof value === "string" && DATE_ONLY_RE.test(value)
+    ? "UTC"
+    : timeZone;
 }
 
 function formatInZone(
@@ -87,7 +95,7 @@ export function formatDate(
   return formatInZone(
     value,
     { day: "numeric", month: "long", year: "numeric" },
-    timeZone,
+    displayZone(value, timeZone),
   );
 }
 
@@ -95,20 +103,29 @@ export function formatShortDate(
   value: DateInput,
   timeZone: string = DEFAULT_TIMEZONE,
 ): string {
-  return formatInZone(value, { day: "numeric", month: "short" }, timeZone);
+  return formatInZone(
+    value,
+    { day: "numeric", month: "short" },
+    displayZone(value, timeZone),
+  );
 }
 
 export function formatMonthYear(
   value: DateInput,
   timeZone: string = DEFAULT_TIMEZONE,
 ): string {
-  return formatInZone(value, { month: "long", year: "numeric" }, timeZone);
+  return formatInZone(
+    value,
+    { month: "long", year: "numeric" },
+    displayZone(value, timeZone),
+  );
 }
 
 export function toDateKey(
   value: DateInput,
   timeZone: string = DEFAULT_TIMEZONE,
 ): string | null {
+  if (typeof value === "string" && DATE_ONLY_RE.test(value)) return value;
   const date = toDate(value);
   if (!date) return null;
   return new Intl.DateTimeFormat("en-CA", {

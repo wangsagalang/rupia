@@ -41,7 +41,7 @@ export function AmountText({
   return (
     <span
       className={cn(
-        "inline-block amount whitespace-nowrap tabular-nums-finance",
+        "amount inline-block max-w-full [overflow-wrap:anywhere] tabular-nums-finance",
         TONE_CLASS[resolvedTone],
         className,
       )}

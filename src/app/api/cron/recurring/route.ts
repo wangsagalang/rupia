@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { safeEqualString } from "@/lib/security";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -15,7 +16,10 @@ export async function GET(request: NextRequest) {
   }
 
   const authorization = request.headers.get("authorization");
-  if (authorization !== `Bearer ${secret}`) {
+  if (
+    !authorization ||
+    !safeEqualString(authorization, `Bearer ${secret}`)
+  ) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 

@@ -119,7 +119,7 @@ function UnderlineTab({
       aria-selected={active}
       onClick={onClick}
       className={cn(
-        "min-h-9 border-b-2 px-0.5 pb-1.5 text-[11px] font-semibold tracking-[0.08em] uppercase transition-colors",
+        "min-h-11 border-b-2 px-0.5 pb-1.5 text-[11px] font-semibold tracking-[0.08em] uppercase transition-colors sm:min-h-9",
         active
           ? "border-foreground text-foreground"
           : "border-transparent text-muted-foreground hover:text-foreground",
@@ -371,7 +371,7 @@ export function LedgerDashboard({
           <p className="mt-3 text-sm text-muted-foreground">
             Halo, {userName}. Ini posisi terakhir yang tercatat.
           </p>
-          <p className="mt-1 amount text-5xl leading-none tracking-[-0.03em] text-foreground sm:text-6xl">
+          <p className="mt-1 amount max-w-full text-[clamp(2rem,8vw,3.75rem)] leading-none tracking-[-0.03em] break-words text-foreground">
             {formatCurrency(totalBalance, { currency })}
           </p>
           <p className="mt-3 flex flex-wrap items-baseline gap-2 text-xs text-muted-foreground">
@@ -399,7 +399,7 @@ export function LedgerDashboard({
               <Link
                 key={item.label}
                 href={item.href}
-                className="group inline-flex items-center gap-1 border-b border-transparent pb-0.5 text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase transition-colors hover:border-foreground hover:text-foreground"
+                className="group inline-flex min-h-11 items-center gap-1 border-b border-transparent pb-0.5 text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase transition-colors hover:border-foreground hover:text-foreground sm:min-h-0"
               >
                 {item.label}
                 <ArrowUpRight

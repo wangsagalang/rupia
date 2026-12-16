@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { failure, type ActionResult } from "@/lib/action-result";
 import { POST_AUTH_PATH } from "@/lib/auth/redirects";
-import { createClient } from "@/lib/supabase/server";
+import { revalidateFinanceRoutes } from "@/lib/revalidate-finance";
+import { getAuthenticatedClient } from "@/lib/supabase/auth";
 import {
   onboardingSchema,
   type OnboardingValues,
@@ -20,13 +21,7 @@ export async function completeOnboardingAction(
     });
   }
 
-  const supabase = await createClient();
-  const { data: claimsData, error: claimsError } =
-    await supabase.auth.getClaims();
-  const userId =
-    !claimsError && typeof claimsData?.claims?.sub === "string"
-      ? claimsData.claims.sub
-      : null;
+  const { supabase, userId } = await getAuthenticatedClient();
 
   if (!userId) {
     redirect("/login?next=/onboarding");
@@ -58,6 +53,6 @@ export async function completeOnboardingAction(
   }
 
   revalidatePath("/onboarding");
-  revalidatePath("/overview");
+  revalidateFinanceRoutes();
   redirect(POST_AUTH_PATH);
 }

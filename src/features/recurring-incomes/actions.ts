@@ -1,13 +1,16 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { shiftDateKey } from "@/lib/analytics/daily";
 import {
   failure,
   success,
   type ActionFailure,
   type ActionResult,
 } from "@/lib/action-result";
-import { createClient } from "@/lib/supabase/server";
+import { DEFAULT_TIMEZONE } from "@/lib/constants";
+import { toDateKey } from "@/lib/format";
+import { revalidateFinanceRoutes } from "@/lib/revalidate-finance";
+import { getAuthenticatedClient } from "@/lib/supabase/auth";
 import {
   recurringIncomeSchema,
   type RecurringIncomeValues,
@@ -15,28 +18,6 @@ import {
 
 export type ProcessResult =
   ActionFailure | { ok: true; message: string; created: number };
-
-async function getAuthenticatedUserId() {
-  const supabase = await createClient();
-  const { data: claimsData, error } = await supabase.auth.getClaims();
-  const userId =
-    !error && typeof claimsData?.claims?.sub === "string"
-      ? claimsData.claims.sub
-      : null;
-  return { supabase, userId };
-}
-
-function revalidateRecurringRoutes() {
-  revalidatePath("/overview");
-  revalidatePath("/transactions");
-  revalidatePath("/accounts");
-  revalidatePath("/saving-goals");
-  revalidatePath("/budgets");
-  revalidatePath("/analytics");
-  revalidatePath("/calendar");
-  revalidatePath("/reports");
-  revalidatePath("/financial-journey");
-}
 
 export async function upsertRecurringIncomeAction(
   rawInput: RecurringIncomeValues,
@@ -49,7 +30,7 @@ export async function upsertRecurringIncomeAction(
   }
   const d = parsed.data;
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
 
   const { data: account } = await supabase
@@ -127,7 +108,7 @@ export async function upsertRecurringIncomeAction(
     return failure("Jadwal gagal disimpan. Coba lagi.");
   }
 
-  revalidateRecurringRoutes();
+  revalidateFinanceRoutes();
   return success(
     d.id ? "Jadwal pemasukan diperbarui." : "Jadwal pemasukan ditambahkan.",
   );
@@ -139,12 +120,32 @@ export async function toggleRecurringIncomeAction(
 ): Promise<ActionResult> {
   if (!id || typeof id !== "string") return failure("ID jadwal tidak valid.");
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
+
+  const patch: { is_active: boolean; last_generated_on?: string } = {
+    is_active: nextActive,
+  };
+
+  if (nextActive) {
+    // Saat diaktifkan kembali, jangan mengejar hari-hari selama dijeda.
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("timezone")
+      .eq("id", userId)
+      .maybeSingle();
+    const todayKey = toDateKey(
+      new Date(),
+      profile?.timezone ?? DEFAULT_TIMEZONE,
+    );
+    if (todayKey) {
+      patch.last_generated_on = shiftDateKey(todayKey, -1);
+    }
+  }
 
   const { data: updated, error } = await supabase
     .from("recurring_incomes")
-    .update({ is_active: nextActive })
+    .update(patch)
     .eq("id", id)
     .eq("user_id", userId)
     .select("id")
@@ -162,7 +163,7 @@ export async function toggleRecurringIncomeAction(
     return failure("Gagal memperbarui status jadwal.");
   }
 
-  revalidateRecurringRoutes();
+  revalidateFinanceRoutes();
   return success(nextActive ? "Jadwal diaktifkan." : "Jadwal dijeda.");
 }
 
@@ -171,7 +172,7 @@ export async function skipTodayRecurringIncomeAction(
 ): Promise<ActionResult> {
   if (!id || typeof id !== "string") return failure("ID jadwal tidak valid.");
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
 
   const { data, error } = await supabase.rpc("skip_recurring_income_today", {
@@ -186,12 +187,12 @@ export async function skipTodayRecurringIncomeAction(
     return failure("Gagal melewati jadwal hari ini.");
   }
 
-  revalidateRecurringRoutes();
+  revalidateFinanceRoutes();
   return success("Jadwal hari ini dilewati.");
 }
 
 export async function processDueRecurringIncomesAction(): Promise<ProcessResult> {
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
 
   const { data, error } = await supabase.rpc("process_due_recurring_incomes");
@@ -204,7 +205,7 @@ export async function processDueRecurringIncomesAction(): Promise<ProcessResult>
   }
 
   const created = typeof data === "number" ? data : 0;
-  if (created > 0) revalidateRecurringRoutes();
+  if (created > 0) revalidateFinanceRoutes();
   return {
     ok: true,
     message: created > 0 ? `${created} pemasukan otomatis dicatat.` : "",
@@ -217,7 +218,7 @@ export async function deleteRecurringIncomeAction(
 ): Promise<ActionResult> {
   if (!id || typeof id !== "string") return failure("ID jadwal tidak valid.");
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
 
   const { data: deleted, error } = await supabase
@@ -240,6 +241,6 @@ export async function deleteRecurringIncomeAction(
     return failure("Gagal menghapus jadwal.");
   }
 
-  revalidateRecurringRoutes();
+  revalidateFinanceRoutes();
   return success("Jadwal dihapus. Transaksi yang sudah tercatat tetap ada.");
 }

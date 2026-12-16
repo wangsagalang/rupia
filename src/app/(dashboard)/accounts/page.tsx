@@ -2,8 +2,8 @@ import { ErrorState } from "@/components/shared/error-state";
 import type { AccountBalanceRow } from "@/lib/finance-queries";
 import type { Tables } from "@/types/db";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
-import { AccountsOverviewList } from "@/components/shared/accounts-overview-list";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AccountsClient } from "@/features/accounts/components/accounts-client";
@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Rekening" };
 
 async function AccountsContent() {
+  await connection();
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId =
@@ -53,12 +54,6 @@ async function AccountsContent() {
 
   return (
     <div className="space-y-6">
-      <AccountsOverviewList
-        accounts={
-          accountList as (Tables<"accounts"> & Partial<AccountBalanceRow>)[]
-        }
-        defaultCurrency={defaultCurrency}
-      />
       <AccountsClient
         accounts={
           accountList as (Tables<"accounts"> & Partial<AccountBalanceRow>)[]

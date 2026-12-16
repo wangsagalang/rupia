@@ -176,70 +176,74 @@ export function CalendarClient({
           </div>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted-foreground">
-            {WEEKDAYS.map((w) => (
-              <div key={w} className="py-1.5">
-                {w}
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-1 grid grid-cols-7 gap-1.5">
-            {cells.map((cell, idx) => {
-              if (!cell.day || !cell.iso) {
-                return (
-                  <div
-                    key={`empty-${idx}`}
-                    className="h-14 rounded-xl xl:h-20"
-                  />
-                );
-              }
-
-              const items = txByDate.get(cell.iso) ?? [];
-              const hasIncome = items.some((t) => t.type === "income");
-              const hasExpense = items.some((t) => t.type === "expense");
-              const isSelected = cell.iso === selectedDate;
-              const isToday = cell.iso === todayIso;
-
-              return (
-                <button
-                  key={cell.iso}
-                  type="button"
-                  aria-pressed={isSelected}
-                  aria-label={`${formatDate(cell.iso!, "UTC")}${isToday ? ", hari ini" : ""}${isSelected ? ", terpilih" : ""}${items.length > 0 ? `, ${items.length} transaksi` : ", tidak ada transaksi"}`}
-                  onClick={() => setSelectedDate(cell.iso!)}
-                  className={`flex h-14 flex-col items-center justify-between rounded-xl border p-1.5 text-xs transition-colors xl:h-20 ${
-                    isSelected
-                      ? "border-primary bg-primary/10 font-semibold"
-                      : isToday
-                        ? "border-primary/50 bg-muted/40"
-                        : "border-border hover:bg-muted/50"
-                  }`}
-                >
-                  <span>{cell.day}</span>
-                  <div className="flex items-center gap-1">
-                    {hasIncome ? (
-                      <span
-                        className="size-1.5 rounded-full bg-income"
-                        title="Ada pemasukan"
-                      />
-                    ) : null}
-                    {hasExpense ? (
-                      <span
-                        className="size-1.5 rounded-full bg-expense"
-                        title="Ada pengeluaran"
-                      />
-                    ) : null}
-                    {!hasIncome && !hasExpense && items.length > 0 ? (
-                      <span
-                        className="size-1.5 rounded-full bg-muted-foreground"
-                        title="Ada transfer"
-                      />
-                    ) : null}
+          <div className="overflow-x-auto pb-1">
+            <div className="min-w-[332px] sm:min-w-0">
+              <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted-foreground">
+                {WEEKDAYS.map((w) => (
+                  <div key={w} className="py-1.5">
+                    {w}
                   </div>
-                </button>
-              );
-            })}
+                ))}
+              </div>
+
+              <div className="mt-1 grid grid-cols-7 gap-1 sm:gap-1.5">
+                {cells.map((cell, idx) => {
+                  if (!cell.day || !cell.iso) {
+                    return (
+                      <div
+                        key={`empty-${idx}`}
+                        className="h-14 rounded-xl xl:h-20"
+                      />
+                    );
+                  }
+
+                  const items = txByDate.get(cell.iso) ?? [];
+                  const hasIncome = items.some((t) => t.type === "income");
+                  const hasExpense = items.some((t) => t.type === "expense");
+                  const isSelected = cell.iso === selectedDate;
+                  const isToday = cell.iso === todayIso;
+
+                  return (
+                    <button
+                      key={cell.iso}
+                      type="button"
+                      aria-pressed={isSelected}
+                      aria-label={`${formatDate(cell.iso!, "UTC")}${isToday ? ", hari ini" : ""}${isSelected ? ", terpilih" : ""}${items.length > 0 ? `, ${items.length} transaksi` : ", tidak ada transaksi"}`}
+                      onClick={() => setSelectedDate(cell.iso!)}
+                      className={`flex h-14 flex-col items-center justify-between rounded-xl border p-1.5 text-xs transition-colors xl:h-20 ${
+                        isSelected
+                          ? "border-primary bg-primary/10 font-semibold"
+                          : isToday
+                            ? "border-primary/50 bg-muted/40"
+                            : "border-border hover:bg-muted/50"
+                      }`}
+                    >
+                      <span>{cell.day}</span>
+                      <div className="flex items-center gap-1">
+                        {hasIncome ? (
+                          <span
+                            className="size-1.5 rounded-full bg-income"
+                            title="Ada pemasukan"
+                          />
+                        ) : null}
+                        {hasExpense ? (
+                          <span
+                            className="size-1.5 rounded-full bg-expense"
+                            title="Ada pengeluaran"
+                          />
+                        ) : null}
+                        {!hasIncome && !hasExpense && items.length > 0 ? (
+                          <span
+                            className="size-1.5 rounded-full bg-muted-foreground"
+                            title="Ada transfer"
+                          />
+                        ) : null}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>

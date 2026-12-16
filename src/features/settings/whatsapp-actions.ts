@@ -7,7 +7,7 @@ import {
   type ActionResult,
   type ActionFailure,
 } from "@/lib/action-result";
-import { createClient } from "@/lib/supabase/server";
+import { getAuthenticatedClient } from "@/lib/supabase/auth";
 import { generateLinkCode, hashLinkCode } from "@/lib/whatsapp/codes";
 
 export type WhatsAppLinkCodeResult =
@@ -15,18 +15,8 @@ export type WhatsAppLinkCodeResult =
 
 const LINK_CODE_TTL_MS = 15 * 60 * 1_000;
 
-async function getUserId() {
-  const supabase = await createClient();
-  const { data: claimsData, error } = await supabase.auth.getClaims();
-  const userId =
-    !error && typeof claimsData?.claims?.sub === "string"
-      ? claimsData.claims.sub
-      : null;
-  return { supabase, userId };
-}
-
 export async function createWhatsAppLinkCodeAction(): Promise<WhatsAppLinkCodeResult> {
-  const { supabase, userId } = await getUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
 
   const code = generateLinkCode();
@@ -65,7 +55,7 @@ export async function createWhatsAppLinkCodeAction(): Promise<WhatsAppLinkCodeRe
 }
 
 export async function unlinkWhatsAppAction(): Promise<ActionResult> {
-  const { supabase, userId } = await getUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
 
   const { error } = await supabase

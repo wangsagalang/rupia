@@ -1,8 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { failure, success, type ActionResult } from "@/lib/action-result";
-import { createClient } from "@/lib/supabase/server";
+import { revalidateFinanceRoutes } from "@/lib/revalidate-finance";
+import { getAuthenticatedClient } from "@/lib/supabase/auth";
 import {
   createBudgetSchema,
   updateBudgetSchema,
@@ -10,15 +10,8 @@ import {
   type UpdateBudgetValues,
 } from "@/lib/validations/budgets";
 
-async function getAuthenticatedUserId() {
-  const supabase = await createClient();
-  const { data: claimsData, error } = await supabase.auth.getClaims();
-  const userId =
-    !error && typeof claimsData?.claims?.sub === "string"
-      ? claimsData.claims.sub
-      : null;
-  return { supabase, userId };
-}
+const DUPLICATE_BUDGET_MESSAGE =
+  "Anggaran aktif untuk kategori dan periode itu sudah ada.";
 
 export async function createBudgetAction(
   rawInput: CreateBudgetValues,
@@ -30,7 +23,7 @@ export async function createBudgetAction(
     });
   }
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
@@ -46,6 +39,9 @@ export async function createBudgetAction(
   });
 
   if (insertError) {
+    if (insertError.code === "23505") {
+      return failure(DUPLICATE_BUDGET_MESSAGE);
+    }
     console.error(
       "[budgets] gagal membuat anggaran:",
       insertError.code ?? insertError.message,
@@ -53,8 +49,7 @@ export async function createBudgetAction(
     return failure("Anggaran gagal disimpan. Coba lagi.");
   }
 
-  revalidatePath("/budgets");
-  revalidatePath("/overview");
+  revalidateFinanceRoutes();
   return success("Anggaran ditambahkan.");
 }
 
@@ -68,7 +63,7 @@ export async function updateBudgetAction(
     });
   }
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
@@ -92,6 +87,9 @@ export async function updateBudgetAction(
   }
 
   if (updateError) {
+    if (updateError.code === "23505") {
+      return failure(DUPLICATE_BUDGET_MESSAGE);
+    }
     console.error(
       "[budgets] gagal memperbarui anggaran:",
       updateError.code ?? updateError.message,
@@ -99,8 +97,7 @@ export async function updateBudgetAction(
     return failure("Anggaran gagal diperbarui. Coba lagi.");
   }
 
-  revalidatePath("/budgets");
-  revalidatePath("/overview");
+  revalidateFinanceRoutes();
   return success("Perubahan anggaran tersimpan.");
 }
 
@@ -112,7 +109,7 @@ export async function toggleBudgetActiveAction(
     return failure("ID anggaran tidak valid.");
   }
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
@@ -130,6 +127,9 @@ export async function toggleBudgetActiveAction(
   }
 
   if (updateError) {
+    if (updateError.code === "23505") {
+      return failure(DUPLICATE_BUDGET_MESSAGE);
+    }
     console.error(
       "[budgets] gagal mengubah status anggaran:",
       updateError.code ?? updateError.message,
@@ -137,7 +137,7 @@ export async function toggleBudgetActiveAction(
     return failure("Gagal memperbarui status anggaran.");
   }
 
-  revalidatePath("/budgets");
+  revalidateFinanceRoutes();
   return success(
     nextActive ? "Anggaran diaktifkan kembali." : "Anggaran dinonaktifkan.",
   );
@@ -150,7 +150,7 @@ export async function deleteBudgetAction(
     return failure("ID anggaran tidak valid.");
   }
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
@@ -175,6 +175,6 @@ export async function deleteBudgetAction(
     return failure("Gagal menghapus anggaran.");
   }
 
-  revalidatePath("/budgets");
+  revalidateFinanceRoutes();
   return success("Anggaran dihapus.");
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidDateKey } from "@/lib/date-utils";
 
 export const BUDGET_PERIOD_VALUES = ["weekly", "monthly", "yearly"] as const;
 
@@ -7,6 +8,7 @@ const baseBudgetObject = z.object({
   amount: z.coerce
     .number({ error: "Batas anggaran harus berupa angka" })
     .finite("Nominal anggaran tidak valid")
+    .int("Batas anggaran harus Rupiah bulat")
     .positive("Batas anggaran harus lebih dari 0")
     .max(1_000_000_000_000, "Nominal anggaran terlalu besar"),
   period: z.enum(BUDGET_PERIOD_VALUES, {
@@ -15,11 +17,15 @@ const baseBudgetObject = z.object({
   startsOn: z
     .string()
     .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal mulai tidak valid"),
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal mulai tidak valid")
+    .refine(isValidDateKey, "Tanggal mulai tidak valid"),
   endsOn: z
     .string()
     .trim()
     .regex(/^(\d{4}-\d{2}-\d{2})?$/, "Tanggal selesai tidak valid")
+    .refine((value) => value === "" || isValidDateKey(value), {
+      message: "Tanggal selesai tidak valid",
+    })
     .optional(),
 });
 

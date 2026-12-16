@@ -274,10 +274,16 @@ export function SettingsClient({
               <Input
                 id="timezone"
                 type="text"
+                list="timezone-options"
                 placeholder="Asia/Jakarta"
                 aria-invalid={Boolean(errors.timezone)}
                 {...register("timezone")}
               />
+              <datalist id="timezone-options">
+                <option value="Asia/Jakarta">WIB (Asia/Jakarta)</option>
+                <option value="Asia/Makassar">WITA (Asia/Makassar)</option>
+                <option value="Asia/Jayapura">WIT (Asia/Jayapura)</option>
+              </datalist>
               {errors.timezone && (
                 <p className="text-xs text-expense">
                   {errors.timezone.message}
@@ -362,7 +368,8 @@ export function SettingsClient({
             );
           })}
           <p className="pt-1 text-[11px] leading-relaxed text-muted-foreground">
-            Tema terang memakai kertas hijau; tema gelap memakai hutan pinus.
+            Tema gelap memakai kanvas obsidian dan aksen lime-volt; tema terang
+            memakai slate terang dengan aksen olive-lime.
           </p>
         </CardContent>
       </Card>

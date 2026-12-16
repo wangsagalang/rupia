@@ -2,7 +2,7 @@
 import { formatDate } from "@/lib/format";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
-import { getBudgetWindow } from "@/lib/budget-window";
+import { computeBudgetSpent, expenseMatchesBudget } from "@/lib/budget-window";
 import { getTodayKey } from "@/lib/date-utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -72,37 +72,6 @@ const PERIOD_LABELS: Record<BudgetRow["period"], string> = {
   yearly: "Tahunan",
 };
 
-export function currentBudgetWindow(budget: BudgetRow, today: string) {
-  return getBudgetWindow(budget, today);
-}
-
-function expenseMatchesBudget(
-  budget: BudgetRow,
-  tx: ExpenseTxRow,
-  today: string,
-) {
-  const { startDate, endDate } = currentBudgetWindow(budget, today);
-  if (tx.occurred_on < startDate || tx.occurred_on >= endDate) return false;
-  if (budget.category_id && tx.category_id !== budget.category_id) {
-    return false;
-  }
-  return true;
-}
-
-function computeBudgetSpent(
-  budget: BudgetRow,
-  expenses: ExpenseTxRow[],
-  today: string,
-) {
-  return expenses
-    .filter((tx) => expenseMatchesBudget(budget, tx, today))
-    .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
-}
-
-/**
- * Total unik: satu pengeluaran dihitung sekali meski cocok
- * dengan budget "semua pengeluaran" dan budget kategori.
- */
 function computeUniqueBudgetSpent(
   budgets: BudgetRow[],
   expenses: ExpenseTxRow[],
@@ -206,9 +175,20 @@ export function BudgetsClient({
     expenses,
     safeToday,
   );
+  // Sisa total hanya bermakna untuk anggaran "Semua Pengeluaran"; anggaran
+  // kategori tidak ditambahkan ke ruang total karena bisa tumpang tindih.
+  const primaryBudget =
+    activeBudgets.find((b) => !b.category_id && b.period === "monthly") ??
+    activeBudgets.find((b) => !b.category_id) ??
+    null;
+  const primaryLimit = primaryBudget ? Number(primaryBudget.amount || 0) : 0;
+  const primarySpent = primaryBudget
+    ? computeBudgetSpent(primaryBudget, expenses, safeToday)
+    : 0;
+  const primaryRemaining = primaryBudget ? primaryLimit - primarySpent : null;
   const utilization =
-    totalAllocated > 0
-      ? Math.min(100, Math.round((totalSpent / totalAllocated) * 100))
+    primaryLimit > 0
+      ? Math.min(100, Math.round((primarySpent / primaryLimit) * 100))
       : 0;
   const overBudgets = activeBudgets.filter(
     (b) => computeBudgetSpent(b, expenses, safeToday) > Number(b.amount || 0),
@@ -291,7 +271,7 @@ export function BudgetsClient({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Total anggaran aktif</CardDescription>
+            <CardDescription>Total batas anggaran aktif</CardDescription>
             <CardTitle className="font-heading text-2xl">
               <CurrencyDisplay
                 amount={totalAllocated}
@@ -317,15 +297,29 @@ export function BudgetsClient({
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Sisa ruang anggaran</CardDescription>
-            <CardTitle className="font-heading text-2xl">
-              <CurrencyDisplay
-                amount={totalAllocated - totalSpent}
-                currency={defaultCurrency}
-                size="lg"
-                tone="auto"
-                signed
-              />
+            <CardDescription>
+              {primaryBudget
+                ? `Sisa anggaran total (${PERIOD_LABELS[primaryBudget.period]})`
+                : "Sisa anggaran total"}
+            </CardDescription>
+            <CardTitle
+              className={
+                primaryBudget
+                  ? "font-heading text-2xl"
+                  : "text-base font-medium text-muted-foreground"
+              }
+            >
+              {primaryRemaining !== null ? (
+                <CurrencyDisplay
+                  amount={primaryRemaining}
+                  currency={defaultCurrency}
+                  size="lg"
+                  tone="auto"
+                  signed
+                />
+              ) : (
+                "Belum ada anggaran total"
+              )}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -603,26 +597,35 @@ export function BudgetsClient({
           <Card>
             <CardHeader>
               <CardTitle className="font-heading">Sisa kuota</CardTitle>
-              <CardDescription>Pemakaian semua anggaran aktif.</CardDescription>
+              <CardDescription>Pemakaian anggaran total.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              <StatusProgress
-                current={totalSpent}
-                target={totalAllocated}
-                label="Total pemakaian"
-                showBadge={false}
-              />
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">
-                  {utilization}% terpakai
-                </span>
-                <CurrencyDisplay
-                  amount={Math.max(0, totalAllocated - totalSpent)}
-                  currency={defaultCurrency}
-                  size="sm"
-                  tone="income"
-                />
-              </div>
+              {primaryBudget ? (
+                <>
+                  <StatusProgress
+                    current={primarySpent}
+                    target={primaryLimit}
+                    label="Total pemakaian"
+                    showBadge={false}
+                  />
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-muted-foreground">
+                      {utilization}% terpakai
+                    </span>
+                    <CurrencyDisplay
+                      amount={Math.max(0, primaryRemaining ?? 0)}
+                      currency={defaultCurrency}
+                      size="sm"
+                      tone="income"
+                    />
+                  </div>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Buat anggaran &quot;Semua Pengeluaran&quot; untuk melihat sisa
+                  total.
+                </p>
+              )}
             </CardContent>
           </Card>
 

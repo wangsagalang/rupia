@@ -288,8 +288,8 @@ export function AccountsClient({
                 <Input
                   id="initialBalance"
                   type="number"
-                  step="any"
-                  inputMode="decimal"
+                  step="1"
+                  inputMode="numeric"
                   aria-invalid={Boolean(errors.initialBalance)}
                   {...register("initialBalance")}
                 />
@@ -326,11 +326,13 @@ export function AccountsClient({
                 {accounts.map((account) => (
                   <li
                     key={account.id}
-                    className="flex items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0"
+                    className="flex flex-wrap items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0"
                   >
                     <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium">{account.name}</span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium break-words">
+                          {account.name}
+                        </span>
                         <StatusBadge variant="neutral">
                           {ACCOUNT_TYPE_LABELS[account.type]}
                         </StatusBadge>
@@ -345,7 +347,7 @@ export function AccountsClient({
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <CurrencyDisplay
                         amount={resolveAccountCurrentBalance(account)}
                         currency={account.currency}
@@ -415,6 +417,7 @@ export function AccountsClient({
                         current={item.pct}
                         target={100}
                         showBadge={false}
+                        mode="goal"
                       />
                     </li>
                   ))}
@@ -524,8 +527,8 @@ export function AccountsClient({
               <Input
                 id="edit-account-balance"
                 type="number"
-                step="any"
-                inputMode="decimal"
+                step="1"
+                inputMode="numeric"
                 aria-invalid={Boolean(editForm.formState.errors.initialBalance)}
                 {...editForm.register("initialBalance")}
               />

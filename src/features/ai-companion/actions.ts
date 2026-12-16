@@ -5,7 +5,7 @@ import { failure, success, type ActionResult } from "@/lib/action-result";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { toDateKey } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { getAuthenticatedClient } from "@/lib/supabase/auth";
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 5;
@@ -97,9 +97,6 @@ async function generateContextualReply(params: {
         res.status,
         res.statusText,
       );
-      console.error(
-        "[ai-companion] GEMINI_API_KEY belum dikonfigurasi di environment server.",
-      );
       return params.fallbackText;
     }
 
@@ -111,22 +108,16 @@ async function generateContextualReply(params: {
 
     return text || params.fallbackText;
   } catch (err) {
-    console.error("[ai-companion] Gagal menghubungi layanan asisten.");
-    void err;
     console.error(
-      "[ai-companion] GEMINI_API_KEY belum dikonfigurasi di environment server.",
+      "[ai-companion] Gagal menghubungi layanan asisten:",
+      err instanceof Error ? err.message : "unknown",
     );
     return params.fallbackText;
   }
 }
 
 export async function startNewConversationAction(): Promise<ActionResult> {
-  const supabase = await createClient();
-  const { data: claimsData, error } = await supabase.auth.getClaims();
-  const userId =
-    !error && typeof claimsData?.claims?.sub === "string"
-      ? claimsData.claims.sub
-      : null;
+  const { userId } = await getAuthenticatedClient();
 
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
@@ -173,12 +164,7 @@ export async function askAiCompanionAction(
     return failure(`Pertanyaan maksimal ${MAX_PROMPT_LENGTH} karakter.`);
   }
 
-  const supabase = await createClient();
-  const { data: claimsData, error } = await supabase.auth.getClaims();
-  const userId =
-    !error && typeof claimsData?.claims?.sub === "string"
-      ? claimsData.claims.sub
-      : null;
+  const { supabase, userId } = await getAuthenticatedClient();
 
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
@@ -349,6 +335,30 @@ export async function askAiCompanionAction(
     `Asistennya lagi tidak bisa dihubungi. Coba lagi sebentar lagi.`,
   ].join("\n");
 
+  // Simpan pertanyaan pengguna lebih dulu: trigger database menjadi gerbang
+  // rate limit sebelum memanggil layanan AI eksternal.
+  const nowIso = new Date().toISOString();
+  const { error: userMessageError } = await admin.from("ai_messages").insert({
+    user_id: userId,
+    conversation_id: conversationId,
+    role: "user",
+    content: prompt,
+    created_at: nowIso,
+  });
+
+  if (userMessageError) {
+    if (userMessageError.code === "54000") {
+      return failure(
+        "Batas permintaan asisten tercapai. Tunggu sebentar lalu coba lagi.",
+      );
+    }
+    console.error(
+      "[ai-companion] gagal menyimpan pertanyaan:",
+      userMessageError.code ?? userMessageError.message,
+    );
+    return failure("Gagal menyimpan pertanyaan asisten.");
+  }
+
   const replyText = await generateContextualReply({
     prompt,
     history: prevMessages,
@@ -356,30 +366,21 @@ export async function askAiCompanionAction(
     fallbackText,
   });
 
-  const nowIso = new Date().toISOString();
-  const nextSeqIso = new Date(Date.now() + 1).toISOString();
+  const nextSeqIso = new Date(
+    Math.max(Date.now() + 1, Date.parse(nowIso) + 1),
+  ).toISOString();
+  const { error: assistantError } = await admin.from("ai_messages").insert({
+    user_id: userId,
+    conversation_id: conversationId,
+    role: "assistant",
+    content: replyText,
+    created_at: nextSeqIso,
+  });
 
-  const { error: insertPairError } = await admin.from("ai_messages").insert([
-    {
-      user_id: userId,
-      conversation_id: conversationId,
-      role: "user",
-      content: prompt,
-      created_at: nowIso,
-    },
-    {
-      user_id: userId,
-      conversation_id: conversationId,
-      role: "assistant",
-      content: replyText,
-      created_at: nextSeqIso,
-    },
-  ]);
-
-  if (insertPairError) {
+  if (assistantError) {
     console.error(
-      "[ai-companion] gagal menyimpan pasangan pesan:",
-      insertPairError.code ?? insertPairError.message,
+      "[ai-companion] gagal menyimpan balasan asisten:",
+      assistantError.code ?? assistantError.message,
     );
     return failure("Gagal menyimpan percakapan asisten.");
   }

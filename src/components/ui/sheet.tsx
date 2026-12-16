@@ -129,7 +129,7 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
     <SheetPrimitive.Backdrop
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/30 backdrop-blur-md transition-opacity duration-[var(--duration-surface)] ease-[var(--ease-out-quart)] data-ending-style:opacity-0 data-starting-style:opacity-0",
+        "fixed inset-0 z-50 bg-black/60 backdrop-blur-md transition-opacity duration-[var(--duration-surface)] ease-[var(--ease-out-quart)] data-ending-style:opacity-0 data-starting-style:opacity-0",
         className,
       )}
       {...props}
@@ -181,7 +181,7 @@ function SheetContent({
           <SheetPrimitive.Close
             data-slot="sheet-close"
             aria-label="Tutup"
-            className="absolute top-4 right-4 inline-flex size-9 items-center justify-center rounded-full bg-muted/70 text-muted-foreground transition-[color,background-color,transform] duration-[var(--duration-press)] ease-[var(--ease-press)] hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring active:scale-95"
+            className="absolute top-4 right-4 inline-flex size-11 items-center justify-center rounded-full bg-muted/70 text-muted-foreground transition-[color,background-color,transform] duration-[var(--duration-press)] ease-[var(--ease-press)] hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring active:scale-95"
           >
             <XIcon className="h-4 w-4" />
             <span className="sr-only">Tutup</span>

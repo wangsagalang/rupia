@@ -103,7 +103,7 @@ export function WhatsAppLinkCard({
     <Card className={cn("xl:col-span-12", className)}>
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="flex size-10 items-center justify-center rounded-sm border border-border/60 bg-background text-foreground">
+          <span className="flex size-10 items-center justify-center rounded-xl border border-border/60 bg-background text-foreground">
             <MessageCircle className="size-4" strokeWidth={1.6} aria-hidden />
           </span>
           <CardTitle className="font-heading">WhatsApp</CardTitle>
@@ -128,7 +128,7 @@ export function WhatsAppLinkCard({
         ) : null}
 
         {!isConfigured ? (
-          <div className="space-y-2 rounded-sm border border-[var(--warning)]/30 bg-[var(--warning-soft)] p-3.5">
+          <div className="space-y-2 rounded-2xl border border-[var(--warning)]/30 bg-[var(--warning-soft)] p-3.5">
             <p className="text-xs font-semibold text-[var(--warning)]">
               Bot belum bisa membalas pesan
             </p>
@@ -141,7 +141,7 @@ export function WhatsAppLinkCard({
               {missingEnv.map((key) => (
                 <li
                   key={key}
-                  className="rounded-sm border border-[var(--warning)]/30 bg-background px-2 py-0.5 font-mono text-[10px]"
+                  className="rounded-full border border-[var(--warning)]/30 bg-background px-2 py-0.5 font-mono text-[10px]"
                 >
                   {key}
                 </li>
@@ -222,7 +222,7 @@ export function WhatsAppLinkCard({
             </div>
 
             {code ? (
-              <div className="space-y-3 rounded-sm border border-border/60 bg-background p-4">
+              <div className="space-y-3 rounded-2xl border border-border/60 bg-background p-4">
                 <p className="text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
                   Kode tautan
                 </p>
@@ -286,7 +286,7 @@ export function WhatsAppLinkCard({
             <div
               role="img"
               aria-label="QR untuk membuka chat bot WhatsApp Rupia"
-              className="w-fit rounded-sm border border-border/60 bg-white p-2"
+              className="w-fit rounded-2xl border border-border/60 bg-white p-2"
             >
               <QRCodeSVG
                 value={chatUrl}
@@ -294,7 +294,7 @@ export function WhatsAppLinkCard({
                 level="M"
                 marginSize={2}
                 bgColor="#ffffff"
-                fgColor="#0f2218"
+                fgColor="#080a0e"
               />
             </div>
             <div className="space-y-1">

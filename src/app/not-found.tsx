@@ -9,7 +9,7 @@
       </div>
       <a
         href="/overview"
-        className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+        className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-[0_8px_24px_-12px_var(--ring)] transition-opacity hover:opacity-90"
       >
         Kembali ke Ringkasan
       </a>

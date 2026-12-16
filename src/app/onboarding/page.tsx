@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthCard } from "@/features/auth/components/auth-ui";
@@ -10,6 +11,7 @@ import { LIFE_STAGE_VALUES } from "@/lib/validations/onboarding";
 export const metadata: Metadata = { title: "Onboarding Profil" };
 
 async function OnboardingContent() {
+  await connection();
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId =

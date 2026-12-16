@@ -111,24 +111,43 @@ async function handleLink(
     return "Nomor ini sudah terhubung ke akun Rupia lain. Putuskan dulu dari akun tersebut.";
   }
 
+  // Klaim kode secara atomik agar dua nomor tidak bisa memakai kode yang sama.
+  const nowIso = new Date().toISOString();
+  const { data: claimed, error: claimError } = await admin
+    .from("whatsapp_link_codes")
+    .update({ used_at: nowIso })
+    .eq("id", codeRow.id)
+    .is("used_at", null)
+    .gt("expires_at", nowIso)
+    .select("id")
+    .maybeSingle();
+
+  if (claimError) {
+    console.error("[whatsapp] gagal mengklaim kode tautan:", claimError.code);
+    return "Kode tautan tidak bisa dipakai. Coba buat kode baru di web.";
+  }
+
+  if (!claimed) {
+    return "Kode tidak valid atau sudah kedaluwarsa. Buat kode baru di Pengaturan → WhatsApp.";
+  }
+
   const { error: linkError } = await admin.from("whatsapp_links").upsert(
     {
       user_id: codeRow.user_id,
       phone_e164: phone,
-      last_seen_at: new Date().toISOString(),
+      last_seen_at: nowIso,
     },
     { onConflict: "user_id" },
   );
 
   if (linkError) {
     console.error("[whatsapp] gagal menautkan nomor:", linkError.code);
+    await admin
+      .from("whatsapp_link_codes")
+      .update({ used_at: null })
+      .eq("id", codeRow.id);
     return "Gagal menautkan nomor. Coba lagi sebentar.";
   }
-
-  await admin
-    .from("whatsapp_link_codes")
-    .update({ used_at: new Date().toISOString() })
-    .eq("id", codeRow.id);
 
   const profile = await getProfile(admin, codeRow.user_id);
 

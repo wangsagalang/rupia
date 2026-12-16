@@ -10,7 +10,7 @@ import {
   Target,
   Trash2,
 } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Controller, useForm, useWatch, type Resolver } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
@@ -82,6 +82,8 @@ export function SavingGoalsClient({
 
   const todayIso = today || getTodayKey();
   const openGoals = goals.filter((g) => g.status !== "cancelled");
+  const activeGoals = goals.filter((g) => g.status === "active");
+  const firstActiveGoalId = activeGoals[0]?.id ?? "";
 
   const goalForm = useForm<CreateSavingGoalValues>({
     resolver: zodResolver(
@@ -100,12 +102,19 @@ export function SavingGoalsClient({
       addGoalContributionSchema,
     ) as Resolver<AddGoalContributionValues>,
     defaultValues: {
-      goalId: openGoals[0]?.id ?? "",
+      goalId: firstActiveGoalId,
       amount: "" as unknown as number,
       contributedOn: todayIso,
       note: "",
     },
   });
+
+  useEffect(() => {
+    const current = contribForm.getValues("goalId");
+    if (!goals.some((g) => g.id === current && g.status === "active")) {
+      contribForm.setValue("goalId", firstActiveGoalId);
+    }
+  }, [goals, firstActiveGoalId, contribForm]);
 
   const selectedGoalId = useWatch({
     control: contribForm.control,
@@ -348,12 +357,12 @@ export function SavingGoalsClient({
             </CardContent>
           </Card>
 
-          {openGoals.length > 0 ? (
+          {activeGoals.length > 0 ? (
             <Card>
               <CardHeader>
                 <CardTitle className="font-heading">Catat setoran</CardTitle>
                 <CardDescription>
-                  Tambah setoran ke salah satu targetmu.
+                  Tambah setoran ke salah satu target aktifmu.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -378,7 +387,7 @@ export function SavingGoalsClient({
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
-                        {openGoals.map((g) => (
+                        {activeGoals.map((g) => (
                           <SelectItem key={g.id} value={g.id}>
                             {g.name}
                           </SelectItem>
@@ -511,7 +520,7 @@ export function SavingGoalsClient({
                         </div>
 
                         <div className="flex items-center gap-1">
-                          {goal.status !== "completed" ? (
+                          {goal.status !== "completed" && saved >= target ? (
                             <Button
                               type="button"
                               variant="ghost"
@@ -538,7 +547,8 @@ export function SavingGoalsClient({
                             >
                               <PauseCircle className="size-4 text-muted-foreground" />
                             </Button>
-                          ) : goal.status === "paused" ? (
+                          ) : goal.status === "paused" ||
+                            goal.status === "completed" ? (
                             <Button
                               type="button"
                               variant="ghost"
@@ -547,7 +557,7 @@ export function SavingGoalsClient({
                               onClick={() =>
                                 handleStatusChange(goal.id, "active")
                               }
-                              aria-label="Aktifkan target"
+                              aria-label="Aktifkan kembali target"
                             >
                               <PlayCircle className="size-4 text-muted-foreground" />
                             </Button>
@@ -571,6 +581,7 @@ export function SavingGoalsClient({
                           target={target}
                           label="Progres tabungan"
                           showBadge={false}
+                          mode="goal"
                         />
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                           <span>

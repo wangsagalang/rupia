@@ -1,5 +1,26 @@
 ﻿export const DEFAULT_TIMEZONE = "Asia/Jakarta";
 
+export function isValidTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone }).format();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Validasi tanggal kalender nyata (menolak 2026-02-31 dan sejenisnya). */
+export function isValidDateKey(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
 /**
  * Mengubah Date atau ISO string menjadi YYYY-MM-DD sesuai zona waktu profil pengguna.
  * Mencegah bug pergantian hari UTC pada pukul 00:00 - 07:00 WIB.
@@ -43,7 +64,7 @@ export function daysAgoKey(
   days: number,
   timeZone: string = DEFAULT_TIMEZONE,
 ): string {
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  return toProfileDateKey(date, timeZone);
+  // Geser berbasis epoch, bukan tanggal lokal server, agar hasil sama di
+  // server UTC maupun zona lain.
+  return toProfileDateKey(Date.now() - days * 86_400_000, timeZone);
 }

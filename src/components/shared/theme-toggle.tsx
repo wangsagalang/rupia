@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 const emptySubscribe = () => () => {};
 
-/** Tombol tema minimalis, gaya tinta di atas kertas. */
+/** Tombol tema minimalis, kontras di kanvas gelap maupun terang. */
 export function ThemeToggle({ className }: { className?: string }) {
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(
@@ -25,7 +25,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       title={isDark ? "Mode terang" : "Mode gelap"}
       onClick={() => setTheme(isDark ? "light" : "dark")}
       className={cn(
-        "inline-flex size-10 items-center justify-center rounded-full border border-border/60 bg-card/60 text-muted-foreground backdrop-blur-xl transition-[color,background-color,transform] duration-[var(--duration-press)] ease-[var(--ease-press)] hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95",
+        "inline-flex size-11 items-center justify-center rounded-full border border-border/60 bg-card/60 text-muted-foreground backdrop-blur-xl transition-[color,background-color,transform] duration-[var(--duration-press)] ease-[var(--ease-press)] hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95",
         className,
       )}
     >

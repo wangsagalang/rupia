@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidTimeZone } from "@/lib/date-utils";
 import { LIFE_STAGE_VALUES } from "@/lib/validations/onboarding";
 
 // RUPIA adalah aplikasi IDR. Konversi mata uang belum didukung, jadi
@@ -21,7 +22,8 @@ export const updateProfileSettingsSchema = z.object({
     .string()
     .trim()
     .min(2, "Zona waktu tidak valid")
-    .max(60, "Zona waktu tidak valid"),
+    .max(60, "Zona waktu tidak valid")
+    .refine(isValidTimeZone, "Zona waktu tidak dikenali"),
 });
 
 export type UpdateProfileSettingsValues = z.infer<

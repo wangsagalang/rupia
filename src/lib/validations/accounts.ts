@@ -22,6 +22,7 @@ const baseAccountObject = z.object({
   initialBalance: z.coerce
     .number({ error: "Saldo awal harus berupa angka" })
     .finite("Nominal saldo tidak valid")
+    .int("Saldo awal harus Rupiah bulat")
     .min(-1_000_000_000_000, "Saldo awal terlalu kecil")
     .max(1_000_000_000_000, "Saldo awal terlalu besar"),
 });

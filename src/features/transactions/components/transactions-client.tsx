@@ -1,19 +1,24 @@
 "use client";
+import Link from "next/link";
 import { formatDate } from "@/lib/format";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
 import { getTodayKey } from "@/lib/date-utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  ArrowDownLeft,
   ArrowLeftRight,
+  ArrowUpRight,
   Pencil,
   ReceiptText,
   Search,
   Trash2,
+  Wallet,
 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Controller, useForm, useWatch, type Resolver } from "react-hook-form";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   Card,
   CardContent,
@@ -72,6 +77,7 @@ interface TransactionsClientProps {
   categories: CategoryRow[];
   initialTransactions: TransactionRow[];
   initialHasMore: boolean;
+  totals: { income: number; expense: number };
   defaultCurrency: string;
   today: string;
 }
@@ -81,6 +87,7 @@ export function TransactionsClient({
   categories,
   initialTransactions,
   initialHasMore,
+  totals,
   defaultCurrency,
   today,
 }: TransactionsClientProps) {
@@ -98,10 +105,13 @@ export function TransactionsClient({
   const [editingTx, setEditingTx] = useState<TransactionRow | null>(null);
   const [deletingTx, setDeletingTx] = useState<TransactionRow | null>(null);
   const [visibleLimit, setVisibleLimit] = useState(100);
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [isPending, startTransition] = useTransition();
 
   const activeAccounts = accounts.filter((item) => !item.is_archived);
   const todayIso = today || getTodayKey();
+  const totalIncome = totals.income;
+  const totalExpense = totals.expense;
 
   const {
     register,
@@ -195,14 +205,6 @@ export function TransactionsClient({
     editType === "income" ? cat.kind === "income" : cat.kind === "expense",
   );
 
-  const totalIncome = transactions
-    .filter((tx) => tx.type === "income")
-    .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
-
-  const totalExpense = transactions
-    .filter((tx) => tx.type === "expense")
-    .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
-
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const visibleTransactions = transactions.filter((tx) => {
     if (filterType !== "all" && tx.type !== filterType) return false;
@@ -231,13 +233,17 @@ export function TransactionsClient({
   const onSubmit = (values: CreateTransactionValues) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await createTransactionAction(values);
+      const result = await createTransactionAction({
+        ...values,
+        clientRequestId: requestId,
+      });
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         applyFieldErrors(setError, result.fieldErrors);
         return;
       }
       setNotice({ type: "success", text: result.message });
+      setRequestId(crypto.randomUUID());
       setAllTransactions(null);
       reset({
         type: values.type,
@@ -309,9 +315,18 @@ export function TransactionsClient({
 
   const summaryCards = (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      <Card>
-        <CardHeader className="pb-2">
-          <CardDescription>Total pemasukan</CardDescription>
+      <Card className="relative overflow-hidden border-[var(--income)]/25">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -top-12 -right-10 size-32 rounded-full bg-[var(--income)]/10 blur-2xl"
+        />
+        <CardHeader className="relative pb-2">
+          <CardDescription className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] uppercase">
+            <span className="flex size-7 items-center justify-center rounded-full bg-[var(--income-soft)] text-[var(--income)]">
+              <ArrowDownLeft className="size-3.5" aria-hidden />
+            </span>
+            Total pemasukan
+          </CardDescription>
           <CardTitle className="font-heading text-2xl">
             <CurrencyDisplay
               amount={totalIncome}
@@ -322,9 +337,18 @@ export function TransactionsClient({
           </CardTitle>
         </CardHeader>
       </Card>
-      <Card>
-        <CardHeader className="pb-2">
-          <CardDescription>Total pengeluaran</CardDescription>
+      <Card className="relative overflow-hidden border-[var(--expense)]/25">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -top-12 -right-10 size-32 rounded-full bg-[var(--expense)]/10 blur-2xl"
+        />
+        <CardHeader className="relative pb-2">
+          <CardDescription className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] uppercase">
+            <span className="flex size-7 items-center justify-center rounded-full bg-[var(--expense-soft)] text-[var(--expense)]">
+              <ArrowUpRight className="size-3.5" aria-hidden />
+            </span>
+            Total pengeluaran
+          </CardDescription>
           <CardTitle className="font-heading text-2xl">
             <CurrencyDisplay
               amount={totalExpense}
@@ -335,9 +359,18 @@ export function TransactionsClient({
           </CardTitle>
         </CardHeader>
       </Card>
-      <Card>
-        <CardHeader className="pb-2">
-          <CardDescription>Selisih arus kas</CardDescription>
+      <Card className="relative overflow-hidden border-primary/25">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -top-12 -right-10 size-32 rounded-full bg-primary/10 blur-2xl"
+        />
+        <CardHeader className="relative pb-2">
+          <CardDescription className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] uppercase">
+            <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <Wallet className="size-3.5" aria-hidden />
+            </span>
+            Selisih arus kas
+          </CardDescription>
           <CardTitle className="font-heading text-2xl">
             <CurrencyDisplay
               amount={totalIncome - totalExpense}
@@ -362,15 +395,29 @@ export function TransactionsClient({
             <EmptyState
               icon={ReceiptText}
               title="Belum ada rekening aktif"
-              description="Buat satu rekening aktif dulu di menu Rekening, baru catat transaksi."
+              description="Buat satu rekening aktif dulu, lalu mulai catat transaksi."
+              action={
+                <Link
+                  href="/accounts"
+                  className={buttonVariants({ className: "w-full sm:w-auto" })}
+                >
+                  Tambah rekening
+                </Link>
+              }
             />
           </CardContent>
         </Card>
       ) : (
         <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
-          <Card className="xl:sticky xl:top-20 xl:col-span-4 2xl:col-span-3">
+          <Card className="border-primary/20 shadow-[var(--shadow-float)] xl:sticky xl:top-20 xl:col-span-4 2xl:col-span-3">
             <CardHeader>
-              <CardTitle className="font-heading">Catat transaksi</CardTitle>
+              <CardTitle className="flex items-center gap-2 font-heading">
+                <span
+                  aria-hidden
+                  className="size-2 rounded-full bg-primary shadow-[0_0_12px_var(--ring)]"
+                />
+                Catat transaksi
+              </CardTitle>
               <CardDescription>
                 Catat pemasukan, pengeluaran, atau pindah saldo antar rekening.
               </CardDescription>
@@ -491,6 +538,7 @@ export function TransactionsClient({
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="">Tanpa kategori</SelectItem>
                         {matchingCategories.map((cat) => (
                           <SelectItem key={cat.id} value={cat.id}>
                             {cat.name}
@@ -563,7 +611,7 @@ export function TransactionsClient({
           <div className="space-y-6 xl:col-span-8 2xl:col-span-9">
             {summaryCards}
             {hasMore ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-muted/30 px-4 py-3 text-xs">
                 <span className="text-muted-foreground">
                   Menampilkan 1.000 transaksi terbaru. Muat semua untuk mencari
                   seluruh riwayat.
@@ -583,7 +631,11 @@ export function TransactionsClient({
               <CardHeader className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <CardTitle className="font-heading">
+                    <CardTitle className="flex items-center gap-2 font-heading">
+                      <span
+                        aria-hidden
+                        className="size-2 rounded-full bg-primary shadow-[0_0_12px_var(--ring)]"
+                      />
                       Riwayat transaksi
                     </CardTitle>
                     <CardDescription>
@@ -592,7 +644,7 @@ export function TransactionsClient({
                       {transactions.length} total).
                     </CardDescription>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-1 rounded-full border border-border/60 bg-muted/35 p-1">
                     {(
                       [
                         ["all", "Semua"],
@@ -654,7 +706,7 @@ export function TransactionsClient({
                     description="Catat transaksi baru atau sesuaikan filter pencarian di atas."
                   />
                 ) : (
-                  <ul className="divide-y">
+                  <ul className="space-y-2.5">
                     {shownTransactions.map((tx) => {
                       const sourceAccount = accountMap.get(tx.account_id);
                       const targetAccount = tx.transfer_account_id
@@ -663,6 +715,12 @@ export function TransactionsClient({
                       const category = tx.category_id
                         ? categoryMap.get(tx.category_id)
                         : null;
+                      const TypeIcon =
+                        tx.type === "income"
+                          ? ArrowDownLeft
+                          : tx.type === "expense"
+                            ? ArrowUpRight
+                            : ArrowLeftRight;
 
                       const signedAmount =
                         tx.type === "income"
@@ -674,43 +732,57 @@ export function TransactionsClient({
                       return (
                         <li
                           key={tx.id}
-                          className="flex flex-wrap items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0"
+                          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/60 bg-muted/25 px-4 py-3.5 transition-colors hover:border-border hover:bg-muted/40"
                         >
-                          <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-medium">
-                                {tx.note || TYPE_LABELS[tx.type]}
-                              </span>
-                              <StatusBadge
-                                variant={
-                                  tx.type === "income"
-                                    ? "income"
-                                    : tx.type === "expense"
-                                      ? "expense"
-                                      : "neutral"
-                                }
-                              >
-                                {TYPE_LABELS[tx.type]}
-                              </StatusBadge>
-                              {category ? (
-                                <StatusBadge variant="neutral">
-                                  {category.name}
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span
+                              className={cn(
+                                "flex size-10 shrink-0 items-center justify-center rounded-full border",
+                                tx.type === "income"
+                                  ? "border-[var(--income)]/25 bg-[var(--income-soft)] text-[var(--income)]"
+                                  : tx.type === "expense"
+                                    ? "border-[var(--expense)]/25 bg-[var(--expense-soft)] text-[var(--expense)]"
+                                    : "border-border bg-elevated text-muted-foreground",
+                              )}
+                            >
+                              <TypeIcon className="size-4" aria-hidden />
+                            </span>
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-semibold">
+                                  {tx.note || TYPE_LABELS[tx.type]}
+                                </span>
+                                <StatusBadge
+                                  variant={
+                                    tx.type === "income"
+                                      ? "income"
+                                      : tx.type === "expense"
+                                        ? "expense"
+                                        : "neutral"
+                                  }
+                                >
+                                  {TYPE_LABELS[tx.type]}
                                 </StatusBadge>
-                              ) : null}
+                                {category ? (
+                                  <StatusBadge variant="neutral">
+                                    {category.name}
+                                  </StatusBadge>
+                                ) : null}
+                              </div>
+                              <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                                <span>{formatDate(tx.occurred_on, "UTC")}</span>
+                                <span>·</span>
+                                <span>
+                                  {sourceAccount?.name ?? "Rekening terhapus"}
+                                </span>
+                                {tx.type === "transfer" && targetAccount ? (
+                                  <>
+                                    <ArrowLeftRight className="inline size-3" />
+                                    <span>{targetAccount.name}</span>
+                                  </>
+                                ) : null}
+                              </p>
                             </div>
-                            <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                              <span>{formatDate(tx.occurred_on, "UTC")}</span>
-                              <span>·</span>
-                              <span>
-                                {sourceAccount?.name ?? "Rekening terhapus"}
-                              </span>
-                              {tx.type === "transfer" && targetAccount ? (
-                                <>
-                                  <ArrowLeftRight className="inline size-3" />
-                                  <span>{targetAccount.name}</span>
-                                </>
-                              ) : null}
-                            </p>
                           </div>
 
                           <div className="flex items-center gap-2">
@@ -893,6 +965,7 @@ export function TransactionsClient({
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="">Tanpa kategori</SelectItem>
                     {editMatchingCategories.map((cat) => (
                       <SelectItem key={cat.id} value={cat.id}>
                         {cat.name}

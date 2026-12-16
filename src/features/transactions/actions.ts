@@ -1,49 +1,28 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import {
   failure,
   success,
   type ActionFailure,
   type ActionResult,
 } from "@/lib/action-result";
+import { revalidateFinanceRoutes } from "@/lib/revalidate-finance";
+import { getAuthenticatedClient } from "@/lib/supabase/auth";
 import { fetchAllRows } from "@/lib/supabase/paginate";
-import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/types/db";
 import {
-  createTransactionSchema,
+  createTransactionActionSchema,
   updateTransactionSchema,
-  type CreateTransactionValues,
+  type CreateTransactionActionValues,
   type UpdateTransactionValues,
 } from "@/lib/validations/transactions";
-
-async function getAuthenticatedUserId() {
-  const supabase = await createClient();
-  const { data: claimsData, error } = await supabase.auth.getClaims();
-  const userId =
-    !error && typeof claimsData?.claims?.sub === "string"
-      ? claimsData.claims.sub
-      : null;
-  return { supabase, userId };
-}
-
-function revalidateFinanceRoutes() {
-  revalidatePath("/transactions");
-  revalidatePath("/accounts");
-  revalidatePath("/overview");
-  revalidatePath("/budgets");
-  revalidatePath("/analytics");
-  revalidatePath("/calendar");
-  revalidatePath("/reports");
-  revalidatePath("/financial-journey");
-}
 
 export type LoadAllTransactionsResult =
   { ok: true; transactions: Tables<"transactions">[] } | ActionFailure;
 
 /** Dipakai tombol "Muat semua riwayat"; halaman awal hanya memuat 1.000 terbaru. */
 export async function loadAllTransactionsAction(): Promise<LoadAllTransactionsResult> {
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
 
   const { data, error } = await fetchAllRows((from, to) =>
@@ -66,16 +45,16 @@ export async function loadAllTransactionsAction(): Promise<LoadAllTransactionsRe
 }
 
 export async function createTransactionAction(
-  rawInput: CreateTransactionValues,
+  rawInput: CreateTransactionActionValues,
 ): Promise<ActionResult> {
-  const parsed = createTransactionSchema.safeParse(rawInput);
+  const parsed = createTransactionActionSchema.safeParse(rawInput);
   if (!parsed.success) {
     return failure("Cek lagi detail transaksinya.", {
       fieldErrors: parsed.error.flatten().fieldErrors,
     });
   }
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
@@ -84,6 +63,7 @@ export async function createTransactionAction(
 
   const { error: insertError } = await supabase.from("transactions").insert({
     user_id: userId,
+    client_request_id: parsed.data.clientRequestId,
     type: parsed.data.type,
     account_id: parsed.data.accountId,
     transfer_account_id: isTransfer
@@ -97,6 +77,11 @@ export async function createTransactionAction(
   });
 
   if (insertError) {
+    // Request yang sama dikirim ulang (mis. respons jaringan hilang):
+    // transaksi sudah tersimpan, jadi anggap sukses agar tidak dobel.
+    if (insertError.code === "23505") {
+      return success("Transaksi sudah tercatat.");
+    }
     console.error(
       "[transactions] gagal menyimpan transaksi:",
       insertError.code ?? insertError.message,
@@ -118,7 +103,7 @@ export async function updateTransactionAction(
     });
   }
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
@@ -167,7 +152,7 @@ export async function deleteTransactionAction(
     return failure("ID transaksi tidak valid.");
   }
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }

@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { failure, success, type ActionResult } from "@/lib/action-result";
-import { createClient } from "@/lib/supabase/server";
+import { revalidateFinanceRoutes } from "@/lib/revalidate-finance";
+import { getAuthenticatedClient } from "@/lib/supabase/auth";
 import {
   updateProfileSettingsSchema,
   type UpdateProfileSettingsValues,
@@ -18,12 +19,7 @@ export async function updateProfileSettingsAction(
     });
   }
 
-  const supabase = await createClient();
-  const { data: claimsData, error } = await supabase.auth.getClaims();
-  const userId =
-    !error && typeof claimsData?.claims?.sub === "string"
-      ? claimsData.claims.sub
-      : null;
+  const { supabase, userId } = await getAuthenticatedClient();
 
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
@@ -55,6 +51,6 @@ export async function updateProfileSettingsAction(
   }
 
   revalidatePath("/settings");
-  revalidatePath("/overview");
+  revalidateFinanceRoutes();
   return success("Pengaturan profil tersimpan.");
 }

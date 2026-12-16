@@ -19,40 +19,53 @@ async function TransactionsContent() {
 
   if (!userId) return null;
 
-  const [profileResult, accountsResult, categoriesResult, transactionsResult] =
-    await Promise.all([
-      supabase
-        .from("profiles")
-        .select("currency, timezone")
-        .eq("id", userId)
-        .maybeSingle(),
-      supabase
-        .from("accounts")
-        .select("*")
-        .eq("user_id", userId)
-        .eq("is_archived", false)
-        .order("name", { ascending: true }),
-      supabase
-        .from("categories")
-        .select("*")
-        .eq("is_archived", false)
-        .order("name", { ascending: true }),
-      supabase
-        .from("transactions")
-        .select("*", { count: "exact" })
-        .eq("user_id", userId)
-        .order("occurred_on", { ascending: false })
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(0, 999),
-    ]);
+  const [
+    profileResult,
+    accountsResult,
+    categoriesResult,
+    transactionsResult,
+    totalsResult,
+  ] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("currency, timezone")
+      .eq("id", userId)
+      .maybeSingle(),
+    supabase
+      .from("accounts")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("is_archived", false)
+      .order("name", { ascending: true }),
+    supabase
+      .from("categories")
+      .select("*")
+      .eq("is_archived", false)
+      .order("name", { ascending: true }),
+    supabase
+      .from("transactions")
+      .select("*", { count: "exact" })
+      .eq("user_id", userId)
+      .order("occurred_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(0, 999),
+    supabase.rpc("get_transaction_totals").single(),
+  ]);
 
   const { data: profile, error: profileError } = profileResult;
   const { data: accounts, error: accountsError } = accountsResult;
   const { data: categories, error: categoriesError } = categoriesResult;
   const { data: transactions, error: txError } = transactionsResult;
+  const { data: totals, error: totalsError } = totalsResult;
 
-  if (profileError || accountsError || categoriesError || txError) {
+  if (
+    profileError ||
+    accountsError ||
+    categoriesError ||
+    txError ||
+    totalsError
+  ) {
     return (
       <ErrorState
         title="Gagal memuat data transaksi"
@@ -76,6 +89,10 @@ async function TransactionsContent() {
         categories={categoryList}
         initialTransactions={transactionList}
         initialHasMore={hasMore}
+        totals={{
+          income: Number(totals?.total_income ?? 0),
+          expense: Number(totals?.total_expense ?? 0),
+        }}
         defaultCurrency={defaultCurrency}
         today={today}
       />

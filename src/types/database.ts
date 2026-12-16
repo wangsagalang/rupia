@@ -543,6 +543,7 @@ export type Database = {
           account_id: string
           amount: number
           category_id: string | null
+          client_request_id: string | null
           created_at: string
           id: string
           note: string | null
@@ -559,6 +560,7 @@ export type Database = {
           account_id: string
           amount: number
           category_id?: string | null
+          client_request_id?: string | null
           created_at?: string
           id?: string
           note?: string | null
@@ -574,6 +576,7 @@ export type Database = {
           account_id?: string
           amount?: number
           category_id?: string | null
+          client_request_id?: string | null
           created_at?: string
           id?: string
           note?: string | null
@@ -777,6 +780,13 @@ export type Database = {
       cleanup_whatsapp_data: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      get_transaction_totals: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          total_expense: number
+          total_income: number
+        }[]
       }
       is_valid_timezone: { Args: { tz: string }; Returns: boolean }
       process_all_due_recurring_incomes: {

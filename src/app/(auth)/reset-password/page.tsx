@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
 import { buttonVariants } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Atur ulang kata sandi" };
 
 async function ResetPasswordContent() {
+  await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
 

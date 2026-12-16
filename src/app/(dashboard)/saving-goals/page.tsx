@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
-import { SavingGoalsOverview } from "@/components/shared/saving-goals-overview";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SavingGoalsClient } from "@/features/saving-goals/components/saving-goals-client";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
@@ -67,11 +66,6 @@ async function SavingGoalsContent() {
 
   return (
     <div className="space-y-6">
-      <SavingGoalsOverview
-        goals={goalList}
-        contributions={contributionList}
-        defaultCurrency={defaultCurrency}
-      />
       <SavingGoalsClient
         goals={goalList}
         contributions={contributionList}

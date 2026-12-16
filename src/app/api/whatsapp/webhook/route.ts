@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { safeEqualString } from "@/lib/security";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { handleWhatsAppMessage } from "@/lib/whatsapp/bot";
 import {
@@ -42,7 +43,11 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  if (mode === "subscribe" && token === config.verifyToken) {
+  if (
+    mode === "subscribe" &&
+    token !== null &&
+    safeEqualString(token, config.verifyToken)
+  ) {
     return new NextResponse(challenge ?? "", { status: 200 });
   }
 
@@ -86,6 +91,19 @@ export async function POST(request: NextRequest) {
 
   let failed = false;
 
+  async function markMessageFailed(messageId: string) {
+    failed = true;
+    try {
+      // Hapus log idempotensi supaya Meta mengirim ulang pesan ini.
+      await createAdminClient()
+        .from("whatsapp_messages")
+        .delete()
+        .eq("wa_message_id", messageId);
+    } catch {
+      // Biarkan status 500 memicu retry Meta.
+    }
+  }
+
   for (const entry of payload.entry ?? []) {
     for (const change of entry.changes ?? []) {
       const value = change.value;
@@ -95,10 +113,11 @@ export async function POST(request: NextRequest) {
         if (!message.from || !message.id) continue;
 
         if (message.type !== "text" || !message.text?.body?.trim()) {
-          await sendWhatsAppText(
+          const sent = await sendWhatsAppText(
             message.from,
             "Untuk sekarang aku hanya bisa membaca pesan teks. Coba kirim `makan 25rb` atau `/help`.",
           );
+          if (!sent) await markMessageFailed(message.id);
           continue;
         }
 
@@ -111,24 +130,15 @@ export async function POST(request: NextRequest) {
           });
 
           if (reply) {
-            await sendWhatsAppText(message.from, reply);
+            const sent = await sendWhatsAppText(message.from, reply);
+            if (!sent) await markMessageFailed(message.id);
           }
         } catch (error) {
-          failed = true;
           console.error(
             "[whatsapp] gagal memproses pesan:",
             error instanceof Error ? error.message : "unknown",
           );
-
-          // Hapus log idempotensi supaya Meta bisa mengirim ulang pesan ini.
-          try {
-            await createAdminClient()
-              .from("whatsapp_messages")
-              .delete()
-              .eq("wa_message_id", message.id);
-          } catch {
-            // Abaikan: konfigurasi admin mungkin belum lengkap.
-          }
+          await markMessageFailed(message.id);
         }
       }
     }

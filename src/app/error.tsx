@@ -28,7 +28,7 @@ export default function GlobalError({
         </Button>
         <a
           href="/overview"
-          className="inline-flex h-9 items-center justify-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
+          className="inline-flex h-11 items-center justify-center rounded-full border border-border bg-card px-5 text-sm font-semibold text-foreground shadow-[var(--shadow-card)] transition-colors hover:bg-secondary"
         >
           Ke Ringkasan
         </a>

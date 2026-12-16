@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatBlock } from "@/components/shared/stat-block";
@@ -11,6 +12,7 @@ import { getMissingWhatsAppEnvKeys } from "@/lib/whatsapp/env";
 export const metadata: Metadata = { title: "Pengaturan" };
 
 async function SettingsContent() {
+  await connection();
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId =

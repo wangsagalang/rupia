@@ -25,6 +25,8 @@ const FORMAT_OPTIONS: Record<
   },
 };
 
+const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 export function DateText({
   value,
   variant = "medium",
@@ -33,11 +35,12 @@ export function DateText({
 }: DateTextProps) {
   const dateObj = typeof value === "string" ? new Date(value) : value;
   const isValid = dateObj instanceof Date && !Number.isNaN(dateObj.getTime());
+  const isDateOnly = typeof value === "string" && DATE_ONLY_RE.test(value);
 
   const label = isValid
     ? new Intl.DateTimeFormat("id-ID", {
         ...FORMAT_OPTIONS[variant],
-        timeZone,
+        timeZone: isDateOnly ? "UTC" : timeZone,
       }).format(dateObj)
     : String(value);
 

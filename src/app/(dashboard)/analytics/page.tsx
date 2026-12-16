@@ -18,13 +18,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DailyCashflowTable } from "@/features/analytics/components/daily-cashflow-table";
 import { buildDailyCashflow, shiftDateKey } from "@/lib/analytics/daily";
 import { todayDateKey } from "@/lib/format";
+import { fetchAllRows } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/types/db";
 
 export const metadata: Metadata = { title: "Analitik" };
 
-const PAGE_SIZE = 1000;
-const MAX_PAGES = 50;
 const DAILY_TABLE_DAYS = 14;
 const AVERAGE_WINDOW_DAYS = 30;
 
@@ -54,30 +53,25 @@ function formatMonthLabel(ym: string) {
   return `${names[idx] ?? month} ${year}`;
 }
 
-/** Memuat semua transaksi; PostgREST membatasi 1000 baris per permintaan. */
+/** Memuat semua transaksi lewat pagination aman (tanpa batas diam-diam). */
 async function fetchAllTransactions(
   supabase: ServerClient,
   userId: string,
 ): Promise<TxRow[] | null> {
-  const rows: TxRow[] = [];
-  for (let page = 0; page < MAX_PAGES; page += 1) {
-    const from = page * PAGE_SIZE;
-    const { data, error } = await supabase
+  const { data, error } = await fetchAllRows((from, to) =>
+    supabase
       .from("transactions")
       .select("id, type, amount, category_id, occurred_on")
       .eq("user_id", userId)
       .order("occurred_on", { ascending: true })
       .order("id", { ascending: true })
-      .range(from, from + PAGE_SIZE - 1);
-
-    if (error) {
-      console.error("[analytics] gagal memuat transaksi:", error.code);
-      return null;
-    }
-    rows.push(...data);
-    if (data.length < PAGE_SIZE) break;
+      .range(from, to),
+  );
+  if (error) {
+    console.error("[analytics] gagal memuat transaksi:", error.code);
+    return null;
   }
-  return rows;
+  return data;
 }
 
 async function AnalyticsContent() {

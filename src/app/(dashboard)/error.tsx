@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect } from "react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -10,7 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { signOutAction } from "@/features/auth/actions";
 
 export default function DashboardSectionError({
   error,
@@ -37,12 +36,11 @@ export default function DashboardSectionError({
           <Button type="button" onClick={reset}>
             Muat ulang
           </Button>
-          <Link
-            href="/login"
-            className={cn(buttonVariants({ variant: "outline" }))}
-          >
-            Masuk ulang
-          </Link>
+          <form action={signOutAction}>
+            <Button type="submit" variant="outline">
+              Masuk ulang
+            </Button>
+          </form>
         </CardContent>
       </Card>
     </div>

@@ -1,5 +1,6 @@
 import { ErrorState } from "@/components/shared/error-state";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowUpRight, Target } from "lucide-react";
 import { Suspense } from "react";
@@ -33,6 +34,7 @@ const GOAL_STATUS_LABELS: Record<string, string> = {
 };
 
 async function FinancialJourneyContent() {
+  await connection();
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId =

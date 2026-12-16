@@ -4,11 +4,12 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
-  RUPIA — "Buku Kas"
-  Arah visual: kertas hangat, tinta hijau, garis tipis, angka tabular.
-  Sengaja menghindari gradien, glow, glassmorphism, dan sudut membulat besar.
+  RUPIA — referensi visual "Monex Dark Fintech".
+  Kanvas obsidian, permukaan slate, aksen lime-volt, kartu membulat, angka tabular.
+  Konten, alur, dan fitur tetap RUPIA: IDR, Bahasa Indonesia, data nyata pengguna.
 */
 :root {
+  color-scheme: light;
   --radius: 1rem;
 
   /* Motion: cepat untuk feedback, lembut untuk permukaan. */
@@ -17,98 +18,133 @@
   --duration-press: 120ms;
   --duration-surface: 240ms;
 
-  /* Depth: bayangan tipis seperti material Apple, bukan glow. */
+  /* Palet merek Monex (konstan di kedua mode). */
+  --obsidian: #080a0e;
+  --frame: #0b0d12;
+  --surface: #12151c;
+  --elevated: #1b1f2a;
+  --lime-volt: #c5f82a;
+  --lime-bright: #a3e635;
+
+  /* Mode terang: permukaan slate bersih dengan aksen olive-lime yang aksesibel. */
   --shadow-card:
-    0 1px 2px rgb(18 35 27 / 0.04), 0 16px 40px -28px rgb(18 35 27 / 0.28);
+    0 1px 2px rgb(8 10 14 / 0.04), 0 20px 45px -30px rgb(8 10 14 / 0.28);
   --shadow-float:
-    0 1px 2px rgb(18 35 27 / 0.06), 0 24px 64px -28px rgb(18 35 27 / 0.35);
-  --shadow-material: 0 1px 0 rgb(255 255 255 / 0.55) inset;
+    0 2px 4px rgb(8 10 14 / 0.06), 0 28px 70px -32px rgb(8 10 14 / 0.4);
+  --shadow-material: 0 1px 0 rgb(255 255 255 / 0.7) inset;
 
-  /* Warna merek (tetap) */
-  --forest: #1d3b2f;
-  --sage: #a9c5a0;
-  --cream: #f3efe6;
-  --soft-orange: #b4553a;
-  --muted-red: #a6402f;
+  --forest: #3f6212;
+  --sage: #a3e635;
+  --cream: #f4f6f8;
+  --soft-orange: #ea580c;
+  --muted-red: #be123c;
 
-  /* Semantik: terang, bersih, sedikit hijau seperti kertas. */
-  --background: #eef3ea;
-  --foreground: #13251b;
+  --background: #f4f6f8;
+  --foreground: #080a0e;
   --card: #ffffff;
-  --card-foreground: #13251b;
+  --card-foreground: #080a0e;
   --popover: #ffffff;
-  --popover-foreground: #13251b;
-  --primary: #1f6b4a;
-  --primary-foreground: #f7fbf4;
-  --secondary: #e4ede0;
-  --secondary-foreground: #183225;
-  --muted: #e9f0e5;
-  --muted-foreground: #5d6f62;
-  --accent: #dcebd5;
-  --accent-foreground: #173c2a;
-  --destructive: #a6402f;
-  --destructive-foreground: #fff9f4;
-  --border: #d9e3d4;
-  --input: #d3dfcd;
-  --ring: #2f8a5f;
+  --popover-foreground: #080a0e;
+  --primary: #3f6212;
+  --primary-foreground: #f7fee7;
+  --secondary: #e7ecf2;
+  --secondary-foreground: #0f172a;
+  --muted: #eef2f6;
+  --muted-foreground: #475569;
+  --accent: #e8efd8;
+  --accent-foreground: #1a2e05;
+  --destructive: #be123c;
+  --destructive-foreground: #fff1f2;
+  --border: #d7dee7;
+  --input: #cbd5e1;
+  --ring: #4d7c0f;
 
-  --chart-1: #1f6b4a;
-  --chart-2: #4f8a68;
-  --chart-3: #8faf7c;
-  --chart-4: #b4553a;
-  --chart-5: #8a5a1e;
+  --chart-1: #3f6212;
+  --chart-2: #0f766e;
+  --chart-3: #0369a1;
+  --chart-4: #be123c;
+  --chart-5: #b45309;
 
   /* Status keuangan */
-  --income: #2f6b4f;
-  --income-soft: #e1efe0;
-  --expense: #a6402f;
-  --expense-soft: #fae8e2;
-  --warning: #8a5a1e;
-  --warning-soft: #f7edd9;
+  --income: #3f6212;
+  --income-soft: #ecfccb;
+  --expense: #be123c;
+  --expense-soft: #ffe4e6;
+  --warning: #b45309;
+  --warning-soft: #fef3c7;
+
+  --canvas-grid: radial-gradient(
+    circle at 1px 1px,
+    rgb(15 23 42 / 0.07) 1px,
+    transparent 0
+  );
+  --canvas-glow: radial-gradient(
+    1100px 680px at 100% -12%,
+    rgb(163 230 53 / 0.18),
+    transparent 62%
+  );
 }
 
-/* Tema gelap default: hutan pinus malam, tetap tenang. */
+/* Mode gelap default: obsidian + lime-volt, sesuai referensi Monex. */
 .dark {
   color-scheme: dark;
 
   --shadow-card:
-    0 1px 2px rgb(0 0 0 / 0.28), 0 18px 48px -30px rgb(0 0 0 / 0.75);
+    0 1px 2px rgb(0 0 0 / 0.35), 0 22px 55px -32px rgb(0 0 0 / 0.9);
   --shadow-float:
-    0 1px 2px rgb(0 0 0 / 0.35), 0 28px 72px -32px rgb(0 0 0 / 0.85);
+    0 2px 4px rgb(0 0 0 / 0.4), 0 28px 72px -32px rgb(0 0 0 / 0.95),
+    0 0 42px -18px rgb(197 248 42 / 0.24);
   --shadow-material: 0 1px 0 rgb(255 255 255 / 0.06) inset;
 
-  --background: #0a1610;
-  --foreground: #e9f0e5;
-  --card: #12251a;
-  --card-foreground: #e9f0e5;
-  --popover: #172b1e;
-  --popover-foreground: #e9f0e5;
-  --primary: #8fc4a3;
-  --primary-foreground: #0a1610;
-  --secondary: #1a3324;
-  --secondary-foreground: #dce9d6;
-  --muted: #162a1d;
-  --muted-foreground: #9db2a3;
-  --accent: #1f3d2c;
-  --accent-foreground: #e4efde;
-  --destructive: #d98b78;
-  --destructive-foreground: #1a0f0b;
-  --border: #284232;
-  --input: #34513d;
-  --ring: #8fc4a3;
+  --forest: #c5f82a;
+  --sage: #a3e635;
+  --cream: #12151c;
+  --soft-orange: #fb923c;
+  --muted-red: #fb7185;
 
-  --chart-1: #8fc4a3;
-  --chart-2: #6fbf94;
-  --chart-3: #c9ddbf;
-  --chart-4: #d08a6e;
-  --chart-5: #d9b06a;
+  --background: #080a0e;
+  --foreground: #f8fafc;
+  --card: #12151c;
+  --card-foreground: #f8fafc;
+  --popover: #1b1f2a;
+  --popover-foreground: #f8fafc;
+  --primary: #c5f82a;
+  --primary-foreground: #080a0e;
+  --secondary: #1b1f2a;
+  --secondary-foreground: #f8fafc;
+  --muted: #1b1f2a;
+  --muted-foreground: #94a3b8;
+  --accent: #1f2937;
+  --accent-foreground: #c5f82a;
+  --destructive: #fb7185;
+  --destructive-foreground: #080a0e;
+  --border: #262c3c;
+  --input: #2a3242;
+  --ring: #c5f82a;
 
-  --income: #8fc4a3;
-  --income-soft: rgb(143 196 163 / 0.12);
-  --expense: #d98b78;
-  --expense-soft: rgb(217 139 120 / 0.12);
-  --warning: #d9b06a;
-  --warning-soft: rgb(217 176 106 / 0.12);
+  --chart-1: #c5f82a;
+  --chart-2: #2dd4bf;
+  --chart-3: #38bdf8;
+  --chart-4: #fb7185;
+  --chart-5: #fbbf24;
+
+  --income: #c5f82a;
+  --income-soft: rgb(197 248 42 / 0.12);
+  --expense: #fb7185;
+  --expense-soft: rgb(251 113 133 / 0.12);
+  --warning: #fbbf24;
+  --warning-soft: rgb(251 191 36 / 0.12);
+
+  --canvas-grid: radial-gradient(
+    circle at 1px 1px,
+    rgb(197 248 42 / 0.08) 1px,
+    transparent 0
+  );
+  --canvas-glow: radial-gradient(
+    1100px 680px at 100% -12%,
+    rgb(197 248 42 / 0.09),
+    transparent 60%
+  );
 }
 
 @theme inline {
@@ -149,6 +185,12 @@
   --color-cream: var(--cream);
   --color-soft-orange: var(--soft-orange);
   --color-muted-red: var(--muted-red);
+  --color-obsidian: var(--obsidian);
+  --color-frame: var(--frame);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
+  --color-lime-volt: var(--lime-volt);
+  --color-lime-bright: var(--lime-bright);
 
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
@@ -156,12 +198,14 @@
   --radius-xl: calc(var(--radius) + 4px);
 
   --font-sans:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
-    "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+    var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-heading:
-    -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
-    "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-  --font-brand: var(--font-fraunces), ui-serif, Georgia, serif;
+    var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-brand:
+    var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 @utility font-brand {
@@ -171,9 +215,9 @@
 /* Angka finansial: tabular agar digit sejajar antar baris. */
 @utility amount {
   font-family: var(--font-sans);
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 @utility tabular-nums-finance {
@@ -184,7 +228,7 @@
 @utility eyebrow {
   font-size: 0.6875rem;
   line-height: 1;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
@@ -203,17 +247,9 @@
   body {
     @apply bg-background font-sans text-foreground antialiased;
     min-height: 100dvh;
-    background-image:
-      radial-gradient(
-        1100px 680px at 100% -12%,
-        color-mix(in srgb, var(--primary) 9%, transparent),
-        transparent 62%
-      ),
-      radial-gradient(
-        900px 620px at -12% 108%,
-        color-mix(in srgb, var(--sage) 12%, transparent),
-        transparent 58%
-      );
+    background-color: var(--background);
+    background-image: var(--canvas-glow), var(--canvas-grid);
+    background-size: auto, 24px 24px;
     background-attachment: fixed;
     text-rendering: optimizeLegibility;
     font-feature-settings:
@@ -249,11 +285,11 @@
   }
 
   ::selection {
-    background: var(--accent);
-    color: var(--accent-foreground);
+    background: var(--lime-volt);
+    color: var(--obsidian);
   }
 
-  /* Scroll edge: chrome terasa seperti kertas yang menaungi konten. */
+  /* Scroll edge: chrome terasa menyatu dengan kanvas gelap. */
   [data-slot="app-header"]::after {
     content: "";
     position: absolute;
@@ -324,17 +360,17 @@
 /* Di luar layer agar menang atas token :root yang unlayered. */
 @media (prefers-contrast: more) {
   :root {
-    --border: #5f7a66;
-    --input: #5f7a66;
-    --muted-foreground: #2f4236;
-    --ring: #0d5c3a;
+    --border: #64748b;
+    --input: #64748b;
+    --muted-foreground: #334155;
+    --ring: #3f6212;
   }
 
   .dark {
-    --border: #6f8f7a;
-    --input: #6f8f7a;
-    --muted-foreground: #d3e0d5;
-    --ring: #b7dcc5;
+    --border: #6b7a90;
+    --input: #6b7a90;
+    --muted-foreground: #d5dee8;
+    --ring: #c5f82a;
   }
 
   [data-slot="dialog-content"],

@@ -193,9 +193,13 @@ export function RecurringIncomesManager({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <Card className="lg:col-span-1">
+      <Card className="border-primary/20 shadow-[var(--shadow-float)] lg:col-span-1">
         <CardHeader>
-          <CardTitle className="font-heading">
+          <CardTitle className="flex items-center gap-2 font-heading">
+            <span
+              aria-hidden
+              className="size-2 rounded-full bg-primary shadow-[0_0_12px_var(--ring)]"
+            />
             {editingId ? "Edit pemasukan otomatis" : "Pemasukan otomatis"}
           </CardTitle>
           <CardDescription>
@@ -230,8 +234,8 @@ export function RecurringIncomesManager({
                 id="ri-amount"
                 type="number"
                 min="1"
-                step="any"
-                inputMode="decimal"
+                step="1"
+                inputMode="numeric"
                 aria-invalid={Boolean(errors.amount)}
                 {...form.register("amount", { valueAsNumber: true })}
               />
@@ -469,7 +473,13 @@ export function RecurringIncomesManager({
 
       <Card className="lg:col-span-2">
         <CardHeader>
-          <CardTitle className="font-heading">Jadwal pemasukan</CardTitle>
+          <CardTitle className="flex items-center gap-2 font-heading">
+            <span
+              aria-hidden
+              className="size-2 rounded-full bg-primary shadow-[0_0_12px_var(--ring)]"
+            />
+            Jadwal pemasukan
+          </CardTitle>
           <CardDescription>
             Diproses saat kamu membuka Ringkasan atau Transaksi.
           </CardDescription>
@@ -482,14 +492,14 @@ export function RecurringIncomesManager({
               description="Contoh: Rp 25.000 tiap Senin–Jumat buat uang saku sekolah."
             />
           ) : (
-            <ul className="divide-y">
+            <ul className="space-y-2.5">
               {schedules.map((s) => {
                 const status = statusOf(s, todayKey);
                 const acc = accountMap.get(s.account_id);
                 return (
                   <li
                     key={s.id}
-                    className="flex flex-wrap items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0"
+                    className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/60 bg-muted/25 px-4 py-3.5 transition-colors hover:border-border hover:bg-muted/40"
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">

@@ -1,31 +1,17 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { shiftDateKey } from "@/lib/analytics/daily";
 import { failure, success, type ActionResult } from "@/lib/action-result";
-import { createClient } from "@/lib/supabase/server";
+import { DEFAULT_TIMEZONE } from "@/lib/constants";
+import { toDateKey } from "@/lib/format";
+import { revalidateFinanceRoutes } from "@/lib/revalidate-finance";
+import { getAuthenticatedClient } from "@/lib/supabase/auth";
 import {
   createAccountSchema,
   updateAccountSchema,
   type CreateAccountValues,
   type UpdateAccountValues,
 } from "@/lib/validations/accounts";
-
-async function getAuthenticatedUserId() {
-  const supabase = await createClient();
-  const { data: claimsData, error } = await supabase.auth.getClaims();
-  const userId =
-    !error && typeof claimsData?.claims?.sub === "string"
-      ? claimsData.claims.sub
-      : null;
-  return { supabase, userId };
-}
-
-function revalidateAccountDependentRoutes() {
-  revalidatePath("/accounts");
-  revalidatePath("/transactions");
-  revalidatePath("/overview");
-  revalidatePath("/reports");
-}
 
 export async function createAccountAction(
   rawInput: CreateAccountValues,
@@ -37,7 +23,7 @@ export async function createAccountAction(
     });
   }
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
@@ -52,6 +38,11 @@ export async function createAccountAction(
   });
 
   if (insertError) {
+    if (insertError.code === "23505") {
+      return failure("Nama rekening aktif itu sudah dipakai.", {
+        fieldErrors: { name: ["Nama rekening aktif sudah dipakai"] },
+      });
+    }
     console.error(
       "[accounts] gagal membuat rekening:",
       insertError.code ?? insertError.message,
@@ -59,7 +50,7 @@ export async function createAccountAction(
     return failure("Rekening gagal disimpan. Coba lagi.");
   }
 
-  revalidateAccountDependentRoutes();
+  revalidateFinanceRoutes();
   return success("Rekening ditambahkan.");
 }
 
@@ -73,7 +64,7 @@ export async function updateAccountAction(
     });
   }
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
@@ -95,6 +86,11 @@ export async function updateAccountAction(
   }
 
   if (updateError) {
+    if (updateError.code === "23505") {
+      return failure("Nama rekening aktif itu sudah dipakai.", {
+        fieldErrors: { name: ["Nama rekening aktif sudah dipakai"] },
+      });
+    }
     console.error(
       "[accounts] gagal memperbarui rekening:",
       updateError.code ?? updateError.message,
@@ -102,7 +98,7 @@ export async function updateAccountAction(
     return failure("Rekening gagal diperbarui. Coba lagi.");
   }
 
-  revalidateAccountDependentRoutes();
+  revalidateFinanceRoutes();
   return success("Perubahan rekening tersimpan.");
 }
 
@@ -114,7 +110,7 @@ export async function toggleArchiveAccountAction(
     return failure("ID rekening tidak valid.");
   }
 
-  const { supabase, userId } = await getAuthenticatedUserId();
+  const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
     return failure("Sesimu sudah habis. Masuk lagi, ya.");
   }
@@ -139,7 +135,34 @@ export async function toggleArchiveAccountAction(
     return failure("Gagal memperbarui status rekening.");
   }
 
-  revalidateAccountDependentRoutes();
+  if (!nextArchived) {
+    // Jangan mengejar pemasukan rutin yang jatuh tempo selama rekening diarsipkan.
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("timezone")
+      .eq("id", userId)
+      .maybeSingle();
+    const todayKey = toDateKey(
+      new Date(),
+      profile?.timezone ?? DEFAULT_TIMEZONE,
+    );
+    if (todayKey) {
+      const { error: scheduleError } = await supabase
+        .from("recurring_incomes")
+        .update({ last_generated_on: shiftDateKey(todayKey, -1) })
+        .eq("user_id", userId)
+        .eq("account_id", accountId)
+        .eq("is_active", true);
+      if (scheduleError) {
+        console.error(
+          "[accounts] gagal mereset jadwal pemasukan rutin:",
+          scheduleError.code ?? scheduleError.message,
+        );
+      }
+    }
+  }
+
+  revalidateFinanceRoutes();
   return success(
     nextArchived ? "Rekening diarsipkan." : "Rekening diaktifkan kembali.",
   );

@@ -151,6 +151,10 @@ export function AiCompanionClient({
               {isPending ? "Mengirim…" : "Kirim"}
             </Button>
           </form>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            Pertanyaan dan ringkasan keuanganmu diproses oleh layanan AI
+            eksternal (Google Gemini) untuk menghasilkan jawaban.
+          </p>
         </CardContent>
       </Card>
 

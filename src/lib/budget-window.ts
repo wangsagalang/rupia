@@ -98,7 +98,9 @@ export function getBudgetWindow(
     startDate = addPeriodKey(anchor, period, steps);
   }
 
-  let endDate = addPeriodKey(startDate, period, 1);
+  // Akhir window = occurrence berikutnya dari anchor, bukan dari start yang
+  // sudah di-clamp: 31 Jan -> 28 Feb -> 31 Mar (tidak ada hari yatim).
+  let endDate = addPeriodKey(anchor, period, Math.max(0, steps) + 1);
 
   if (budget.ends_on) {
     const endInclusive = new Date(`${budget.ends_on}T00:00:00Z`);
@@ -108,4 +110,36 @@ export function getBudgetWindow(
   }
 
   return { startDate, endDate };
+}
+
+export interface BudgetLike extends BudgetWindowInput {
+  category_id?: string | null;
+}
+
+export interface ExpenseLike {
+  id?: string;
+  amount?: number | string | null;
+  category_id?: string | null;
+  occurred_on: string;
+}
+
+export function expenseMatchesBudget(
+  budget: BudgetLike,
+  tx: Pick<ExpenseLike, "category_id" | "occurred_on">,
+  todayKey: string,
+): boolean {
+  const { startDate, endDate } = getBudgetWindow(budget, todayKey);
+  if (tx.occurred_on < startDate || tx.occurred_on >= endDate) return false;
+  if (budget.category_id && tx.category_id !== budget.category_id) return false;
+  return true;
+}
+
+export function computeBudgetSpent(
+  budget: BudgetLike,
+  expenses: ExpenseLike[],
+  todayKey: string,
+): number {
+  return expenses
+    .filter((tx) => expenseMatchesBudget(budget, tx, todayKey))
+    .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
 }

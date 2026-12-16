@@ -261,6 +261,11 @@ export function detectTransactionType(text: string): TransactionKind {
   const expense = EXPENSE_WORDS.test(lower);
 
   if (income && !expense) return "income";
+  // "cashback belanja 50rb" / "terima refund belanja" adalah uang masuk,
+  // meskipun memuat kata pengeluaran seperti "belanja".
+  if (income && expense && /\b(refund|cashback|terima)\b/i.test(lower)) {
+    return "income";
+  }
   return "expense";
 }
 

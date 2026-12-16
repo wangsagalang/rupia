@@ -21,7 +21,7 @@ export function PageHeader({
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-3xl space-y-2.5">
           {eyebrow ? (
-            <p className="eyebrow text-muted-foreground/90">{eyebrow}</p>
+            <p className="eyebrow text-primary">{eyebrow}</p>
           ) : null}
           <h1 className="font-heading text-[2.25rem] leading-[1.02] font-semibold tracking-[-0.045em] text-balance sm:text-5xl lg:text-[3.5rem]">
             {title}

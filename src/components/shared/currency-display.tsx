@@ -46,7 +46,7 @@ export function CurrencyDisplay({
   return (
     <span
       className={cn(
-        "amount",
+        "amount max-w-full [overflow-wrap:anywhere]",
         TONE_CLASS[resolved],
         SIZE_CLASS[size],
         className,

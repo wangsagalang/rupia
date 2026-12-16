@@ -3,8 +3,7 @@
 Aplikasi keuangan pribadi multi-user berbasis Progressive Web App.
 Default: mata uang IDR, zona waktu Asia/Jakarta.
 
-Desain memakai arah **"Buku Kas"**: kertas hangat, tinta hijau, garis tipis,
-angka tabular, dan tanpa gradien/glow/glassmorphism. Aturan lengkap ada di
+Desain memakai referensi visual **Monex Dark Fintech**: kanvas obsidian, permukaan slate, aksen lime-volt, kartu membulat, dan angka tabular. Fitur, data IDR, dan Bahasa Indonesia tetap milik RUPIA. Aturan lengkap ada di
 [`design-system/rupia/MASTER.md`](design-system/rupia/MASTER.md).
 
 ## Stack
