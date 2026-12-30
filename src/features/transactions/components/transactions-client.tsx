@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import type { DeletedTransaction } from "@/features/transactions/restore";
 import { ALREADY_SAVED_CODE } from "@/lib/action-result";
 import {
   callAction,
@@ -58,11 +57,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FormNotice, type Notice } from "@/features/auth/components/auth-ui";
 import {
   createTransactionAction,
-  deleteTransactionAction,
-  restoreTransactionAction,
   updateTransactionAction,
 } from "@/features/transactions/actions";
 import { includesQuery } from "@/features/transactions/search";
+import { useTransactionRemoval } from "@/features/transactions/use-transaction-removal";
 import { useTransactionSearch } from "@/features/transactions/use-transaction-search";
 import { parseMonthKey } from "@/lib/month-key";
 import { applyFieldErrors } from "@/lib/forms";
@@ -129,6 +127,7 @@ export function TransactionsClient({
   const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [isPending, startTransition] = useTransition();
+  const removeTransaction = useTransactionRemoval(startTransition);
 
   const activeAccounts = accounts.filter((item) => !item.is_archived);
   const todayIso = today || getTodayKey();
@@ -351,39 +350,6 @@ export function TransactionsClient({
       }
       setEditingTx(null);
       showActionSuccess(result.message);
-    });
-  };
-
-  const handleRestore = (deleted: DeletedTransaction) => {
-    startTransition(async () => {
-      const result = await callAction(() => restoreTransactionAction(deleted));
-      if (result?.ok) {
-        showActionSuccess(result.message);
-        return;
-      }
-      showActionProblem(
-        "Transaksi belum dikembalikan",
-        result?.error ?? "Periksa internet, lalu coba lagi.",
-        { label: "Coba lagi", onClick: () => handleRestore(deleted) },
-      );
-    });
-  };
-
-  const handleDelete = (transactionId: string) => {
-    startTransition(async () => {
-      const result = await callAction(() =>
-        deleteTransactionAction(transactionId),
-      );
-      if (!result) return;
-      setDeletingTx(null);
-      if (!result.ok) {
-        showActionProblem(result.error);
-        return;
-      }
-      showActionSuccess(result.message, {
-        id: transactionId,
-        onClick: () => handleRestore(result.deleted),
-      });
     });
   };
 
@@ -1154,7 +1120,9 @@ export function TransactionsClient({
         confirmLabel="Hapus"
         pending={isPending}
         onConfirm={() => {
-          if (deletingTx) handleDelete(deletingTx.id);
+          if (deletingTx) {
+            removeTransaction(deletingTx.id, () => setDeletingTx(null));
+          }
         }}
         onCancel={() => setDeletingTx(null)}
       />

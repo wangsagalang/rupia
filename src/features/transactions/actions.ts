@@ -211,6 +211,34 @@ export async function createTransactionAction(
   return success("Transaksi tercatat.");
 }
 
+/**
+ * Setoran target dari pemasukan otomatis mengikuti transaksinya. Tanpa ini,
+ * progres target tetap memakai nominal jadwal setelah transaksinya diubah.
+ */
+async function syncLinkedContribution(
+  { supabase, userId }: Awaited<ReturnType<typeof getAuthenticatedClient>>,
+  transaction: { id: string; type: string; amount: number; occurredOn: string },
+): Promise<boolean> {
+  const contributions = supabase.from("goal_contributions");
+  const { error } = await (
+    transaction.type === "income"
+      ? contributions.update({
+          amount: transaction.amount,
+          contributed_on: transaction.occurredOn,
+        })
+      : contributions.delete()
+  )
+    .eq("transaction_id", transaction.id)
+    .eq("user_id", userId ?? "");
+  if (error) {
+    console.error(
+      "[transactions] setoran target tidak ikut berubah:",
+      error.code ?? error.message,
+    );
+  }
+  return !error;
+}
+
 export async function updateTransactionAction(
   rawInput: UpdateTransactionValues,
 ): Promise<ActionResult> {
@@ -250,7 +278,7 @@ export async function updateTransactionAction(
     })
     .eq("id", parsed.data.id)
     .eq("user_id", userId)
-    .select("id")
+    .select("id, recurring_income_id")
     .maybeSingle();
 
   if (!updated && !updateError) {
@@ -265,8 +293,16 @@ export async function updateTransactionAction(
     return failure("Transaksi gagal diperbarui. Coba lagi.");
   }
 
+  const isContributionSynced =
+    !updated?.recurring_income_id ||
+    (await syncLinkedContribution({ supabase, userId }, parsed.data));
+
   revalidateFinanceRoutes();
-  return success("Perubahan transaksi tersimpan.");
+  return isContributionSynced
+    ? success("Perubahan transaksi tersimpan.")
+    : failure(
+        "Transaksinya sudah berubah, tapi setoran ke targetnya belum. Coba simpan lagi.",
+      );
 }
 
 export async function deleteTransactionAction(
@@ -324,6 +360,60 @@ export async function deleteTransactionAction(
   };
 }
 
+async function restoreContributions(
+  { supabase, userId }: Awaited<ReturnType<typeof getAuthenticatedClient>>,
+  transactionId: string,
+  contributions: DeletedTransaction["contributions"],
+): Promise<boolean> {
+  const owner = userId ?? "";
+
+  // Database hanya menerima setoran untuk target aktif. Target yang sudah
+  // tercapai dibuka sebentar; trigger-nya menghitung ulang statusnya.
+  const { data: completedGoals } = await supabase
+    .from("saving_goals")
+    .select("id, completed_at")
+    .eq("user_id", owner)
+    .eq("status", "completed")
+    .in(
+      "id",
+      contributions.map((contribution) => contribution.goal_id),
+    );
+  for (const goal of completedGoals ?? []) {
+    await supabase
+      .from("saving_goals")
+      .update({ status: "active", completed_at: null })
+      .eq("id", goal.id)
+      .eq("user_id", owner);
+  }
+
+  const { error } = await supabase.from("goal_contributions").upsert(
+    contributions.map((contribution) => ({
+      ...contribution,
+      user_id: owner,
+      transaction_id: transactionId,
+    })),
+    { onConflict: "id", ignoreDuplicates: true },
+  );
+
+  // Kembalikan status dan tanggal tercapainya, juga bila setorannya gagal.
+  for (const goal of completedGoals ?? []) {
+    await supabase
+      .from("saving_goals")
+      .update({ status: "completed", completed_at: goal.completed_at })
+      .eq("id", goal.id)
+      .eq("user_id", owner);
+  }
+
+  if (error) {
+    // Misalnya targetnya sedang dijeda atau sudah dihapus.
+    console.error(
+      "[transactions] setoran target tidak ikut kembali:",
+      error.code ?? error.message,
+    );
+  }
+  return !error;
+}
+
 /** Mengembalikan transaksi yang baru dihapus, dengan ID dan waktu semula. */
 export async function restoreTransactionAction(
   rawInput: DeletedTransaction,
@@ -361,27 +451,13 @@ export async function restoreTransactionAction(
     }
   }
 
-  let contributionsRestored = true;
-  if (contributions.length > 0) {
-    const { error: contributionsError } = await supabase
-      .from("goal_contributions")
-      .upsert(
-        contributions.map((contribution) => ({
-          ...contribution,
-          user_id: userId,
-          transaction_id: transaction.id,
-        })),
-        { onConflict: "id", ignoreDuplicates: true },
-      );
-    if (contributionsError) {
-      // Misalnya targetnya sudah dijeda atau dihapus.
-      console.error(
-        "[transactions] setoran target tidak ikut kembali:",
-        contributionsError.code ?? contributionsError.message,
-      );
-      contributionsRestored = false;
-    }
-  }
+  const contributionsRestored =
+    contributions.length === 0 ||
+    (await restoreContributions(
+      { supabase, userId },
+      transaction.id,
+      contributions,
+    ));
 
   revalidateFinanceRoutes();
   return success(
