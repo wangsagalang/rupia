@@ -1,7 +1,12 @@
 "use client";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
-import { callAction } from "@/lib/call-action";
+import { ALREADY_SAVED_CODE } from "@/lib/action-result";
+import {
+  callAction,
+  showActionProblem,
+  showActionSuccess,
+} from "@/lib/call-action";
 import { getTodayKey } from "@/lib/date-utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -78,6 +83,10 @@ export function SavingGoalsClient({
   today,
 }: SavingGoalsClientProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [contribNotice, setContribNotice] = useState<Notice | null>(null);
+  const [contribRequestId, setContribRequestId] = useState(() =>
+    crypto.randomUUID(),
+  );
   const [deletingGoal, setDeletingGoal] = useState<SavingGoalRow | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -166,7 +175,7 @@ export function SavingGoalsClient({
         applyFieldErrors(goalForm.setError, result.fieldErrors);
         return;
       }
-      setNotice({ type: "success", text: result.message });
+      showActionSuccess(result.message);
       goalForm.reset({
         name: "",
         targetAmount: "" as unknown as number,
@@ -177,18 +186,27 @@ export function SavingGoalsClient({
   };
 
   const onAddContribution = (values: AddGoalContributionValues) => {
-    setNotice(null);
+    setContribNotice(null);
     startTransition(async () => {
-      const result = await callAction(() => addGoalContributionAction(values), {
-        mayDuplicate: true,
-      });
+      const result = await callAction(() =>
+        addGoalContributionAction({
+          ...values,
+          clientRequestId: contribRequestId,
+        }),
+      );
       if (!result) return;
       if (!result.ok) {
-        setNotice({ type: "error", text: result.error });
+        if (result.code === ALREADY_SAVED_CODE) {
+          setContribRequestId(crypto.randomUUID());
+          showActionProblem("Isian ini belum disimpan", result.error);
+          return;
+        }
+        setContribNotice({ type: "error", text: result.error });
         applyFieldErrors(contribForm.setError, result.fieldErrors);
         return;
       }
-      setNotice({ type: "success", text: result.message });
+      showActionSuccess(result.message);
+      setContribRequestId(crypto.randomUUID());
       contribForm.reset({
         goalId: values.goalId,
         amount: "" as unknown as number,
@@ -202,31 +220,29 @@ export function SavingGoalsClient({
     goalId: string,
     nextStatus: "active" | "paused" | "completed",
   ) => {
-    setNotice(null);
     startTransition(async () => {
       const result = await callAction(() =>
         updateSavingGoalStatusAction(goalId, nextStatus),
       );
       if (!result) return;
       if (!result.ok) {
-        setNotice({ type: "error", text: result.error });
+        showActionProblem(result.error);
         return;
       }
-      setNotice({ type: "success", text: result.message });
+      showActionSuccess(result.message);
     });
   };
 
   const handleDelete = (goalId: string) => {
-    setNotice(null);
     startTransition(async () => {
       const result = await callAction(() => deleteSavingGoalAction(goalId));
       if (!result) return;
       setDeletingGoal(null);
       if (!result.ok) {
-        setNotice({ type: "error", text: result.error });
+        showActionProblem(result.error);
         return;
       }
-      setNotice({ type: "success", text: result.message });
+      showActionSuccess(result.message);
     });
   };
 
@@ -273,8 +289,6 @@ export function SavingGoalsClient({
           </CardHeader>
         </Card>
       </div>
-
-      <FormNotice notice={notice} />
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
         <div className="space-y-6 xl:col-span-3">
@@ -361,6 +375,7 @@ export function SavingGoalsClient({
                   )}
                 </div>
 
+                <FormNotice notice={notice} />
                 <Button type="submit" className="w-full" disabled={isPending}>
                   {isPending ? "Menyimpan…" : "Simpan target"}
                 </Button>
@@ -463,6 +478,7 @@ export function SavingGoalsClient({
                     />
                   </div>
 
+                  <FormNotice notice={contribNotice} />
                   <Button
                     type="submit"
                     variant="secondary"

@@ -5,7 +5,11 @@ import {
 import { toast } from "sonner";
 import { SESSION_EXPIRED_CODE } from "@/lib/action-result";
 
-const TOAST_ID = "action-problem";
+const PROBLEM_TOAST_ID = "action-problem";
+const SUCCESS_TOAST_ID = "action-success";
+
+/** Lama tombol "Urungkan" tersedia; berhenti menghitung saat disentuh kursor. */
+export const UNDO_SECONDS = 15;
 
 /**
  * Pesan yang menetap sampai ditutup. Dipakai untuk masalah yang harus terlihat
@@ -13,14 +17,30 @@ const TOAST_ID = "action-problem";
  */
 export function showActionProblem(
   title: string,
-  description: string,
+  description?: string,
   action?: { label: string; onClick: () => void },
 ) {
   toast.error(title, {
-    id: TOAST_ID,
+    id: PROBLEM_TOAST_ID,
     description,
     action,
     duration: Number.POSITIVE_INFINITY,
+    closeButton: true,
+  });
+}
+
+/**
+ * Pesan berhasil yang terlihat di mana pun halaman sedang tergulir. Dengan
+ * `undo`, pesannya bertahan lebih lama dan punya tombol "Urungkan".
+ */
+export function showActionSuccess(
+  message: string,
+  undo?: { id: string; onClick: () => void },
+) {
+  toast.success(message, {
+    id: undo ? `undo-${undo.id}` : SUCCESS_TOAST_ID,
+    action: undo ? { label: "Urungkan", onClick: undo.onClick } : undefined,
+    duration: undo ? UNDO_SECONDS * 1000 : 6000,
     closeButton: true,
   });
 }
@@ -73,7 +93,7 @@ export async function callAction<T>(
     return null;
   }
 
-  toast.dismiss(TOAST_ID);
+  toast.dismiss(PROBLEM_TOAST_ID);
   return result;
 }
 

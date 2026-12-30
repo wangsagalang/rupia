@@ -40,6 +40,14 @@ export const addGoalContributionSchema = z.object({
   note: z.string().trim().max(200, "Catatan maksimal 200 karakter").optional(),
 });
 
+/** Kiriman ke server; ID yang sama tidak pernah tercatat dua kali. */
+export const addGoalContributionActionSchema = addGoalContributionSchema.extend(
+  { clientRequestId: z.guid("ID permintaan tidak valid") },
+);
+
+export type AddGoalContributionActionValues = z.infer<
+  typeof addGoalContributionActionSchema
+>;
 export type CreateSavingGoalValues = z.infer<typeof createSavingGoalSchema>;
 export type AddGoalContributionValues = z.infer<
   typeof addGoalContributionSchema

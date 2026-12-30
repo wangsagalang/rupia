@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { callAction } from "@/lib/call-action";
+import { callAction, showActionSuccess } from "@/lib/call-action";
 import { formatDate } from "@/lib/format";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Monitor, Moon, Sun } from "lucide-react";
@@ -150,7 +150,7 @@ export function SettingsClient({
         applyFieldErrors(setError, result.fieldErrors);
         return;
       }
-      setNotice({ type: "success", text: result.message });
+      showActionSuccess(result.message);
     });
   };
 
@@ -192,8 +192,6 @@ export function SettingsClient({
             className="space-y-4"
             noValidate
           >
-            <FormNotice notice={notice} />
-
             <div id="profil" className="scroll-mt-24 space-y-1.5">
               <Label htmlFor="displayName">Nama tampilan</Label>
               <Input
@@ -295,6 +293,7 @@ export function SettingsClient({
               )}
             </div>
 
+            <FormNotice notice={notice} />
             <Button type="submit" disabled={isPending}>
               {isPending ? "Menyimpan…" : "Simpan pengaturan"}
             </Button>

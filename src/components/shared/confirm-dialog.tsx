@@ -15,6 +15,9 @@ type ConfirmDialogProps = {
   title: string;
   description: string;
   confirmLabel: string;
+  pendingLabel?: string;
+  /** Pakai "default" untuk tindakan yang mudah dibatalkan. */
+  confirmVariant?: "destructive" | "default";
   pending?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -25,6 +28,8 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  pendingLabel = "Menghapus…",
+  confirmVariant = "destructive",
   pending = false,
   onConfirm,
   onCancel,
@@ -52,11 +57,11 @@ export function ConfirmDialog({
           </Button>
           <Button
             type="button"
-            variant="destructive"
+            variant={confirmVariant}
             onClick={onConfirm}
             disabled={pending}
           >
-            {pending ? "Menghapus…" : confirmLabel}
+            {pending ? pendingLabel : confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

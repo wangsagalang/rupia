@@ -1,16 +1,18 @@
 "use server";
 
 import {
+  ALREADY_SAVED_CODE,
   failure,
   sessionExpired,
   success,
   type ActionFailure,
   type ActionResult,
 } from "@/lib/action-result";
+import { isSameTransaction } from "@/features/transactions/same-transaction";
 import {
-  ALREADY_SAVED_CODE,
-  isSameTransaction,
-} from "@/features/transactions/same-transaction";
+  deletedTransactionSchema,
+  type DeletedTransaction,
+} from "@/features/transactions/restore";
 import {
   buildSearchFilter,
   transactionSearchSchema,
@@ -29,6 +31,9 @@ import {
   type CreateTransactionActionValues,
   type UpdateTransactionValues,
 } from "@/lib/validations/transactions";
+
+export type DeleteTransactionResult =
+  { ok: true; message: string; deleted: DeletedTransaction } | ActionFailure;
 
 export type SearchTransactionsResult =
   | { ok: true; transactions: Tables<"transactions">[]; matched: number }
@@ -266,7 +271,7 @@ export async function updateTransactionAction(
 
 export async function deleteTransactionAction(
   transactionId: string,
-): Promise<ActionResult> {
+): Promise<DeleteTransactionResult> {
   if (!transactionId || typeof transactionId !== "string") {
     return failure("ID transaksi tidak valid.");
   }
@@ -276,17 +281,25 @@ export async function deleteTransactionAction(
     return sessionExpired();
   }
 
-  const { data: deleted, error: deleteError } = await supabase
-    .from("transactions")
-    .delete()
-    .eq("id", transactionId)
-    .eq("user_id", userId)
-    .select("id")
-    .maybeSingle();
+  // Database ikut menghapus setoran target milik pemasukan otomatis. Dibaca
+  // dulu supaya bisa dikembalikan bersama transaksinya.
+  const { data: contributions, error: contributionsError } = await supabase
+    .from("goal_contributions")
+    .select("id, goal_id, amount, contributed_on, note, created_at")
+    .eq("transaction_id", transactionId)
+    .eq("user_id", userId);
 
-  if (!deleted && !deleteError) {
-    return failure("Transaksi tidak ditemukan atau sudah dihapus.");
-  }
+  const { data: deleted, error: deleteError } = contributionsError
+    ? { data: null, error: contributionsError }
+    : await supabase
+        .from("transactions")
+        .delete()
+        .eq("id", transactionId)
+        .eq("user_id", userId)
+        .select(
+          "id, type, account_id, transfer_account_id, category_id, amount, occurred_on, note, created_at, client_request_id, recurring_income_id, wa_message_id",
+        )
+        .maybeSingle();
 
   if (deleteError) {
     console.error(
@@ -296,6 +309,84 @@ export async function deleteTransactionAction(
     return failure("Transaksi gagal dihapus. Coba lagi.");
   }
 
+  if (!deleted) {
+    return failure("Transaksi tidak ditemukan atau sudah dihapus.");
+  }
+
   revalidateFinanceRoutes();
-  return success("Transaksi dihapus.");
+  return {
+    ok: true,
+    message: "Transaksi dihapus.",
+    deleted: {
+      transaction: deleted,
+      contributions: deleted.recurring_income_id ? (contributions ?? []) : [],
+    },
+  };
+}
+
+/** Mengembalikan transaksi yang baru dihapus, dengan ID dan waktu semula. */
+export async function restoreTransactionAction(
+  rawInput: DeletedTransaction,
+): Promise<ActionResult> {
+  const parsed = deletedTransactionSchema.safeParse(rawInput);
+  if (!parsed.success) return failure("Data transaksinya tidak lengkap.");
+  const { transaction, contributions } = parsed.data;
+
+  const { supabase, userId } = await getAuthenticatedClient();
+  if (!userId) return sessionExpired();
+
+  const { error } = await supabase
+    .from("transactions")
+    .insert({ ...transaction, user_id: userId });
+
+  if (error) {
+    // Tombol ditekan dua kali, atau balasan sebelumnya hilang.
+    const { data: existing } =
+      error.code === "23505"
+        ? await supabase
+            .from("transactions")
+            .select("id")
+            .eq("id", transaction.id)
+            .eq("user_id", userId)
+            .maybeSingle()
+        : { data: null };
+    if (!existing) {
+      console.error(
+        "[transactions] gagal mengembalikan transaksi:",
+        error.code ?? error.message,
+      );
+      return failure(
+        "Rekening, kategori, atau jadwalnya mungkin sudah berubah.",
+      );
+    }
+  }
+
+  let contributionsRestored = true;
+  if (contributions.length > 0) {
+    const { error: contributionsError } = await supabase
+      .from("goal_contributions")
+      .upsert(
+        contributions.map((contribution) => ({
+          ...contribution,
+          user_id: userId,
+          transaction_id: transaction.id,
+        })),
+        { onConflict: "id", ignoreDuplicates: true },
+      );
+    if (contributionsError) {
+      // Misalnya targetnya sudah dijeda atau dihapus.
+      console.error(
+        "[transactions] setoran target tidak ikut kembali:",
+        contributionsError.code ?? contributionsError.message,
+      );
+      contributionsRestored = false;
+    }
+  }
+
+  revalidateFinanceRoutes();
+  return success(
+    contributionsRestored
+      ? "Transaksi dikembalikan."
+      : "Transaksi dikembalikan, tapi setoran ke targetnya tidak. Tambahkan lagi di Target Tabungan.",
+  );
 }
