@@ -21,6 +21,12 @@ import {
 } from "../src/lib/whatsapp/parse.ts";
 import { verifyWhatsAppSignature } from "../src/lib/whatsapp/signature.ts";
 import { sanitizeCsvCell } from "../src/components/shared/csv-export-utils.ts";
+import { buildBalanceSeries } from "../src/lib/analytics/balance-series.ts";
+import {
+  monthRange,
+  parseMonthKey,
+  shiftMonthKey,
+} from "../src/lib/month-key.ts";
 import {
   buildDailyCashflow,
   shiftDateKey,
@@ -38,6 +44,7 @@ import {
 } from "../src/lib/date-jakarta.ts";
 import {
   daysAgoKey,
+  isFutureDateKey,
   isValidDateKey,
   isValidTimeZone,
   toProfileDateKey,
@@ -1257,6 +1264,82 @@ test("K3: kiriman ulang dibedakan dari isian yang sudah diubah", () => {
       JSON.stringify(change),
     );
   }
+});
+
+test("K4: grafik saldo mengabaikan rekening yang diarsipkan", () => {
+  const tx = (type, amount, occurred_on, account_id, transfer = null) => ({
+    type,
+    amount,
+    occurred_on,
+    account_id,
+    transfer_account_id: transfer,
+  });
+  // Saldo aktif hari ini: A 700.000 + B 300.000. Rekening "lama" diarsipkan.
+  const active = new Set(["A", "B"]);
+  const history = [
+    tx("expense", 4_000_000, "2026-06-20", "lama"),
+    tx("income", 9_000_000, "2026-06-10", "lama"),
+    tx("transfer", 200_000, "2026-06-25", "lama", "A"),
+    tx("transfer", 50_000, "2026-06-26", "B", "lama"),
+    tx("transfer", 100_000, "2026-06-27", "A", "B"),
+    tx("expense", "30000", "2026-06-28", "A"),
+    tx("income", 10_000, "2026-06-30", "B"),
+  ];
+  const series = buildBalanceSeries("2026-06-30", 1_000_000, history, active);
+  const month = new Map(series["1B"].map((p) => [p.dateKey, p.balance]));
+  assert.equal(series["1B"].length, 30);
+  assert.equal(month.get("2026-06-30"), 1_000_000);
+  assert.equal(month.get("2026-06-29"), 990_000);
+  assert.equal(month.get("2026-06-27"), 1_020_000);
+  assert.equal(month.get("2026-06-26"), 1_020_000, "transfer A ke B netral");
+  assert.equal(month.get("2026-06-25"), 1_070_000, "keluar ke rekening arsip");
+  assert.equal(month.get("2026-06-24"), 870_000, "masuk dari rekening arsip");
+  assert.equal(month.get("2026-06-01"), 870_000, "belanja rekening arsip");
+  for (const span of ["3B", "6B", "1T"]) {
+    assert.equal(series[span].length, 12);
+    assert.deepEqual(series[span].at(-1), {
+      dateKey: "2026-06-30",
+      balance: 1_000_000,
+    });
+  }
+});
+
+test("K5: tanggal masa depan dinilai menurut zona waktu profil", () => {
+  // 31 Desember 2025 pukul 00.30 WIB, masih 30 Desember di UTC.
+  const now = new Date("2025-12-30T17:30:00Z");
+  assert.equal(isFutureDateKey("2025-12-31", "Asia/Jakarta", now), false);
+  assert.equal(isFutureDateKey("2026-01-01", "Asia/Jakarta", now), true);
+  assert.equal(isFutureDateKey("2025-12-31", "UTC", now), true);
+  assert.equal(isFutureDateKey("2036-01-01", "Asia/Jakarta", now), true);
+  assert.equal(isFutureDateKey("2020-02-29", "Asia/Jakarta", now), false);
+});
+
+test("K6: bulan kalender dari alamat, pergeseran, dan rentang tanggal", () => {
+  assert.equal(parseMonthKey("2023-02", "2026-12"), "2023-02");
+  for (const bad of [
+    "",
+    "2023-13",
+    "2023-2",
+    "ngawur",
+    undefined,
+    ["2023-02"],
+  ]) {
+    assert.equal(parseMonthKey(bad, "2026-12"), "2026-12");
+  }
+  assert.equal(shiftMonthKey("2026-01", -1), "2025-12");
+  assert.equal(shiftMonthKey("2025-12", 1), "2026-01");
+  assert.deepEqual(monthRange("2024-02"), {
+    from: "2024-02-01",
+    to: "2024-02-29",
+  });
+  assert.deepEqual(monthRange("2023-02"), {
+    from: "2023-02-01",
+    to: "2023-02-28",
+  });
+  assert.deepEqual(monthRange("2026-12"), {
+    from: "2026-12-01",
+    to: "2026-12-31",
+  });
 });
 
 test("K1: skema pemasukan otomatis menjelaskan nominal yang salah", () => {

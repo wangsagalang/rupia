@@ -11,6 +11,8 @@ import {
   ALREADY_SAVED_CODE,
   isSameTransaction,
 } from "@/features/transactions/same-transaction";
+import { DEFAULT_TIMEZONE } from "@/lib/constants";
+import { isFutureDateKey } from "@/lib/date-utils";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { revalidateFinanceRoutes } from "@/lib/revalidate-finance";
 import { getAuthenticatedClient } from "@/lib/supabase/auth";
@@ -50,6 +52,32 @@ export async function loadAllTransactionsAction(): Promise<LoadAllTransactionsRe
   return { ok: true, transactions: data };
 }
 
+/**
+ * Saldo rekening menjumlahkan semua transaksi, jadi yang belum terjadi tidak
+ * boleh dicatat. Diperiksa di server memakai zona waktu profil: tanggal di
+ * browser bisa basi bila halaman dibiarkan terbuka melewati tengah malam.
+ */
+async function rejectFutureDate(
+  { supabase, userId }: Awaited<ReturnType<typeof getAuthenticatedClient>>,
+  occurredOn: string,
+): Promise<ActionFailure | null> {
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("timezone")
+    .eq("id", userId ?? "")
+    .maybeSingle();
+  if (!isFutureDateKey(occurredOn, profile?.timezone ?? DEFAULT_TIMEZONE)) {
+    return null;
+  }
+  return failure("Tanggal transaksinya belum terjadi.", {
+    fieldErrors: {
+      occurredOn: [
+        "Tanggal ini belum terjadi. Pilih hari ini atau sebelumnya.",
+      ],
+    },
+  });
+}
+
 export async function createTransactionAction(
   rawInput: CreateTransactionActionValues,
 ): Promise<ActionResult> {
@@ -64,6 +92,12 @@ export async function createTransactionAction(
   if (!userId) {
     return sessionExpired();
   }
+
+  const futureDate = await rejectFutureDate(
+    { supabase, userId },
+    parsed.data.occurredOn,
+  );
+  if (futureDate) return futureDate;
 
   const isTransfer = parsed.data.type === "transfer";
 
@@ -135,6 +169,12 @@ export async function updateTransactionAction(
   if (!userId) {
     return sessionExpired();
   }
+
+  const futureDate = await rejectFutureDate(
+    { supabase, userId },
+    parsed.data.occurredOn,
+  );
+  if (futureDate) return futureDate;
 
   const isTransfer = parsed.data.type === "transfer";
 

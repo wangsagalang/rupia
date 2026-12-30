@@ -11,88 +11,25 @@ import {
   type DashboardGoal,
   type DashboardRow,
   type DashboardSeries,
-  type DashboardSpan,
 } from "@/features/dashboard/components/ledger-dashboard";
 import { RecurringIncomeSync } from "@/features/recurring-incomes/components/recurring-income-sync";
+import {
+  buildBalanceSeries,
+  type BalanceSeriesPoint,
+} from "@/lib/analytics/balance-series";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { daysAgoKey } from "@/lib/date-utils";
 import { formatDate, formatShortDate, toDateKey } from "@/lib/format";
 import { isScheduleDueOn } from "@/lib/recurring";
 import { fetchAllRows } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
-import type { Tables } from "@/types/db";
 
 export const metadata: Metadata = { title: "Ringkasan" };
 
-type TxRow = Pick<
-  Tables<"transactions">,
-  | "id"
-  | "type"
-  | "amount"
-  | "occurred_on"
-  | "note"
-  | "category_id"
-  | "account_id"
-  | "created_at"
->;
-
-function shiftDateKey(dateKey: string, days: number): string {
-  const [y, m, d] = dateKey.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + days));
-  return dt.toISOString().slice(0, 10);
-}
-
-function buildBalanceSeries(
-  todayKey: string,
-  currentTotal: number,
-  txs: TxRow[],
-): Record<DashboardSpan, DashboardSeries> {
-  const netByDay = new Map<string, number>();
-  for (const tx of txs) {
-    if (!tx.occurred_on) continue;
-    const amt = Number(tx.amount) || 0;
-    const delta = tx.type === "income" ? amt : tx.type === "expense" ? -amt : 0;
-    netByDay.set(tx.occurred_on, (netByDay.get(tx.occurred_on) ?? 0) + delta);
-  }
-
-  const buildSpan = (days: number, steps: number): DashboardSeries => {
-    const startKey = shiftDateKey(todayKey, -(days - 1));
-    let afterStartNet = 0;
-    for (const [dayKey, delta] of netByDay.entries()) {
-      if (dayKey >= startKey && dayKey <= todayKey) {
-        afterStartNet += delta;
-      }
-    }
-    const baseline = currentTotal - afterStartNet;
-    const values: number[] = [];
-    const labels: string[] = [];
-
-    for (let s = 0; s < steps; s++) {
-      const endSliceKey =
-        steps === days
-          ? shiftDateKey(todayKey, -(days - 1 - s))
-          : shiftDateKey(
-              startKey,
-              Math.min(days - 1, Math.round(((s + 1) * (days - 1)) / steps)),
-            );
-      let sliceNet = 0;
-      for (const [dayKey, delta] of netByDay.entries()) {
-        if (dayKey >= startKey && dayKey <= endSliceKey) {
-          sliceNet += delta;
-        }
-      }
-      values.push(baseline + sliceNet);
-      labels.push(formatShortDate(endSliceKey));
-    }
-
-    return { values, labels };
-  };
-
+function toChartSeries(points: BalanceSeriesPoint[]): DashboardSeries {
   return {
-    "1B": buildSpan(30, 30),
-    "3B": buildSpan(90, 12),
-    "6B": buildSpan(180, 12),
-    "1T": buildSpan(365, 12),
+    values: points.map((point) => point.balance),
+    labels: points.map((point) => formatShortDate(point.dateKey)),
   };
 }
 
@@ -135,7 +72,7 @@ async function OverviewContent() {
       supabase
         .from("transactions")
         .select(
-          "id, type, amount, occurred_on, note, category_id, account_id, created_at",
+          "id, type, amount, occurred_on, note, category_id, account_id, transfer_account_id, created_at",
         )
         .eq("user_id", userId)
         .gte("occurred_on", oneYearAgoKey)
@@ -287,7 +224,18 @@ async function OverviewContent() {
     };
   });
 
-  const series = buildBalanceSeries(todayKey, totalBalance, txList);
+  const history = buildBalanceSeries(
+    todayKey,
+    totalBalance,
+    txList,
+    new Set(accountMap.keys()),
+  );
+  const series = {
+    "1B": toChartSeries(history["1B"]),
+    "3B": toChartSeries(history["3B"]),
+    "6B": toChartSeries(history["6B"]),
+    "1T": toChartSeries(history["1T"]),
+  };
   const displayName = profile?.display_name?.trim() || "Sobat Rupia";
 
   return (
