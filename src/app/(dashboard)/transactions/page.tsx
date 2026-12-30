@@ -31,17 +31,13 @@ async function TransactionsContent() {
       .select("currency, timezone")
       .eq("id", userId)
       .maybeSingle(),
+    // Termasuk yang diarsipkan: riwayatnya tetap butuh nama aslinya.
     supabase
       .from("accounts")
       .select("*")
       .eq("user_id", userId)
-      .eq("is_archived", false)
       .order("name", { ascending: true }),
-    supabase
-      .from("categories")
-      .select("*")
-      .eq("is_archived", false)
-      .order("name", { ascending: true }),
+    supabase.from("categories").select("*").order("name", { ascending: true }),
     supabase
       .from("transactions")
       .select("*", { count: "exact" })
@@ -77,7 +73,6 @@ async function TransactionsContent() {
   const accountList = accounts ?? [];
   const categoryList = categories ?? [];
   const transactionList = transactions ?? [];
-  const hasMore = (transactionsResult.count ?? 0) > transactionList.length;
   const timeZone = profile?.timezone ?? DEFAULT_TIMEZONE;
   const today = toDateKey(new Date(), timeZone) ?? "";
   const defaultCurrency = profile?.currency ?? "IDR";
@@ -88,7 +83,7 @@ async function TransactionsContent() {
         accounts={accountList}
         categories={categoryList}
         initialTransactions={transactionList}
-        initialHasMore={hasMore}
+        transactionCount={transactionsResult.count ?? transactionList.length}
         totals={{
           income: Number(totals?.total_income ?? 0),
           expense: Number(totals?.total_expense ?? 0),

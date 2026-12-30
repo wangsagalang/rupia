@@ -51,6 +51,7 @@ import {
   getTodayKey,
 } from "../src/lib/date-utils.ts";
 import {
+  formatArchivable,
   formatCurrency,
   formatDate,
   formatMonthYear,
@@ -66,6 +67,10 @@ import {
   formatCurrencyText,
   readCurrencyText,
 } from "../src/lib/currency-text.ts";
+import {
+  buildSearchFilter,
+  transactionSearchSchema,
+} from "../src/features/transactions/search.ts";
 import { isSameTransaction } from "../src/features/transactions/same-transaction.ts";
 import { safeNextPath } from "../src/lib/auth/redirects.ts";
 import { safeEqualString } from "../src/lib/security.ts";
@@ -1340,6 +1345,76 @@ test("K6: bulan kalender dari alamat, pergeseran, dan rentang tanggal", () => {
     from: "2026-12-01",
     to: "2026-12-31",
   });
+});
+
+test("T3: pencarian server mencakup catatan, rekening, dan kategori", () => {
+  const accounts = [
+    { id: "a1", name: "BCA Utama" },
+    { id: "a2", name: "Jenius Lama" },
+    { id: "a3", name: "bca cadangan" },
+  ];
+  const categories = [{ id: "c1", name: "Makan di BCA" }];
+  assert.equal(
+    buildSearchFilter("bca", accounts, categories),
+    'note.imatch."bca",account_id.in.(a1,a3),transfer_account_id.in.(a1,a3),category_id.in.(c1)',
+  );
+  assert.equal(
+    buildSearchFilter("nasi", accounts, categories),
+    'note.imatch."nasi"',
+  );
+});
+
+test("T3: karakter khusus tidak bisa mengubah filter pencarian", () => {
+  /** Membaca balik nilai yang dikutip, seperti yang dilakukan PostgREST. */
+  const patternOf = (query) => {
+    const quoted = /^note\.imatch\."((?:[^"\\]|\\.)*)"$/.exec(
+      buildSearchFilter(query, [], []),
+    );
+    assert.ok(quoted, `kutipan rusak untuk ${query}`);
+    return quoted[1].replace(/\\(.)/g, "$1");
+  };
+  for (const query of [
+    "*",
+    "%",
+    "_",
+    '"',
+    "\\",
+    "(",
+    "a,b",
+    "+10%",
+    "a.b",
+    "[x]{2}|^$",
+    '",user_id.neq.x,note.imatch."',
+  ]) {
+    const pattern = new RegExp(patternOf(query), "i");
+    assert.ok(pattern.test(`awal ${query} akhir`), query);
+    assert.equal(pattern.test("teks lain sama sekali"), false, query);
+  }
+});
+
+test("T3: masukan pencarian diperiksa di server", () => {
+  const base = { query: "", month: "", type: "all", limit: 100 };
+  const valid = (change) =>
+    transactionSearchSchema.safeParse({ ...base, ...change }).success;
+  assert.equal(valid({}), true);
+  assert.equal(valid({ month: "2024-02", type: "transfer" }), true);
+  for (const bad of [
+    { month: "2024-13" },
+    { type: "lain" },
+    { limit: 0 },
+    { limit: 1e9 },
+    { query: "x".repeat(201) },
+  ]) {
+    assert.equal(valid(bad), false, JSON.stringify(bad));
+  }
+});
+
+test("T4/T5: nama yang diarsipkan tetap tampil dengan tanda", () => {
+  assert.equal(formatArchivable({ name: "BCA", is_archived: false }), "BCA");
+  assert.equal(
+    formatArchivable({ name: "Jenius Lama", is_archived: true }),
+    "Jenius Lama (diarsipkan)",
+  );
 });
 
 test("K1: skema pemasukan otomatis menjelaskan nominal yang salah", () => {
