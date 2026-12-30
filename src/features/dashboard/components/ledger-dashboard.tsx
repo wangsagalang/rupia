@@ -17,6 +17,7 @@ import {
 import { useState } from "react";
 import { AmountText } from "@/components/shared/amount-text";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { AI_COMPANION_ENABLED } from "@/lib/constants";
 import { formatCurrency, formatShortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -86,8 +87,10 @@ const SPAN_LABELS: Record<DashboardSpan, string> = {
 const QUICK_LINKS = [
   { label: "Catat transaksi", href: "/transactions" },
   { label: "Rekening", href: "/accounts" },
-  { label: "Tanya asisten", href: "/ai-companion" },
-] as const;
+  ...(AI_COMPANION_ENABLED
+    ? [{ label: "Tanya asisten", href: "/ai-companion" }]
+    : []),
+];
 
 const ACCOUNT_META: Record<string, { label: string; icon: LucideIcon }> = {
   cash: { label: "Tunai", icon: Wallet },
@@ -892,20 +895,22 @@ export function LedgerDashboard({
             </p>
           </section>
 
-          <aside className="border-l-2 border-[var(--soft-orange)] bg-muted/40 px-4 py-3">
-            <p className="eyebrow text-muted-foreground">Asisten</p>
-            <p className="mt-2 text-xs leading-relaxed text-foreground">
-              Mau tahu ke mana uangmu pergi bulan ini? Asisten membaca catatan
-              transaksimu, bukan menebak.
-            </p>
-            <Link
-              href="/ai-companion"
-              className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-foreground underline underline-offset-4"
-            >
-              Tanya asisten
-              <ArrowUpRight className="size-3.5" aria-hidden />
-            </Link>
-          </aside>
+          {AI_COMPANION_ENABLED ? (
+            <aside className="border-l-2 border-[var(--soft-orange)] bg-muted/40 px-4 py-3">
+              <p className="eyebrow text-muted-foreground">Asisten</p>
+              <p className="mt-2 text-xs leading-relaxed text-foreground">
+                Mau tahu ke mana uangmu pergi bulan ini? Asisten membaca catatan
+                transaksimu, bukan menebak.
+              </p>
+              <Link
+                href="/ai-companion"
+                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-foreground underline underline-offset-4"
+              >
+                Tanya asisten
+                <ArrowUpRight className="size-3.5" aria-hidden />
+              </Link>
+            </aside>
+          ) : null}
         </div>
       </div>
     </div>

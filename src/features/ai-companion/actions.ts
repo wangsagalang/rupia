@@ -7,7 +7,7 @@ import {
   success,
   type ActionResult,
 } from "@/lib/action-result";
-import { DEFAULT_TIMEZONE } from "@/lib/constants";
+import { AI_COMPANION_ENABLED, DEFAULT_TIMEZONE } from "@/lib/constants";
 import { toDateKey } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthenticatedClient } from "@/lib/supabase/auth";
@@ -17,6 +17,7 @@ const RATE_LIMIT_MAX_REQUESTS = 5;
 const MAX_PROMPT_LENGTH = 500;
 const MAX_HISTORY_ITEM_CHARS = 1_500;
 const GEMINI_TIMEOUT_MS = 20_000;
+const CLOSED_MESSAGE = "Asisten sedang ditutup sementara.";
 
 function formatNumberId(val: number) {
   return new Intl.NumberFormat("id-ID").format(Math.round(val));
@@ -122,6 +123,8 @@ async function generateContextualReply(params: {
 }
 
 export async function startNewConversationAction(): Promise<ActionResult> {
+  if (!AI_COMPANION_ENABLED) return failure(CLOSED_MESSAGE);
+
   const { userId } = await getAuthenticatedClient();
 
   if (!userId) {
@@ -157,6 +160,8 @@ export async function askAiCompanionAction(
   rawPrompt: unknown,
   existingConversationId?: string | null,
 ): Promise<ActionResult> {
+  if (!AI_COMPANION_ENABLED) return failure(CLOSED_MESSAGE);
+
   if (typeof rawPrompt !== "string") {
     return failure("Format pertanyaan tidak valid.");
   }
