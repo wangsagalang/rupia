@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { ALREADY_SAVED_CODE } from "@/features/transactions/same-transaction";
+import { callAction, showActionProblem } from "@/lib/call-action";
 import { formatDate } from "@/lib/format";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
@@ -233,11 +235,20 @@ export function TransactionsClient({
   const onSubmit = (values: CreateTransactionValues) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await createTransactionAction({
-        ...values,
-        clientRequestId: requestId,
-      });
+      const result = await callAction(() =>
+        createTransactionAction({
+          ...values,
+          clientRequestId: requestId,
+        }),
+      );
+      if (!result) return;
       if (!result.ok) {
+        if (result.code === ALREADY_SAVED_CODE) {
+          setRequestId(crypto.randomUUID());
+          setAllTransactions(null);
+          showActionProblem("Isian ini belum disimpan", result.error);
+          return;
+        }
         setNotice({ type: "error", text: result.error });
         applyFieldErrors(setError, result.fieldErrors);
         return;
@@ -275,7 +286,8 @@ export function TransactionsClient({
   const onEditSubmit = (values: UpdateTransactionValues) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await updateTransactionAction(values);
+      const result = await callAction(() => updateTransactionAction(values));
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         applyFieldErrors(editForm.setError, result.fieldErrors);
@@ -290,7 +302,8 @@ export function TransactionsClient({
   const loadAllTransactions = () => {
     setNotice(null);
     startTransition(async () => {
-      const result = await loadAllTransactionsAction();
+      const result = await callAction(() => loadAllTransactionsAction());
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         return;
@@ -302,7 +315,10 @@ export function TransactionsClient({
   const handleDelete = (transactionId: string) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await deleteTransactionAction(transactionId);
+      const result = await callAction(() =>
+        deleteTransactionAction(transactionId),
+      );
+      if (!result) return;
       setDeletingTx(null);
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });

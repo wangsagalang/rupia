@@ -16,6 +16,7 @@ import {
   LINK_CLASS,
   type Notice,
 } from "@/features/auth/components/auth-ui";
+import { callAction } from "@/lib/call-action";
 import { applyFieldErrors } from "@/lib/forms";
 import { loginSchema, type LoginInput } from "@/lib/validations/auth";
 
@@ -40,7 +41,8 @@ export function LoginForm({ next }: { next?: string }) {
     setNeedsConfirmation(false);
     startTransition(async () => {
       // Jika berhasil, server mengarahkan pengguna; hasil hanya berisi kegagalan.
-      const result = await signInAction(values, next);
+      const result = await callAction(() => signInAction(values, next));
+      if (!result) return;
       setNotice({ type: "error", text: result.error });
       setNeedsConfirmation(result.code === "email_not_confirmed");
       applyFieldErrors(setError, result.fieldErrors);
@@ -50,9 +52,12 @@ export function LoginForm({ next }: { next?: string }) {
   function resendConfirmation() {
     setNotice(null);
     startTransition(async () => {
-      const result = await resendConfirmationAction({
-        email: getValues("email"),
-      });
+      const result = await callAction(() =>
+        resendConfirmationAction({
+          email: getValues("email"),
+        }),
+      );
+      if (!result) return;
       setNotice(
         result.ok
           ? { type: "success", text: result.message }

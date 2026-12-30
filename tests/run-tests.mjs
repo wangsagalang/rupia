@@ -55,6 +55,11 @@ import {
   resolveAccountCurrentBalance,
   summarizeMonthlyCashflow,
 } from "../src/lib/finance-queries.ts";
+import {
+  formatCurrencyText,
+  readCurrencyText,
+} from "../src/lib/currency-text.ts";
+import { isSameTransaction } from "../src/features/transactions/same-transaction.ts";
 import { safeNextPath } from "../src/lib/auth/redirects.ts";
 import { safeEqualString } from "../src/lib/security.ts";
 import { fetchAllRows } from "../src/lib/supabase/paginate.ts";
@@ -939,6 +944,136 @@ test("account schema validates names and whole-rupiah balances", () => {
   );
 });
 
+// ---------- Input Rupiah (QA K1 dan K2) ----------
+
+/** Meniru pengguna mengetik satu karakter demi satu di kolom nominal. */
+function typeAmount(keys, start = "") {
+  let state = { text: start, value: "" };
+  for (const key of keys) {
+    state = readCurrencyText(
+      key === "<" ? state.text.slice(0, -1) : state.text + key,
+      state.text,
+    );
+  }
+  return state;
+}
+
+test("K1: titik ribuan dibaca sebagai ribuan, diketik maupun ditempel", () => {
+  for (const [input, value, text] of [
+    ["1.000.000", 1_000_000, "1.000.000"],
+    ["1000000", 1_000_000, "1.000.000"],
+    ["1.000", 1000, "1.000"],
+    ["25.500", 25_500, "25.500"],
+    ["0500", 500, "500"],
+  ]) {
+    assert.deepEqual(typeAmount(input), { text, value }, `ketik ${input}`);
+    assert.deepEqual(
+      typeAmount(input, "0"),
+      { text, value },
+      `ketik ${input} setelah 0 bawaan`,
+    );
+    assert.deepEqual(
+      readCurrencyText(input),
+      { text, value },
+      `tempel ${input}`,
+    );
+  }
+  assert.deepEqual(readCurrencyText("Rp 1.500.000"), {
+    text: "1.500.000",
+    value: 1_500_000,
+  });
+  assert.equal(typeAmount("abc").value, "");
+  assert.equal(typeAmount("").value, "");
+});
+
+test("K1: menghapus dan menyisipkan angka tetap diformat ulang", () => {
+  assert.deepEqual(typeAmount("1000<"), { text: "100", value: 100 });
+  assert.deepEqual(typeAmount("1000000<<<<"), { text: "100", value: 100 });
+  assert.deepEqual(readCurrencyText("1.0500", "1.000"), {
+    text: "10.500",
+    value: 10_500,
+  });
+});
+
+test("K1/K2: tanda minus dipertahankan, tidak dibuang diam-diam", () => {
+  assert.deepEqual(typeAmount("-500000"), {
+    text: "-500.000",
+    value: -500_000,
+  });
+  assert.deepEqual(typeAmount("-500000", "0"), {
+    text: "-500.000",
+    value: -500_000,
+  });
+  assert.equal(readCurrencyText("−Rp 50.000").value, -50_000);
+  assert.ok(Number.isNaN(typeAmount("-").value));
+  assert.ok(Number.isNaN(typeAmount("50-").value));
+});
+
+test("K2: koma desimal tidak pernah melipatgandakan nominal", () => {
+  assert.deepEqual(typeAmount("25.500,75"), {
+    text: "25.500,75",
+    value: 25_500.75,
+  });
+  assert.deepEqual(typeAmount("25500,75"), {
+    text: "25.500,75",
+    value: 25_500.75,
+  });
+  assert.equal(readCurrencyText("Rp25.500,00").value, 25_500);
+  assert.equal(typeAmount("25500,75<<<").value, 25_500);
+});
+
+test("K2: penulisan yang tidak jelas ditolak, bukan ditebak", () => {
+  for (const input of ["25500.75", "1,000,000", "1,000", "1.5", "1.00", ",5"]) {
+    assert.ok(Number.isNaN(readCurrencyText(input).value), `tempel ${input}`);
+    assert.ok(Number.isNaN(typeAmount(input).value), `ketik ${input}`);
+  }
+  assert.ok(
+    Number.isNaN(readCurrencyText("25500.75", "1.000.000").value),
+    "menimpa nominal lama",
+  );
+});
+
+test("K1/K2: nilai tersimpan ditampilkan sama saat diedit", () => {
+  for (const [value, text] of [
+    [1_000_000, "1.000.000"],
+    [-500_000, "-500.000"],
+    [0, "0"],
+    ["", ""],
+    [null, ""],
+    [undefined, ""],
+  ]) {
+    assert.equal(formatCurrencyText(value), text);
+  }
+});
+
+test("K1: skema rekening menolak saldo kosong dan teks", () => {
+  const base = { name: "BCA", type: "bank" };
+  const message = (initialBalance) =>
+    createAccountSchema.safeParse({ ...base, initialBalance }).error?.issues[0]
+      ?.message;
+  assert.equal(message(0), undefined);
+  assert.equal(message(-500_000), undefined);
+  assert.equal(message(""), "Isi saldo awal. Ketik 0 kalau belum ada uangnya.");
+  assert.equal(message(Number.NaN), "Tulis saldo seperti 1.000.000");
+  // Teks "1.000" dulu diam-diam menjadi Rp 1.
+  assert.equal(message("1.000"), "Tulis saldo seperti 1.000.000");
+});
+
+test("K2: skema transaksi menjelaskan minus, desimal, dan tulisan tidak jelas", () => {
+  const message = (amount) =>
+    createTransactionSchema.safeParse({
+      type: "expense",
+      accountId: uuid(1),
+      amount,
+      occurredOn: "2026-01-15",
+    }).error?.issues[0]?.message;
+  assert.equal(message(-50_000), "Tulis nominal tanpa tanda minus");
+  assert.equal(message(25_500.75), "Nominal Rupiah tidak boleh desimal");
+  assert.equal(message(Number.NaN), "Tulis nominal seperti 25.500");
+  assert.equal(message(""), "Nominal harus lebih dari 0");
+  assert.equal(message(0), "Nominal harus lebih dari 0");
+});
+
 test("budget schema validates period, dates, and whole-rupiah limit", () => {
   const base = {
     categoryId: "",
@@ -1093,6 +1228,63 @@ test("recurring income schema validates schedule and whole-rupiah amount", () =>
     recurringIncomeSchema.safeParse({ ...base, frequency: "weekly" }).success,
     false,
   );
+});
+
+test("K3: kiriman ulang dibedakan dari isian yang sudah diubah", () => {
+  const sent = {
+    type: "expense",
+    account_id: uuid(1),
+    transfer_account_id: null,
+    category_id: null,
+    amount: 50_000,
+    occurred_on: "2026-01-15",
+    note: "makan",
+  };
+  assert.equal(isSameTransaction({ ...sent }, sent), true);
+  assert.equal(isSameTransaction({ ...sent, amount: "50000" }, sent), true);
+  for (const change of [
+    { type: "income" },
+    { account_id: uuid(2) },
+    { transfer_account_id: uuid(3) },
+    { category_id: uuid(4) },
+    { amount: 75_000 },
+    { occurred_on: "2026-01-16" },
+    { note: null },
+  ]) {
+    assert.equal(
+      isSameTransaction({ ...sent, ...change }, sent),
+      false,
+      JSON.stringify(change),
+    );
+  }
+});
+
+test("K1: skema pemasukan otomatis menjelaskan nominal yang salah", () => {
+  const message = (amount) =>
+    recurringIncomeSchema.safeParse({
+      title: "Uang Saku",
+      amount,
+      accountId: uuid(1),
+      frequency: "daily",
+      activeDays: [1],
+      dayOfMonth: 1,
+      useLastDayOfMonth: false,
+    }).error?.issues[0]?.message;
+  assert.equal(message(typeAmount("25.000").value), undefined);
+  assert.equal(message(""), "Isi nominal tiap pemasukan");
+  assert.equal(
+    message(typeAmount("1.5").value),
+    "Tulis nominal seperti 25.500",
+  );
+  assert.equal(
+    message(typeAmount("-5000").value),
+    "Tulis nominal tanpa tanda minus",
+  );
+  assert.equal(
+    message(typeAmount("25.500,75").value),
+    "Nominal harus Rupiah bulat",
+  );
+  assert.equal(message(0), "Nominal harus lebih dari 0");
 });
 
 test("auth schemas validate passwords, byte limit, and confirmation", () => {

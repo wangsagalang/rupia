@@ -3,6 +3,7 @@
 import { shiftDateKey } from "@/lib/analytics/daily";
 import {
   failure,
+  sessionExpired,
   success,
   type ActionFailure,
   type ActionResult,
@@ -31,7 +32,7 @@ export async function upsertRecurringIncomeAction(
   const d = parsed.data;
 
   const { supabase, userId } = await getAuthenticatedClient();
-  if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
+  if (!userId) return sessionExpired();
 
   const { data: account } = await supabase
     .from("accounts")
@@ -121,7 +122,7 @@ export async function toggleRecurringIncomeAction(
   if (!id || typeof id !== "string") return failure("ID jadwal tidak valid.");
 
   const { supabase, userId } = await getAuthenticatedClient();
-  if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
+  if (!userId) return sessionExpired();
 
   const patch: { is_active: boolean; last_generated_on?: string } = {
     is_active: nextActive,
@@ -173,7 +174,7 @@ export async function skipTodayRecurringIncomeAction(
   if (!id || typeof id !== "string") return failure("ID jadwal tidak valid.");
 
   const { supabase, userId } = await getAuthenticatedClient();
-  if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
+  if (!userId) return sessionExpired();
 
   const { data, error } = await supabase.rpc("skip_recurring_income_today", {
     p_id: id,
@@ -193,7 +194,7 @@ export async function skipTodayRecurringIncomeAction(
 
 export async function processDueRecurringIncomesAction(): Promise<ProcessResult> {
   const { supabase, userId } = await getAuthenticatedClient();
-  if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
+  if (!userId) return sessionExpired();
 
   const { data, error } = await supabase.rpc("process_due_recurring_incomes");
   if (error) {
@@ -219,7 +220,7 @@ export async function deleteRecurringIncomeAction(
   if (!id || typeof id !== "string") return failure("ID jadwal tidak valid.");
 
   const { supabase, userId } = await getAuthenticatedClient();
-  if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
+  if (!userId) return sessionExpired();
 
   const { data: deleted, error } = await supabase
     .from("recurring_incomes")

@@ -74,6 +74,15 @@ export async function updateSession(request: NextRequest) {
     return redirectResponse;
   }
 
+  // Server action memeriksa sesinya sendiri dan membalas "sesi habis". Jangan
+  // dialihkan ke login, dan jangan ikut menghapus cookie lama di balasannya:
+  // keduanya membuat halaman dimuat ulang sehingga isian form hilang.
+  const isServerAction =
+    request.method === "POST" && request.headers.has("next-action");
+  if (!isAuthenticated && isServerAction) {
+    return NextResponse.next({ request });
+  }
+
   if (!isAuthenticated && !isPublicPath(pathname)) {
     const loginUrl = new URL("/login", request.url);
     const nextCandidate = safeNextPath(`${pathname}${search}`, POST_AUTH_PATH);

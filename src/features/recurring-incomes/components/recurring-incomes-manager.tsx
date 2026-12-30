@@ -10,8 +10,9 @@ import {
   Trash2,
 } from "lucide-react";
 import { useState, useTransition } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
+import { CurrencyInput } from "@/components/shared/currency-input";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -40,6 +41,7 @@ import {
   upsertRecurringIncomeAction,
 } from "@/features/recurring-incomes/actions";
 import type { ActionResult } from "@/lib/action-result";
+import { callAction } from "@/lib/call-action";
 import { applyFieldErrors } from "@/lib/forms";
 import { describeSchedule, isScheduleDueOn, WEEKDAYS } from "@/lib/recurring";
 import {
@@ -137,10 +139,15 @@ export function RecurringIncomesManager({
   const onSubmit = (values: RecurringIncomeValues) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await upsertRecurringIncomeAction({
-        ...values,
-        id: editingId ?? undefined,
-      });
+      const result = await callAction(
+        () =>
+          upsertRecurringIncomeAction({
+            ...values,
+            id: editingId ?? undefined,
+          }),
+        { mayDuplicate: !editingId },
+      );
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         applyFieldErrors(form.setError, result.fieldErrors);
@@ -154,7 +161,8 @@ export function RecurringIncomesManager({
   const run = (fn: () => Promise<ActionResult>) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await fn();
+      const result = await callAction(fn);
+      if (!result) return;
       setNotice(
         result.ok
           ? { type: "success", text: result.message }
@@ -230,14 +238,17 @@ export function RecurringIncomesManager({
 
             <div className="space-y-1.5">
               <Label htmlFor="ri-amount">Nominal tiap pemasukan</Label>
-              <Input
-                id="ri-amount"
-                type="number"
-                min="1"
-                step="1"
-                inputMode="numeric"
-                aria-invalid={Boolean(errors.amount)}
-                {...form.register("amount", { valueAsNumber: true })}
+              <Controller
+                control={form.control}
+                name="amount"
+                render={({ field }) => (
+                  <CurrencyInput
+                    id="ri-amount"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    aria-invalid={Boolean(errors.amount)}
+                  />
+                )}
               />
               {errors.amount && (
                 <p className="text-xs text-expense">{errors.amount.message}</p>

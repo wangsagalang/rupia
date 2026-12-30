@@ -1,4 +1,5 @@
 "use client";
+import { callAction } from "@/lib/call-action";
 import { formatDate } from "@/lib/format";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
@@ -197,7 +198,8 @@ export function BudgetsClient({
   const onSubmit = (values: CreateBudgetValues) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await createBudgetAction(values);
+      const result = await callAction(() => createBudgetAction(values));
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         applyFieldErrors(setError, result.fieldErrors);
@@ -230,7 +232,8 @@ export function BudgetsClient({
   const onEditSubmit = (values: UpdateBudgetValues) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await updateBudgetAction(values);
+      const result = await callAction(() => updateBudgetAction(values));
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         applyFieldErrors(editForm.setError, result.fieldErrors);
@@ -244,7 +247,10 @@ export function BudgetsClient({
   const handleToggleActive = (budgetId: string, nextActive: boolean) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await toggleBudgetActiveAction(budgetId, nextActive);
+      const result = await callAction(() =>
+        toggleBudgetActiveAction(budgetId, nextActive),
+      );
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         return;
@@ -256,7 +262,8 @@ export function BudgetsClient({
   const handleDelete = (budgetId: string) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await deleteBudgetAction(budgetId);
+      const result = await callAction(() => deleteBudgetAction(budgetId));
+      if (!result) return;
       setDeletingBudget(null);
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });

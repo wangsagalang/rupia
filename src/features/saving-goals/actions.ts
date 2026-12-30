@@ -1,6 +1,11 @@
 ﻿"use server";
 
-import { failure, success, type ActionResult } from "@/lib/action-result";
+import {
+  failure,
+  sessionExpired,
+  success,
+  type ActionResult,
+} from "@/lib/action-result";
 import { revalidateFinanceRoutes } from "@/lib/revalidate-finance";
 import { getAuthenticatedClient } from "@/lib/supabase/auth";
 import { fetchAllRows } from "@/lib/supabase/paginate";
@@ -26,7 +31,7 @@ export async function createSavingGoalAction(
 
   const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
-    return failure("Sesimu sudah habis. Masuk lagi, ya.");
+    return sessionExpired();
   }
 
   const { error: insertError } = await supabase.from("saving_goals").insert({
@@ -62,7 +67,7 @@ export async function addGoalContributionAction(
 
   const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
-    return failure("Sesimu sudah habis. Masuk lagi, ya.");
+    return sessionExpired();
   }
 
   const { error: rpcError } = await supabase.rpc("add_goal_contribution", {
@@ -99,7 +104,7 @@ export async function updateSavingGoalStatusAction(
 
   const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
-    return failure("Sesimu sudah habis. Masuk lagi, ya.");
+    return sessionExpired();
   }
 
   if (nextStatus === "completed") {
@@ -180,7 +185,7 @@ export async function deleteSavingGoalAction(
 
   const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
-    return failure("Sesimu sudah habis. Masuk lagi, ya.");
+    return sessionExpired();
   }
 
   const { data: deleted, error: deleteError } = await supabase

@@ -4,6 +4,7 @@ import { LogOut } from "lucide-react";
 import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { signOutAction } from "@/features/auth/actions";
+import { callAction } from "@/lib/call-action";
 
 export function LogoutButton() {
   const [isPending, startTransition] = useTransition();
@@ -17,7 +18,7 @@ export function LogoutButton() {
       disabled={isPending}
       onClick={() =>
         startTransition(async () => {
-          await signOutAction();
+          await callAction(signOutAction);
         })
       }
     >

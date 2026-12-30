@@ -4,7 +4,7 @@ import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Archive, Pencil, RotateCcw, Wallet } from "lucide-react";
 import { useState, useTransition } from "react";
-import { useForm, useWatch, type Resolver } from "react-hook-form";
+import { Controller, useForm, useWatch, type Resolver } from "react-hook-form";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
+import { CurrencyInput } from "@/components/shared/currency-input";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { StatusProgress } from "@/components/shared/status-progress";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -39,6 +40,7 @@ import {
   updateAccountAction,
 } from "@/features/accounts/actions";
 import { FormNotice, type Notice } from "@/features/auth/components/auth-ui";
+import { callAction } from "@/lib/call-action";
 import { applyFieldErrors } from "@/lib/forms";
 import {
   createAccountSchema,
@@ -133,7 +135,8 @@ export function AccountsClient({
   const onSubmit = (values: CreateAccountValues) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await createAccountAction(values);
+      const result = await callAction(() => createAccountAction(values));
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         applyFieldErrors(setError, result.fieldErrors);
@@ -158,7 +161,8 @@ export function AccountsClient({
   const onEditSubmit = (values: UpdateAccountValues) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await updateAccountAction(values);
+      const result = await callAction(() => updateAccountAction(values));
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         applyFieldErrors(editForm.setError, result.fieldErrors);
@@ -172,7 +176,10 @@ export function AccountsClient({
   const handleToggleArchive = (accountId: string, nextArchived: boolean) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await toggleArchiveAccountAction(accountId, nextArchived);
+      const result = await callAction(() =>
+        toggleArchiveAccountAction(accountId, nextArchived),
+      );
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         return;
@@ -285,13 +292,21 @@ export function AccountsClient({
 
               <div className="space-y-1.5">
                 <Label htmlFor="initialBalance">Saldo awal</Label>
-                <Input
-                  id="initialBalance"
-                  type="number"
-                  step="1"
-                  inputMode="numeric"
-                  aria-invalid={Boolean(errors.initialBalance)}
-                  {...register("initialBalance")}
+                <Controller
+                  control={control}
+                  name="initialBalance"
+                  render={({ field }) => (
+                    <CurrencyInput
+                      id="initialBalance"
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      // Papan ketik angka di iPhone tidak punya tombol minus.
+                      inputMode={
+                        selectedType === "credit_card" ? "text" : "numeric"
+                      }
+                      aria-invalid={Boolean(errors.initialBalance)}
+                    />
+                  )}
                 />
                 {errors.initialBalance && (
                   <p className="text-xs text-expense">
@@ -524,13 +539,21 @@ export function AccountsClient({
 
             <div className="space-y-1.5">
               <Label htmlFor="edit-account-balance">Saldo awal</Label>
-              <Input
-                id="edit-account-balance"
-                type="number"
-                step="1"
-                inputMode="numeric"
-                aria-invalid={Boolean(editForm.formState.errors.initialBalance)}
-                {...editForm.register("initialBalance")}
+              <Controller
+                control={editForm.control}
+                name="initialBalance"
+                render={({ field }) => (
+                  <CurrencyInput
+                    id="edit-account-balance"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    // Papan ketik angka di iPhone tidak punya tombol minus.
+                    inputMode={editType === "credit_card" ? "text" : "numeric"}
+                    aria-invalid={Boolean(
+                      editForm.formState.errors.initialBalance,
+                    )}
+                  />
+                )}
               />
               {editForm.formState.errors.initialBalance && (
                 <p className="text-xs text-expense">

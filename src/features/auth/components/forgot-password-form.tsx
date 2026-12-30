@@ -13,6 +13,7 @@ import {
   type Notice,
 } from "@/features/auth/components/auth-ui";
 import { requestPasswordResetAction } from "@/features/auth/password-actions";
+import { callAction } from "@/lib/call-action";
 import { applyFieldErrors } from "@/lib/forms";
 import {
   forgotPasswordSchema,
@@ -37,7 +38,8 @@ export function ForgotPasswordForm() {
   const onSubmit = handleSubmit((values) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await requestPasswordResetAction(values);
+      const result = await callAction(() => requestPasswordResetAction(values));
+      if (!result) return;
       if (result.ok) {
         setNotice({ type: "success", text: result.message });
         reset();

@@ -11,6 +11,7 @@ import {
   type Notice,
 } from "@/features/auth/components/auth-ui";
 import { updatePasswordAction } from "@/features/auth/password-actions";
+import { callAction } from "@/lib/call-action";
 import { applyFieldErrors } from "@/lib/forms";
 import {
   resetPasswordSchema,
@@ -35,7 +36,8 @@ export function ResetPasswordForm() {
     setNotice(null);
     startTransition(async () => {
       // Jika berhasil, server mengarahkan pengguna; hasil hanya berisi kegagalan.
-      const result = await updatePasswordAction(values);
+      const result = await callAction(() => updatePasswordAction(values));
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         applyFieldErrors(setError, result.fieldErrors);

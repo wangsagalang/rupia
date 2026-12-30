@@ -2,10 +2,16 @@
 
 import {
   failure,
+  sessionExpired,
   success,
   type ActionFailure,
   type ActionResult,
 } from "@/lib/action-result";
+import {
+  ALREADY_SAVED_CODE,
+  isSameTransaction,
+} from "@/features/transactions/same-transaction";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { revalidateFinanceRoutes } from "@/lib/revalidate-finance";
 import { getAuthenticatedClient } from "@/lib/supabase/auth";
 import { fetchAllRows } from "@/lib/supabase/paginate";
@@ -23,7 +29,7 @@ export type LoadAllTransactionsResult =
 /** Dipakai tombol "Muat semua riwayat"; halaman awal hanya memuat 1.000 terbaru. */
 export async function loadAllTransactionsAction(): Promise<LoadAllTransactionsResult> {
   const { supabase, userId } = await getAuthenticatedClient();
-  if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
+  if (!userId) return sessionExpired();
 
   const { data, error } = await fetchAllRows((from, to) =>
     supabase
@@ -56,14 +62,12 @@ export async function createTransactionAction(
 
   const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
-    return failure("Sesimu sudah habis. Masuk lagi, ya.");
+    return sessionExpired();
   }
 
   const isTransfer = parsed.data.type === "transfer";
 
-  const { error: insertError } = await supabase.from("transactions").insert({
-    user_id: userId,
-    client_request_id: parsed.data.clientRequestId,
+  const transaction = {
     type: parsed.data.type,
     account_id: parsed.data.accountId,
     transfer_account_id: isTransfer
@@ -74,13 +78,37 @@ export async function createTransactionAction(
     amount: parsed.data.amount,
     occurred_on: parsed.data.occurredOn,
     note: parsed.data.note ? parsed.data.note : null,
+  };
+
+  const { error: insertError } = await supabase.from("transactions").insert({
+    ...transaction,
+    user_id: userId,
+    client_request_id: parsed.data.clientRequestId,
   });
 
   if (insertError) {
     // Request yang sama dikirim ulang (mis. respons jaringan hilang):
-    // transaksi sudah tersimpan, jadi anggap sukses agar tidak dobel.
+    // kiriman pertama sudah tersimpan, jadi jangan dicatat dobel.
     if (insertError.code === "23505") {
-      return success("Transaksi sudah tercatat.");
+      const { data: saved } = await supabase
+        .from("transactions")
+        .select(
+          "type, account_id, transfer_account_id, category_id, amount, occurred_on, note",
+        )
+        .eq("user_id", userId)
+        .eq("client_request_id", parsed.data.clientRequestId)
+        .maybeSingle();
+      if (!saved) return failure("Transaksi gagal disimpan. Coba lagi.");
+
+      revalidateFinanceRoutes();
+      if (isSameTransaction(saved, transaction)) {
+        return success("Transaksi sudah tercatat.");
+      }
+      // Isian sudah diubah: bisa koreksi, bisa transaksi baru. Jangan menebak.
+      return failure(
+        `Transaksi ${formatCurrency(Number(saved.amount))} tanggal ${formatDate(saved.occurred_on)} dari percobaan sebelumnya ternyata sudah tersimpan. Isian yang sekarang belum. Kalau ini koreksi, edit transaksi itu di riwayat. Kalau ini transaksi lain, tekan Simpan lagi.`,
+        { code: ALREADY_SAVED_CODE },
+      );
     }
     console.error(
       "[transactions] gagal menyimpan transaksi:",
@@ -105,7 +133,7 @@ export async function updateTransactionAction(
 
   const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
-    return failure("Sesimu sudah habis. Masuk lagi, ya.");
+    return sessionExpired();
   }
 
   const isTransfer = parsed.data.type === "transfer";
@@ -154,7 +182,7 @@ export async function deleteTransactionAction(
 
   const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
-    return failure("Sesimu sudah habis. Masuk lagi, ya.");
+    return sessionExpired();
   }
 
   const { data: deleted, error: deleteError } = await supabase

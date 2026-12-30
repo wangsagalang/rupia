@@ -1,7 +1,12 @@
 ﻿"use server";
 
 import { revalidatePath } from "next/cache";
-import { failure, success, type ActionResult } from "@/lib/action-result";
+import {
+  failure,
+  sessionExpired,
+  success,
+  type ActionResult,
+} from "@/lib/action-result";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { toDateKey } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -120,7 +125,7 @@ export async function startNewConversationAction(): Promise<ActionResult> {
   const { userId } = await getAuthenticatedClient();
 
   if (!userId) {
-    return failure("Sesimu sudah habis. Masuk lagi, ya.");
+    return sessionExpired();
   }
 
   let admin: ReturnType<typeof createAdminClient>;
@@ -167,7 +172,7 @@ export async function askAiCompanionAction(
   const { supabase, userId } = await getAuthenticatedClient();
 
   if (!userId) {
-    return failure("Sesimu sudah habis. Masuk lagi, ya.");
+    return sessionExpired();
   }
 
   let admin: ReturnType<typeof createAdminClient>;

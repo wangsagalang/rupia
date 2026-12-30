@@ -19,8 +19,14 @@ const baseAccountObject = z.object({
   type: z.enum(ACCOUNT_TYPE_VALUES, {
     error: "Pilih jenis rekening",
   }),
-  initialBalance: z.coerce
-    .number({ error: "Saldo awal harus berupa angka" })
+  // Tanpa coerce: teks "1.000" akan terbaca Rp 1 dan kolom kosong Rp 0.
+  initialBalance: z
+    .number({
+      error: (issue) =>
+        issue.input === "" || issue.input === undefined
+          ? "Isi saldo awal. Ketik 0 kalau belum ada uangnya."
+          : "Tulis saldo seperti 1.000.000",
+    })
     .finite("Nominal saldo tidak valid")
     .int("Saldo awal harus Rupiah bulat")
     .min(-1_000_000_000_000, "Saldo awal terlalu kecil")

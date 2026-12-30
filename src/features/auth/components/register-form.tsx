@@ -13,6 +13,7 @@ import {
   LINK_CLASS,
   type Notice,
 } from "@/features/auth/components/auth-ui";
+import { callAction } from "@/lib/call-action";
 import { applyFieldErrors } from "@/lib/forms";
 import { registerSchema, type RegisterInput } from "@/lib/validations/auth";
 
@@ -34,7 +35,8 @@ export function RegisterForm() {
   const onSubmit = handleSubmit((values) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await signUpAction(values);
+      const result = await callAction(() => signUpAction(values));
+      if (!result) return;
       if (result.ok) {
         setNotice({ type: "success", text: result.message });
         reset();
