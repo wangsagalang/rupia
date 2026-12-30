@@ -173,7 +173,11 @@ function TrendChart({
     .join("");
   const area = `${path}L640 200L0 200Z`;
 
-  const yTicks = [high, low + range * (2 / 3), low + range * (1 / 3), low];
+  // Saldo datar: cukup satu label tepat di garisnya, tanpa skala buatan.
+  const isFlat = spread === 0;
+  const yTicks = isFlat
+    ? [max]
+    : [high, low + range * (2 / 3), low + range * (1 / 3), low];
   const xTickIndexes = [...new Set([0, Math.floor((n - 1) / 2), n - 1])];
 
   const activeLabel = active !== null ? labels[active] : null;
@@ -190,7 +194,10 @@ function TrendChart({
       <div className="flex gap-3">
         <div
           aria-hidden
-          className="flex h-52 w-16 shrink-0 flex-col justify-between py-0.5 text-right text-[10px] text-muted-foreground tabular-nums"
+          className={cn(
+            "flex h-52 w-16 shrink-0 flex-col py-0.5 text-right text-[10px] text-muted-foreground tabular-nums",
+            isFlat ? "justify-center" : "justify-between",
+          )}
         >
           {yTicks.map((tick, index) => (
             <span key={index}>{money(tick, true)}</span>
@@ -236,7 +243,7 @@ function TrendChart({
               className="absolute inset-0 h-full w-full"
               aria-hidden
             >
-              {[0, 1, 2, 3].map((index) => {
+              {(isFlat ? [] : [0, 1, 2, 3]).map((index) => {
                 const y = (index / 3) * 200;
                 return (
                   <line
@@ -371,7 +378,7 @@ export function LedgerDashboard({
           <p className="mt-3 text-sm text-muted-foreground">
             Halo, {userName}. Ini posisi terakhir yang tercatat.
           </p>
-          <p className="mt-1 amount max-w-full text-[clamp(2rem,8vw,3.75rem)] leading-none tracking-[-0.03em] break-words text-foreground">
+          <p className="mt-1 max-w-full amount text-[clamp(2rem,8vw,3.75rem)] leading-none tracking-[-0.03em] break-words text-foreground">
             {formatCurrency(totalBalance, { currency })}
           </p>
           <p className="mt-3 flex flex-wrap items-baseline gap-2 text-xs text-muted-foreground">

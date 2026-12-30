@@ -171,7 +171,7 @@ export function AiCompanionClient({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-auto w-full justify-start py-2 text-left whitespace-normal"
+                className="h-auto min-h-11 w-full justify-start rounded-2xl py-2.5 text-left leading-snug whitespace-normal sm:h-auto sm:min-h-9"
                 disabled={isPending}
                 onClick={() => setPrompt(q)}
               >

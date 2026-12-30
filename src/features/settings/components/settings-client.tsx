@@ -298,81 +298,85 @@ export function SettingsClient({
         </CardContent>
       </Card>
 
-      <Card className="xl:col-span-3">
-        <CardHeader>
-          <CardTitle className="font-heading">Status akun</CardTitle>
-          <CardDescription>Preferensi yang tersimpan saat ini.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-muted-foreground">Tahap kehidupan</span>
-            <span className="font-medium">
-              {LIFE_STAGE_LABELS[initialStage]}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-muted-foreground">Mata uang</span>
-            <span className="font-medium">{initialCurrency}</span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-muted-foreground">Zona waktu</span>
-            <span className="font-medium">{profile.timezone}</span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-muted-foreground">Bergabung sejak</span>
-            <span className="font-medium">
-              {formatDate(profile.created_at, profile.timezone)}
-            </span>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="space-y-6 xl:col-span-3">
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-heading">Status akun</CardTitle>
+            <CardDescription>
+              Preferensi yang tersimpan saat ini.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">Tahap kehidupan</span>
+              <span className="font-medium">
+                {LIFE_STAGE_LABELS[initialStage]}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">Mata uang</span>
+              <span className="font-medium">{initialCurrency}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">Zona waktu</span>
+              <span className="font-medium">{profile.timezone}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">Bergabung sejak</span>
+              <span className="font-medium">
+                {formatDate(profile.created_at, profile.timezone)}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
 
-      <Card className="xl:col-span-3 xl:col-start-10">
-        <CardHeader>
-          <CardTitle className="font-heading">Tampilan</CardTitle>
-          <CardDescription>
-            Pilih kontras yang paling nyaman untuk matamu.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-1.5">
-          {THEME_OPTIONS.map((option) => {
-            const Icon = option.icon;
-            const active = mounted
-              ? theme === option.value
-              : option.value === "dark";
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-heading">Tampilan</CardTitle>
+            <CardDescription>
+              Pilih kontras yang paling nyaman untuk matamu.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-1.5">
+            {THEME_OPTIONS.map((option) => {
+              const Icon = option.icon;
+              const active = mounted
+                ? theme === option.value
+                : option.value === "dark";
 
-            return (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setTheme(option.value)}
-                className={cn(
-                  "flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-border/60 bg-muted/35 px-3.5 text-sm transition-colors",
-                  active
-                    ? "border-foreground bg-muted font-medium text-foreground"
-                    : "border-border text-muted-foreground hover:bg-muted/50 hover:text-foreground",
-                )}
-              >
-                <span className="flex items-center gap-2.5">
-                  <Icon className="size-4" strokeWidth={1.6} aria-hidden />
-                  {option.label}
-                </span>
-                {active ? (
-                  <span
-                    aria-hidden
-                    className="size-1.5 rounded-full bg-foreground"
-                  />
-                ) : null}
-              </button>
-            );
-          })}
-          <p className="pt-1 text-[11px] leading-relaxed text-muted-foreground">
-            Tema gelap memakai kanvas obsidian dan aksen lime-volt; tema terang
-            memakai slate terang dengan aksen olive-lime.
-          </p>
-        </CardContent>
-      </Card>
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setTheme(option.value)}
+                  className={cn(
+                    "flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-border/60 bg-muted/35 px-3.5 text-sm transition-colors",
+                    active
+                      ? "border-foreground bg-muted font-medium text-foreground"
+                      : "border-border text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                  )}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="size-4" strokeWidth={1.6} aria-hidden />
+                    {option.label}
+                  </span>
+                  {active ? (
+                    <span
+                      aria-hidden
+                      className="size-1.5 rounded-full bg-foreground"
+                    />
+                  ) : null}
+                </button>
+              );
+            })}
+            <p className="pt-1 text-[11px] leading-relaxed text-muted-foreground">
+              Tema gelap memakai kanvas obsidian dan aksen lime-volt; tema
+              terang memakai slate terang dengan aksen olive-lime.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
 
       <WhatsAppLinkCard
         link={whatsappLink}

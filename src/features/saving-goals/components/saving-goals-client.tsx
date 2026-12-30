@@ -641,11 +641,15 @@ export function SavingGoalsClient({
                 />
               </div>
               <p className="font-medium">
-                {remaining === 0
-                  ? "Semua target aktif sudah tercapai."
-                  : estimatedMonths
-                    ? `Perkiraan tercapai dalam ${estimatedMonths} bulan.`
-                    : "Catat setoran untuk melihat estimasi."}
+                {goals.length === 0
+                  ? "Buat target dulu untuk melihat estimasi."
+                  : openGoals.length === 0
+                    ? "Tidak ada target yang sedang berjalan."
+                    : remaining === 0
+                      ? "Semua target aktif sudah tercapai."
+                      : estimatedMonths
+                        ? `Perkiraan tercapai dalam ${estimatedMonths} bulan.`
+                        : "Catat setoran untuk melihat estimasi."}
               </p>
             </CardContent>
           </Card>

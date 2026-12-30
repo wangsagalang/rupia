@@ -188,7 +188,7 @@ async function AnalyticsContent() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Rasio tabungan (savings rate)</CardDescription>
+            <CardDescription>Rasio tabungan</CardDescription>
             <CardTitle className="font-heading text-2xl">
               {savingsRate}%
             </CardTitle>

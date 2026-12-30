@@ -438,7 +438,7 @@ export function AccountsClient({
                 href="/transactions"
                 className={buttonVariants({ className: "w-full" })}
               >
-                Catat transaksi / transfer
+                Catat transaksi
               </Link>
               <Link
                 href="/reports"

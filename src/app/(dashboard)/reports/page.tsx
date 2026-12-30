@@ -308,7 +308,7 @@ async function ReportsContent() {
       </Card>
       <Card className="xl:col-span-4">
         <CardHeader>
-          <CardTitle className="font-heading">Key insights</CardTitle>
+          <CardTitle className="font-heading">Poin penting</CardTitle>
           <CardDescription>Ringkasan periode tercatat.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
@@ -323,7 +323,7 @@ async function ReportsContent() {
             />
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Savings rate</span>
+            <span className="text-muted-foreground">Rasio tabungan</span>
             <span className="font-medium">{savingsRate}%</span>
           </div>
           <div className="flex items-center justify-between">
