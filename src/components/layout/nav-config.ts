@@ -12,6 +12,7 @@
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { AI_COMPANION_ENABLED } from "@/lib/constants";
 
 export type NavGroup = "Buku kas" | "Analitik" | "Lainnya";
 
@@ -25,7 +26,7 @@ export type NavItem = {
   primary?: boolean;
 };
 
-export const NAV_ITEMS: readonly NavItem[] = [
+const ALL_NAV_ITEMS: readonly NavItem[] = [
   {
     href: "/overview",
     label: "Ringkasan",
@@ -119,6 +120,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
     group: "Lainnya",
   },
 ];
+
+export const NAV_ITEMS: readonly NavItem[] = ALL_NAV_ITEMS.filter(
+  (item) => AI_COMPANION_ENABLED || item.href !== "/ai-companion",
+);
 
 export const NAV_GROUPS: readonly NavGroup[] = [
   "Buku kas",

@@ -2,6 +2,11 @@
 
 import * as React from "react";
 import { Input } from "@/components/ui/input";
+import {
+  formatCurrencyText,
+  readCurrencyText,
+  type CurrencyValue,
+} from "@/lib/currency-text";
 import { cn } from "@/lib/utils";
 
 interface CurrencyInputProps extends Omit<
@@ -9,14 +14,8 @@ interface CurrencyInputProps extends Omit<
   "type" | "value" | "onChange"
 > {
   value: number | string | undefined | null;
-  onValueChange: (value: number | "") => void;
-}
-
-function formatDigitsId(digits: string): string {
-  if (!digits) return "";
-  const num = Number(digits);
-  if (!Number.isFinite(num)) return "";
-  return new Intl.NumberFormat("id-ID").format(num);
+  /** Menerima NaN bila tulisannya tidak jelas, supaya ditolak validasi. */
+  onValueChange: (value: CurrencyValue) => void;
 }
 
 export function CurrencyInput({
@@ -26,21 +25,21 @@ export function CurrencyInput({
   placeholder = "0",
   ...props
 }: CurrencyInputProps) {
-  const digits =
-    value === "" || value === undefined || value === null
-      ? ""
-      : String(value).replace(/\D/g, "");
+  const [typed, setTyped] = React.useState<{
+    text: string;
+    value: CurrencyValue;
+  }>({ text: "", value: "" });
 
-  const displayValue = digits ? formatDigitsId(digits) : "";
+  // Pertahankan tulisan pengguna selama nilainya masih sama dengan isi form;
+  // bila form diisi ulang dari luar, tampilkan nilai barunya.
+  const displayValue = Object.is(typed.value, value ?? "")
+    ? typed.text
+    : formatCurrencyText(value);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const cleaned = e.target.value.replace(/\D/g, "");
-    if (!cleaned) {
-      onValueChange("");
-      return;
-    }
-    const parsed = Number(cleaned);
-    onValueChange(Number.isFinite(parsed) ? parsed : "");
+    const next = readCurrencyText(e.target.value, displayValue);
+    setTyped(next);
+    onValueChange(next.value);
   };
 
   return (

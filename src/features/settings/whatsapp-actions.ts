@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import {
   failure,
+  sessionExpired,
   success,
   type ActionResult,
   type ActionFailure,
@@ -17,7 +18,7 @@ const LINK_CODE_TTL_MS = 15 * 60 * 1_000;
 
 export async function createWhatsAppLinkCodeAction(): Promise<WhatsAppLinkCodeResult> {
   const { supabase, userId } = await getAuthenticatedClient();
-  if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
+  if (!userId) return sessionExpired();
 
   const code = generateLinkCode();
   const expiresAt = new Date(Date.now() + LINK_CODE_TTL_MS);
@@ -56,7 +57,7 @@ export async function createWhatsAppLinkCodeAction(): Promise<WhatsAppLinkCodeRe
 
 export async function unlinkWhatsAppAction(): Promise<ActionResult> {
   const { supabase, userId } = await getAuthenticatedClient();
-  if (!userId) return failure("Sesimu sudah habis. Masuk lagi, ya.");
+  if (!userId) return sessionExpired();
 
   const { error } = await supabase
     .from("whatsapp_links")

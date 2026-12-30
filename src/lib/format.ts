@@ -142,3 +142,11 @@ export function todayDateKey(timeZone: string = DEFAULT_TIMEZONE): string {
     toDateKey(new Date(), timeZone) ?? new Date().toISOString().slice(0, 10)
   );
 }
+
+/** Nama rekening atau kategori, ditandai bila sudah diarsipkan. */
+export function formatArchivable(item: {
+  name: string;
+  is_archived: boolean;
+}): string {
+  return item.is_archived ? `${item.name} (diarsipkan)` : item.name;
+}

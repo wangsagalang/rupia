@@ -3,8 +3,10 @@ import { formatDate } from "@/lib/format";
 
 import { getTodayKey } from "@/lib/date-utils";
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useOptimistic, useState, useTransition } from "react";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -15,6 +17,8 @@ import {
 } from "@/components/ui/card";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { EmptyState } from "@/components/shared/empty-state";
+import { showActionProblem } from "@/lib/call-action";
+import { shiftMonthKey } from "@/lib/month-key";
 import type { Tables } from "@/types/db";
 
 type CalendarTx = Pick<
@@ -46,6 +50,8 @@ const TYPE_LABELS: Record<CalendarTx["type"], string> = {
 };
 
 interface CalendarClientProps {
+  /** Bulan (YYYY-MM) yang dimuat di `transactions`. */
+  monthKey: string;
   transactions: CalendarTx[];
   accountNames: Record<string, string>;
   defaultCurrency: string;
@@ -53,24 +59,47 @@ interface CalendarClientProps {
 }
 
 export function CalendarClient({
+  monthKey,
   transactions,
   accountNames,
   defaultCurrency,
   today,
 }: CalendarClientProps) {
   const todayIso = today || getTodayKey();
-  const [initYear, initMonth] = todayIso.split("-").map(Number);
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  // Bulan yang dituju langsung tampil; datanya menyusul lewat `monthKey`.
+  const [viewedMonth, setViewedMonth] = useOptimistic(monthKey);
+  const isLoading = viewedMonth !== monthKey;
+  const [year, month] = [
+    Number(viewedMonth.slice(0, 4)),
+    Number(viewedMonth.slice(5)) - 1,
+  ];
 
-  const [year, setYear] = useState(initYear || new Date().getFullYear());
-  const [month, setMonth] = useState(
-    Number.isFinite(initMonth) && initMonth >= 1
-      ? initMonth - 1
-      : new Date().getMonth(),
-  );
-  const [selectedDate, setSelectedDate] = useState(todayIso);
+  const [pickedDate, setPickedDate] = useState(todayIso);
+  const selectedDate = pickedDate.startsWith(viewedMonth)
+    ? pickedDate
+    : todayIso.startsWith(viewedMonth)
+      ? todayIso
+      : `${viewedMonth}-01`;
 
   const firstWeekday = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  const showMonth = (nextMonth: string) => {
+    // Tanpa internet, pindah alamat akan membuka halaman error browser.
+    if (nextMonth !== monthKey && !navigator.onLine) {
+      showActionProblem(
+        "Internet terputus",
+        "Bulan lain belum bisa dibuka. Sambungkan internet, lalu coba lagi.",
+      );
+      return;
+    }
+    startTransition(() => {
+      setViewedMonth(nextMonth);
+      router.replace(`/calendar?bulan=${nextMonth}`, { scroll: false });
+    });
+  };
 
   const txByDate = new Map<string, CalendarTx[]>();
   for (const tx of transactions) {
@@ -78,24 +107,6 @@ export function CalendarClient({
     list.push(tx);
     txByDate.set(tx.occurred_on, list);
   }
-
-  const goPrevMonth = () => {
-    if (month === 0) {
-      setYear((y) => y - 1);
-      setMonth(11);
-    } else {
-      setMonth((m) => m - 1);
-    }
-  };
-
-  const goNextMonth = () => {
-    if (month === 11) {
-      setYear((y) => y + 1);
-      setMonth(0);
-    } else {
-      setMonth((m) => m + 1);
-    }
-  };
 
   const cells: Array<{ day: number | null; iso: string | null }> = [];
   for (let i = 0; i < firstWeekday; i += 1) {
@@ -115,14 +126,10 @@ export function CalendarClient({
     .filter((t) => t.type === "expense")
     .reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
-  const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
-  const monthTx = transactions.filter((t) =>
-    t.occurred_on.startsWith(monthKey),
-  );
-  const monthIncome = monthTx
+  const monthIncome = transactions
     .filter((t) => t.type === "income")
     .reduce((sum, t) => sum + Number(t.amount || 0), 0);
-  const monthExpense = monthTx
+  const monthExpense = transactions
     .filter((t) => t.type === "expense")
     .reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
@@ -143,7 +150,7 @@ export function CalendarClient({
               type="button"
               variant="outline"
               size="icon-sm"
-              onClick={goPrevMonth}
+              onClick={() => showMonth(shiftMonthKey(viewedMonth, -1))}
               aria-label="Bulan sebelumnya"
             >
               <ChevronLeft className="size-4" />
@@ -153,13 +160,8 @@ export function CalendarClient({
               variant="outline"
               size="sm"
               onClick={() => {
-                setYear(initYear || new Date().getFullYear());
-                setMonth(
-                  Number.isFinite(initMonth) && initMonth >= 1
-                    ? initMonth - 1
-                    : new Date().getMonth(),
-                );
-                setSelectedDate(todayIso);
+                setPickedDate(todayIso);
+                showMonth(todayIso.slice(0, 7));
               }}
             >
               Hari ini
@@ -168,7 +170,7 @@ export function CalendarClient({
               type="button"
               variant="outline"
               size="icon-sm"
-              onClick={goNextMonth}
+              onClick={() => showMonth(shiftMonthKey(viewedMonth, 1))}
               aria-label="Bulan berikutnya"
             >
               <ChevronRight className="size-4" />
@@ -208,8 +210,8 @@ export function CalendarClient({
                       key={cell.iso}
                       type="button"
                       aria-pressed={isSelected}
-                      aria-label={`${formatDate(cell.iso!, "UTC")}${isToday ? ", hari ini" : ""}${isSelected ? ", terpilih" : ""}${items.length > 0 ? `, ${items.length} transaksi` : ", tidak ada transaksi"}`}
-                      onClick={() => setSelectedDate(cell.iso!)}
+                      aria-label={`${formatDate(cell.iso!, "UTC")}${isToday ? ", hari ini" : ""}${isSelected ? ", terpilih" : ""}${isLoading ? ", sedang dimuat" : items.length > 0 ? `, ${items.length} transaksi` : ", tidak ada transaksi"}`}
+                      onClick={() => setPickedDate(cell.iso!)}
                       className={`flex h-14 flex-col items-center justify-between rounded-xl border p-1.5 text-xs transition-colors xl:h-20 ${
                         isSelected
                           ? "border-primary bg-primary/10 font-semibold"
@@ -255,11 +257,15 @@ export function CalendarClient({
               Aktivitas {formatDate(selectedDate, "UTC")}
             </CardTitle>
             <CardDescription>
-              {selectedList.length} transaksi tercatat pada tanggal ini.
+              {isLoading
+                ? "Memuat transaksi…"
+                : `${selectedList.length} transaksi tercatat pada tanggal ini.`}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {selectedList.length === 0 ? (
+            {isLoading ? (
+              <Skeleton className="h-24 w-full rounded-xl" />
+            ) : selectedList.length === 0 ? (
               <EmptyState
                 icon={CalendarDays}
                 title="Tidak ada transaksi"
@@ -324,46 +330,56 @@ export function CalendarClient({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Pemasukan hari ini</span>
-              <CurrencyDisplay
-                amount={selectedIncome}
-                currency={defaultCurrency}
-                size="sm"
-                tone="income"
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">
-                Pengeluaran hari ini
-              </span>
-              <CurrencyDisplay
-                amount={selectedExpense}
-                currency={defaultCurrency}
-                size="sm"
-                tone="expense"
-              />
-            </div>
-            <div className="flex items-center justify-between border-t pt-3">
-              <span className="text-muted-foreground">Pemasukan bulan ini</span>
-              <CurrencyDisplay
-                amount={monthIncome}
-                currency={defaultCurrency}
-                size="sm"
-                tone="income"
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">
-                Pengeluaran bulan ini
-              </span>
-              <CurrencyDisplay
-                amount={monthExpense}
-                currency={defaultCurrency}
-                size="sm"
-                tone="expense"
-              />
-            </div>
+            {isLoading ? (
+              <Skeleton className="h-28 w-full rounded-xl" />
+            ) : (
+              <>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">
+                    Pemasukan hari ini
+                  </span>
+                  <CurrencyDisplay
+                    amount={selectedIncome}
+                    currency={defaultCurrency}
+                    size="sm"
+                    tone="income"
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">
+                    Pengeluaran hari ini
+                  </span>
+                  <CurrencyDisplay
+                    amount={selectedExpense}
+                    currency={defaultCurrency}
+                    size="sm"
+                    tone="expense"
+                  />
+                </div>
+                <div className="flex items-center justify-between border-t pt-3">
+                  <span className="text-muted-foreground">
+                    Pemasukan bulan ini
+                  </span>
+                  <CurrencyDisplay
+                    amount={monthIncome}
+                    currency={defaultCurrency}
+                    size="sm"
+                    tone="income"
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">
+                    Pengeluaran bulan ini
+                  </span>
+                  <CurrencyDisplay
+                    amount={monthExpense}
+                    currency={defaultCurrency}
+                    size="sm"
+                    tone="expense"
+                  />
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>

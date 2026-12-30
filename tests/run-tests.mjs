@@ -21,6 +21,12 @@ import {
 } from "../src/lib/whatsapp/parse.ts";
 import { verifyWhatsAppSignature } from "../src/lib/whatsapp/signature.ts";
 import { sanitizeCsvCell } from "../src/components/shared/csv-export-utils.ts";
+import { buildBalanceSeries } from "../src/lib/analytics/balance-series.ts";
+import {
+  monthRange,
+  parseMonthKey,
+  shiftMonthKey,
+} from "../src/lib/month-key.ts";
 import {
   buildDailyCashflow,
   shiftDateKey,
@@ -38,12 +44,14 @@ import {
 } from "../src/lib/date-jakarta.ts";
 import {
   daysAgoKey,
+  isFutureDateKey,
   isValidDateKey,
   isValidTimeZone,
   toProfileDateKey,
   getTodayKey,
 } from "../src/lib/date-utils.ts";
 import {
+  formatArchivable,
   formatCurrency,
   formatDate,
   formatMonthYear,
@@ -55,6 +63,15 @@ import {
   resolveAccountCurrentBalance,
   summarizeMonthlyCashflow,
 } from "../src/lib/finance-queries.ts";
+import {
+  formatCurrencyText,
+  readCurrencyText,
+} from "../src/lib/currency-text.ts";
+import {
+  buildSearchFilter,
+  transactionSearchSchema,
+} from "../src/features/transactions/search.ts";
+import { isSameTransaction } from "../src/features/transactions/same-transaction.ts";
 import { safeNextPath } from "../src/lib/auth/redirects.ts";
 import { safeEqualString } from "../src/lib/security.ts";
 import { fetchAllRows } from "../src/lib/supabase/paginate.ts";
@@ -939,6 +956,136 @@ test("account schema validates names and whole-rupiah balances", () => {
   );
 });
 
+// ---------- Input Rupiah (QA K1 dan K2) ----------
+
+/** Meniru pengguna mengetik satu karakter demi satu di kolom nominal. */
+function typeAmount(keys, start = "") {
+  let state = { text: start, value: "" };
+  for (const key of keys) {
+    state = readCurrencyText(
+      key === "<" ? state.text.slice(0, -1) : state.text + key,
+      state.text,
+    );
+  }
+  return state;
+}
+
+test("K1: titik ribuan dibaca sebagai ribuan, diketik maupun ditempel", () => {
+  for (const [input, value, text] of [
+    ["1.000.000", 1_000_000, "1.000.000"],
+    ["1000000", 1_000_000, "1.000.000"],
+    ["1.000", 1000, "1.000"],
+    ["25.500", 25_500, "25.500"],
+    ["0500", 500, "500"],
+  ]) {
+    assert.deepEqual(typeAmount(input), { text, value }, `ketik ${input}`);
+    assert.deepEqual(
+      typeAmount(input, "0"),
+      { text, value },
+      `ketik ${input} setelah 0 bawaan`,
+    );
+    assert.deepEqual(
+      readCurrencyText(input),
+      { text, value },
+      `tempel ${input}`,
+    );
+  }
+  assert.deepEqual(readCurrencyText("Rp 1.500.000"), {
+    text: "1.500.000",
+    value: 1_500_000,
+  });
+  assert.equal(typeAmount("abc").value, "");
+  assert.equal(typeAmount("").value, "");
+});
+
+test("K1: menghapus dan menyisipkan angka tetap diformat ulang", () => {
+  assert.deepEqual(typeAmount("1000<"), { text: "100", value: 100 });
+  assert.deepEqual(typeAmount("1000000<<<<"), { text: "100", value: 100 });
+  assert.deepEqual(readCurrencyText("1.0500", "1.000"), {
+    text: "10.500",
+    value: 10_500,
+  });
+});
+
+test("K1/K2: tanda minus dipertahankan, tidak dibuang diam-diam", () => {
+  assert.deepEqual(typeAmount("-500000"), {
+    text: "-500.000",
+    value: -500_000,
+  });
+  assert.deepEqual(typeAmount("-500000", "0"), {
+    text: "-500.000",
+    value: -500_000,
+  });
+  assert.equal(readCurrencyText("−Rp 50.000").value, -50_000);
+  assert.ok(Number.isNaN(typeAmount("-").value));
+  assert.ok(Number.isNaN(typeAmount("50-").value));
+});
+
+test("K2: koma desimal tidak pernah melipatgandakan nominal", () => {
+  assert.deepEqual(typeAmount("25.500,75"), {
+    text: "25.500,75",
+    value: 25_500.75,
+  });
+  assert.deepEqual(typeAmount("25500,75"), {
+    text: "25.500,75",
+    value: 25_500.75,
+  });
+  assert.equal(readCurrencyText("Rp25.500,00").value, 25_500);
+  assert.equal(typeAmount("25500,75<<<").value, 25_500);
+});
+
+test("K2: penulisan yang tidak jelas ditolak, bukan ditebak", () => {
+  for (const input of ["25500.75", "1,000,000", "1,000", "1.5", "1.00", ",5"]) {
+    assert.ok(Number.isNaN(readCurrencyText(input).value), `tempel ${input}`);
+    assert.ok(Number.isNaN(typeAmount(input).value), `ketik ${input}`);
+  }
+  assert.ok(
+    Number.isNaN(readCurrencyText("25500.75", "1.000.000").value),
+    "menimpa nominal lama",
+  );
+});
+
+test("K1/K2: nilai tersimpan ditampilkan sama saat diedit", () => {
+  for (const [value, text] of [
+    [1_000_000, "1.000.000"],
+    [-500_000, "-500.000"],
+    [0, "0"],
+    ["", ""],
+    [null, ""],
+    [undefined, ""],
+  ]) {
+    assert.equal(formatCurrencyText(value), text);
+  }
+});
+
+test("K1: skema rekening menolak saldo kosong dan teks", () => {
+  const base = { name: "BCA", type: "bank" };
+  const message = (initialBalance) =>
+    createAccountSchema.safeParse({ ...base, initialBalance }).error?.issues[0]
+      ?.message;
+  assert.equal(message(0), undefined);
+  assert.equal(message(-500_000), undefined);
+  assert.equal(message(""), "Isi saldo awal. Ketik 0 kalau belum ada uangnya.");
+  assert.equal(message(Number.NaN), "Tulis saldo seperti 1.000.000");
+  // Teks "1.000" dulu diam-diam menjadi Rp 1.
+  assert.equal(message("1.000"), "Tulis saldo seperti 1.000.000");
+});
+
+test("K2: skema transaksi menjelaskan minus, desimal, dan tulisan tidak jelas", () => {
+  const message = (amount) =>
+    createTransactionSchema.safeParse({
+      type: "expense",
+      accountId: uuid(1),
+      amount,
+      occurredOn: "2026-01-15",
+    }).error?.issues[0]?.message;
+  assert.equal(message(-50_000), "Tulis nominal tanpa tanda minus");
+  assert.equal(message(25_500.75), "Nominal Rupiah tidak boleh desimal");
+  assert.equal(message(Number.NaN), "Tulis nominal seperti 25.500");
+  assert.equal(message(""), "Nominal harus lebih dari 0");
+  assert.equal(message(0), "Nominal harus lebih dari 0");
+});
+
 test("budget schema validates period, dates, and whole-rupiah limit", () => {
   const base = {
     categoryId: "",
@@ -1093,6 +1240,209 @@ test("recurring income schema validates schedule and whole-rupiah amount", () =>
     recurringIncomeSchema.safeParse({ ...base, frequency: "weekly" }).success,
     false,
   );
+});
+
+test("K3: kiriman ulang dibedakan dari isian yang sudah diubah", () => {
+  const sent = {
+    type: "expense",
+    account_id: uuid(1),
+    transfer_account_id: null,
+    category_id: null,
+    amount: 50_000,
+    occurred_on: "2026-01-15",
+    note: "makan",
+  };
+  assert.equal(isSameTransaction({ ...sent }, sent), true);
+  assert.equal(isSameTransaction({ ...sent, amount: "50000" }, sent), true);
+  for (const change of [
+    { type: "income" },
+    { account_id: uuid(2) },
+    { transfer_account_id: uuid(3) },
+    { category_id: uuid(4) },
+    { amount: 75_000 },
+    { occurred_on: "2026-01-16" },
+    { note: null },
+  ]) {
+    assert.equal(
+      isSameTransaction({ ...sent, ...change }, sent),
+      false,
+      JSON.stringify(change),
+    );
+  }
+});
+
+test("K4: grafik saldo mengabaikan rekening yang diarsipkan", () => {
+  const tx = (type, amount, occurred_on, account_id, transfer = null) => ({
+    type,
+    amount,
+    occurred_on,
+    account_id,
+    transfer_account_id: transfer,
+  });
+  // Saldo aktif hari ini: A 700.000 + B 300.000. Rekening "lama" diarsipkan.
+  const active = new Set(["A", "B"]);
+  const history = [
+    tx("expense", 4_000_000, "2026-06-20", "lama"),
+    tx("income", 9_000_000, "2026-06-10", "lama"),
+    tx("transfer", 200_000, "2026-06-25", "lama", "A"),
+    tx("transfer", 50_000, "2026-06-26", "B", "lama"),
+    tx("transfer", 100_000, "2026-06-27", "A", "B"),
+    tx("expense", "30000", "2026-06-28", "A"),
+    tx("income", 10_000, "2026-06-30", "B"),
+  ];
+  const series = buildBalanceSeries("2026-06-30", 1_000_000, history, active);
+  const month = new Map(series["1B"].map((p) => [p.dateKey, p.balance]));
+  assert.equal(series["1B"].length, 30);
+  assert.equal(month.get("2026-06-30"), 1_000_000);
+  assert.equal(month.get("2026-06-29"), 990_000);
+  assert.equal(month.get("2026-06-27"), 1_020_000);
+  assert.equal(month.get("2026-06-26"), 1_020_000, "transfer A ke B netral");
+  assert.equal(month.get("2026-06-25"), 1_070_000, "keluar ke rekening arsip");
+  assert.equal(month.get("2026-06-24"), 870_000, "masuk dari rekening arsip");
+  assert.equal(month.get("2026-06-01"), 870_000, "belanja rekening arsip");
+  for (const span of ["3B", "6B", "1T"]) {
+    assert.equal(series[span].length, 12);
+    assert.deepEqual(series[span].at(-1), {
+      dateKey: "2026-06-30",
+      balance: 1_000_000,
+    });
+  }
+});
+
+test("K5: tanggal masa depan dinilai menurut zona waktu profil", () => {
+  // 31 Desember 2025 pukul 00.30 WIB, masih 30 Desember di UTC.
+  const now = new Date("2025-12-30T17:30:00Z");
+  assert.equal(isFutureDateKey("2025-12-31", "Asia/Jakarta", now), false);
+  assert.equal(isFutureDateKey("2026-01-01", "Asia/Jakarta", now), true);
+  assert.equal(isFutureDateKey("2025-12-31", "UTC", now), true);
+  assert.equal(isFutureDateKey("2036-01-01", "Asia/Jakarta", now), true);
+  assert.equal(isFutureDateKey("2020-02-29", "Asia/Jakarta", now), false);
+});
+
+test("K6: bulan kalender dari alamat, pergeseran, dan rentang tanggal", () => {
+  assert.equal(parseMonthKey("2023-02", "2026-12"), "2023-02");
+  for (const bad of [
+    "",
+    "2023-13",
+    "2023-2",
+    "ngawur",
+    undefined,
+    ["2023-02"],
+  ]) {
+    assert.equal(parseMonthKey(bad, "2026-12"), "2026-12");
+  }
+  assert.equal(shiftMonthKey("2026-01", -1), "2025-12");
+  assert.equal(shiftMonthKey("2025-12", 1), "2026-01");
+  assert.deepEqual(monthRange("2024-02"), {
+    from: "2024-02-01",
+    to: "2024-02-29",
+  });
+  assert.deepEqual(monthRange("2023-02"), {
+    from: "2023-02-01",
+    to: "2023-02-28",
+  });
+  assert.deepEqual(monthRange("2026-12"), {
+    from: "2026-12-01",
+    to: "2026-12-31",
+  });
+});
+
+test("T3: pencarian server mencakup catatan, rekening, dan kategori", () => {
+  const accounts = [
+    { id: "a1", name: "BCA Utama" },
+    { id: "a2", name: "Jenius Lama" },
+    { id: "a3", name: "bca cadangan" },
+  ];
+  const categories = [{ id: "c1", name: "Makan di BCA" }];
+  assert.equal(
+    buildSearchFilter("bca", accounts, categories),
+    'note.imatch."bca",account_id.in.(a1,a3),transfer_account_id.in.(a1,a3),category_id.in.(c1)',
+  );
+  assert.equal(
+    buildSearchFilter("nasi", accounts, categories),
+    'note.imatch."nasi"',
+  );
+});
+
+test("T3: karakter khusus tidak bisa mengubah filter pencarian", () => {
+  /** Membaca balik nilai yang dikutip, seperti yang dilakukan PostgREST. */
+  const patternOf = (query) => {
+    const quoted = /^note\.imatch\."((?:[^"\\]|\\.)*)"$/.exec(
+      buildSearchFilter(query, [], []),
+    );
+    assert.ok(quoted, `kutipan rusak untuk ${query}`);
+    return quoted[1].replace(/\\(.)/g, "$1");
+  };
+  for (const query of [
+    "*",
+    "%",
+    "_",
+    '"',
+    "\\",
+    "(",
+    "a,b",
+    "+10%",
+    "a.b",
+    "[x]{2}|^$",
+    '",user_id.neq.x,note.imatch."',
+  ]) {
+    const pattern = new RegExp(patternOf(query), "i");
+    assert.ok(pattern.test(`awal ${query} akhir`), query);
+    assert.equal(pattern.test("teks lain sama sekali"), false, query);
+  }
+});
+
+test("T3: masukan pencarian diperiksa di server", () => {
+  const base = { query: "", month: "", type: "all", limit: 100 };
+  const valid = (change) =>
+    transactionSearchSchema.safeParse({ ...base, ...change }).success;
+  assert.equal(valid({}), true);
+  assert.equal(valid({ month: "2024-02", type: "transfer" }), true);
+  for (const bad of [
+    { month: "2024-13" },
+    { type: "lain" },
+    { limit: 0 },
+    { limit: 1e9 },
+    { query: "x".repeat(201) },
+  ]) {
+    assert.equal(valid(bad), false, JSON.stringify(bad));
+  }
+});
+
+test("T4/T5: nama yang diarsipkan tetap tampil dengan tanda", () => {
+  assert.equal(formatArchivable({ name: "BCA", is_archived: false }), "BCA");
+  assert.equal(
+    formatArchivable({ name: "Jenius Lama", is_archived: true }),
+    "Jenius Lama (diarsipkan)",
+  );
+});
+
+test("K1: skema pemasukan otomatis menjelaskan nominal yang salah", () => {
+  const message = (amount) =>
+    recurringIncomeSchema.safeParse({
+      title: "Uang Saku",
+      amount,
+      accountId: uuid(1),
+      frequency: "daily",
+      activeDays: [1],
+      dayOfMonth: 1,
+      useLastDayOfMonth: false,
+    }).error?.issues[0]?.message;
+  assert.equal(message(typeAmount("25.000").value), undefined);
+  assert.equal(message(""), "Isi nominal tiap pemasukan");
+  assert.equal(
+    message(typeAmount("1.5").value),
+    "Tulis nominal seperti 25.500",
+  );
+  assert.equal(
+    message(typeAmount("-5000").value),
+    "Tulis nominal tanpa tanda minus",
+  );
+  assert.equal(
+    message(typeAmount("25.500,75").value),
+    "Nominal harus Rupiah bulat",
+  );
+  assert.equal(message(0), "Nominal harus lebih dari 0");
 });
 
 test("auth schemas validate passwords, byte limit, and confirmation", () => {

@@ -1,13 +1,16 @@
 import { ErrorState } from "@/components/shared/error-state";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AmountText } from "@/components/shared/amount-text";
+import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatBlock } from "@/components/shared/stat-block";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AiCompanionClient } from "@/features/ai-companion/components/ai-companion-client";
-import { DEFAULT_TIMEZONE } from "@/lib/constants";
+import { AI_COMPANION_ENABLED, DEFAULT_TIMEZONE } from "@/lib/constants";
 import { summarizeMonthlyCashflow } from "@/lib/finance-queries";
 import { toDateKey } from "@/lib/format";
 import { fetchAllRows } from "@/lib/supabase/paginate";
@@ -181,6 +184,23 @@ async function AiCompanionContent() {
 }
 
 export default function AiCompanionPage() {
+  if (!AI_COMPANION_ENABLED) {
+    return (
+      <div className="space-y-6">
+        <PageHeader eyebrow="Lainnya" title="Asisten" />
+        <EmptyState
+          title="Asisten ditutup sementara"
+          description="Catatan keuanganmu tetap aman. Sementara ini, lihat pola pengeluaranmu di Analitik."
+          action={
+            <Link href="/analytics" className={buttonVariants()}>
+              Buka Analitik
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader

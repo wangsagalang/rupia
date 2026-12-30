@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { callAction } from "@/lib/call-action";
 import { formatDate } from "@/lib/format";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Monitor, Moon, Sun } from "lucide-react";
@@ -140,7 +141,10 @@ export function SettingsClient({
   const onSubmit = (values: UpdateProfileSettingsValues) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await updateProfileSettingsAction(values);
+      const result = await callAction(() =>
+        updateProfileSettingsAction(values),
+      );
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         applyFieldErrors(setError, result.fieldErrors);

@@ -1,7 +1,12 @@
 "use server";
 
 import { shiftDateKey } from "@/lib/analytics/daily";
-import { failure, success, type ActionResult } from "@/lib/action-result";
+import {
+  failure,
+  sessionExpired,
+  success,
+  type ActionResult,
+} from "@/lib/action-result";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { toDateKey } from "@/lib/format";
 import { revalidateFinanceRoutes } from "@/lib/revalidate-finance";
@@ -25,7 +30,7 @@ export async function createAccountAction(
 
   const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
-    return failure("Sesimu sudah habis. Masuk lagi, ya.");
+    return sessionExpired();
   }
 
   const { error: insertError } = await supabase.from("accounts").insert({
@@ -66,7 +71,7 @@ export async function updateAccountAction(
 
   const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
-    return failure("Sesimu sudah habis. Masuk lagi, ya.");
+    return sessionExpired();
   }
 
   const { data: updated, error: updateError } = await supabase
@@ -112,7 +117,7 @@ export async function toggleArchiveAccountAction(
 
   const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
-    return failure("Sesimu sudah habis. Masuk lagi, ya.");
+    return sessionExpired();
   }
 
   const { data: updated, error: updateError } = await supabase

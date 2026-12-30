@@ -59,6 +59,15 @@ export function getTodayKey(timeZone: string = DEFAULT_TIMEZONE): string {
   return toProfileDateKey(new Date(), timeZone);
 }
 
+/** Benar bila tanggal belum terjadi di zona waktu profil. */
+export function isFutureDateKey(
+  dateKey: string,
+  timeZone: string = DEFAULT_TIMEZONE,
+  now: Date = new Date(),
+): boolean {
+  return dateKey > toProfileDateKey(now, timeZone);
+}
+
 /** Kunci tanggal N hari lalu; berguna untuk membatasi query riwayat. */
 export function daysAgoKey(
   days: number,

@@ -1,6 +1,11 @@
 "use server";
 
-import { failure, success, type ActionResult } from "@/lib/action-result";
+import {
+  failure,
+  sessionExpired,
+  success,
+  type ActionResult,
+} from "@/lib/action-result";
 import { revalidateFinanceRoutes } from "@/lib/revalidate-finance";
 import { getAuthenticatedClient } from "@/lib/supabase/auth";
 import {
@@ -25,7 +30,7 @@ export async function createBudgetAction(
 
   const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
-    return failure("Sesimu sudah habis. Masuk lagi, ya.");
+    return sessionExpired();
   }
 
   const { error: insertError } = await supabase.from("budgets").insert({
@@ -65,7 +70,7 @@ export async function updateBudgetAction(
 
   const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
-    return failure("Sesimu sudah habis. Masuk lagi, ya.");
+    return sessionExpired();
   }
 
   const { data: updated, error: updateError } = await supabase
@@ -111,7 +116,7 @@ export async function toggleBudgetActiveAction(
 
   const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
-    return failure("Sesimu sudah habis. Masuk lagi, ya.");
+    return sessionExpired();
   }
 
   const { data: updated, error: updateError } = await supabase
@@ -152,7 +157,7 @@ export async function deleteBudgetAction(
 
   const { supabase, userId } = await getAuthenticatedClient();
   if (!userId) {
-    return failure("Sesimu sudah habis. Masuk lagi, ya.");
+    return sessionExpired();
   }
 
   const { data: deleted, error: deleteError } = await supabase

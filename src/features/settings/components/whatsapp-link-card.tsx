@@ -24,6 +24,7 @@ import {
   createWhatsAppLinkCodeAction,
   unlinkWhatsAppAction,
 } from "@/features/settings/whatsapp-actions";
+import { callAction } from "@/lib/call-action";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -66,7 +67,8 @@ export function WhatsAppLinkCard({
     setError(null);
     setCopied(false);
     startTransition(async () => {
-      const result = await createWhatsAppLinkCodeAction();
+      const result = await callAction(() => createWhatsAppLinkCodeAction());
+      if (!result) return;
       if (!result.ok) {
         setError(result.error);
         return;
@@ -78,7 +80,8 @@ export function WhatsAppLinkCard({
   function unlink() {
     setError(null);
     startTransition(async () => {
-      const result = await unlinkWhatsAppAction();
+      const result = await callAction(() => unlinkWhatsAppAction());
+      if (!result) return;
       if (!result.ok) {
         setError(result.error);
         return;

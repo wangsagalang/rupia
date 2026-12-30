@@ -9,15 +9,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CalendarClient } from "@/features/calendar/components/calendar-client";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { summarizeMonthlyCashflow } from "@/lib/finance-queries";
-import { toDateKey } from "@/lib/format";
+import { getTodayKey } from "@/lib/date-utils";
 import { fetchAllRows } from "@/lib/supabase/paginate";
-import { daysAgoKey } from "@/lib/date-utils";
+import { monthRange, parseMonthKey } from "@/lib/month-key";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Kalender Keuangan" };
 
-async function CalendarContent() {
+type CalendarSearchParams = Promise<{ bulan?: string | string[] }>;
+
+async function CalendarContent({
+  searchParams,
+}: {
+  searchParams: CalendarSearchParams;
+}) {
   await connection();
+  const { bulan } = await searchParams;
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId =
@@ -27,23 +34,11 @@ async function CalendarContent() {
     return null;
   }
 
-  const threeYearsAgoKey = daysAgoKey(3 * 367);
-
+  // Bulan berjalan mengikuti zona waktu profil, jadi profil dimuat lebih dulu.
   const [
-    { data: transactions, error: txError },
     { data: accounts, error: accountsError },
     { data: profile, error: profileError },
   ] = await Promise.all([
-    fetchAllRows((from, to) =>
-      supabase
-        .from("transactions")
-        .select("id, type, amount, occurred_on, note, account_id")
-        .eq("user_id", userId)
-        .gte("occurred_on", threeYearsAgoKey)
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(from, to),
-    ),
     supabase.from("accounts").select("id, name").eq("user_id", userId),
     supabase
       .from("profiles")
@@ -52,7 +47,38 @@ async function CalendarContent() {
       .maybeSingle(),
   ]);
 
-  if (txError || accountsError || profileError) {
+  const timeZone = profile?.timezone ?? DEFAULT_TIMEZONE;
+  const now = new Date();
+  const today = getTodayKey(timeZone);
+  const currentMonthKey = today.slice(0, 7);
+  const monthKey = parseMonthKey(bulan, currentMonthKey);
+
+  const loadMonth = (key: string) => {
+    const { from: firstDay, to: lastDay } = monthRange(key);
+    return fetchAllRows((from, to) =>
+      supabase
+        .from("transactions")
+        .select("id, type, amount, occurred_on, note, account_id")
+        .eq("user_id", userId)
+        .gte("occurred_on", firstDay)
+        .lte("occurred_on", lastDay)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+    );
+  };
+  // Hanya bulan yang dibuka, supaya riwayat lama selalu lengkap dan halaman
+  // tetap ringan. Kartu di atas selalu memakai bulan berjalan.
+  const viewedMonth = loadMonth(monthKey);
+  const [
+    { data: transactions, error: txError },
+    { data: currentMonthTransactions, error: currentMonthError },
+  ] = await Promise.all([
+    viewedMonth,
+    monthKey === currentMonthKey ? viewedMonth : loadMonth(currentMonthKey),
+  ]);
+
+  if (txError || currentMonthError || accountsError || profileError) {
     return (
       <ErrorState
         title="Gagal memuat data kalender"
@@ -67,11 +93,12 @@ async function CalendarContent() {
     accountNames[acc.id] = acc.name;
   }
 
-  const timeZone = profile?.timezone ?? DEFAULT_TIMEZONE;
-  const now = new Date();
-  const today = toDateKey(now, timeZone) ?? "";
   const defaultCurrency = profile?.currency ?? "IDR";
-  const monthlyCashflow = summarizeMonthlyCashflow(txList, now, timeZone);
+  const monthlyCashflow = summarizeMonthlyCashflow(
+    currentMonthTransactions ?? [],
+    now,
+    timeZone,
+  );
 
   return (
     <div className="space-y-6">
@@ -120,6 +147,7 @@ async function CalendarContent() {
       </div>
 
       <CalendarClient
+        monthKey={monthKey}
         transactions={txList}
         accountNames={accountNames}
         defaultCurrency={defaultCurrency}
@@ -129,7 +157,11 @@ async function CalendarContent() {
   );
 }
 
-export default function CalendarPage() {
+export default function CalendarPage({
+  searchParams,
+}: {
+  searchParams: CalendarSearchParams;
+}) {
   return (
     <div className="space-y-6">
       <PageHeader
@@ -138,7 +170,7 @@ export default function CalendarPage() {
         description="Lihat transaksi dan tagihan per tanggal di kalender."
       />
       <Suspense fallback={<Skeleton className="h-80 w-full rounded-md" />}>
-        <CalendarContent />
+        <CalendarContent searchParams={searchParams} />
       </Suspense>
     </div>
   );

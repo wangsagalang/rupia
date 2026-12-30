@@ -19,6 +19,15 @@ export function failure(
   return { ok: false, error, ...options };
 }
 
+/** Penanda sesi habis, dipakai `callAction` untuk menawarkan masuk lagi. */
+export const SESSION_EXPIRED_CODE = "session_expired";
+
+export function sessionExpired(): ActionFailure {
+  return failure("Sesimu sudah habis. Masuk lagi, ya.", {
+    code: SESSION_EXPIRED_CODE,
+  });
+}
+
 export function success(message: string): ActionSuccess {
   return { ok: true, message };
 }

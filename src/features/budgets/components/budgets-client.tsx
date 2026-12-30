@@ -1,5 +1,6 @@
 "use client";
-import { formatDate } from "@/lib/format";
+import { callAction } from "@/lib/call-action";
+import { formatArchivable, formatDate } from "@/lib/format";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
 import { computeBudgetSpent, expenseMatchesBudget } from "@/lib/budget-window";
@@ -157,13 +158,19 @@ export function BudgetsClient({
   const editPeriod = useWatch({ control: editForm.control, name: "period" });
 
   const categoryMap = new Map(categories.map((cat) => [cat.id, cat]));
-  const selectedCategoryLabel = selectedCategoryId
-    ? categoryMap.get(selectedCategoryId)?.name
-    : "Semua Pengeluaran";
+  const categoryLabel = (id: string | null | undefined) => {
+    if (!id) return "Semua Pengeluaran";
+    const category = categoryMap.get(id);
+    return category ? formatArchivable(category) : "Kategori tidak ditemukan";
+  };
+  const selectedCategoryLabel = categoryLabel(selectedCategoryId);
+  const editCategoryLabel = categoryLabel(editCategoryId);
 
-  const editCategoryLabel = editCategoryId
-    ? categoryMap.get(editCategoryId)?.name
-    : "Semua Pengeluaran";
+  const activeCategories = categories.filter((cat) => !cat.is_archived);
+  // Yang diarsipkan hanya ditawarkan bila memang dipakai anggaran ini.
+  const editCategories = categories.filter(
+    (cat) => !cat.is_archived || cat.id === editingBudget?.category_id,
+  );
 
   const activeBudgets = budgets.filter((b) => b.is_active);
   const totalAllocated = activeBudgets.reduce(
@@ -197,7 +204,8 @@ export function BudgetsClient({
   const onSubmit = (values: CreateBudgetValues) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await createBudgetAction(values);
+      const result = await callAction(() => createBudgetAction(values));
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         applyFieldErrors(setError, result.fieldErrors);
@@ -230,7 +238,8 @@ export function BudgetsClient({
   const onEditSubmit = (values: UpdateBudgetValues) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await updateBudgetAction(values);
+      const result = await callAction(() => updateBudgetAction(values));
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         applyFieldErrors(editForm.setError, result.fieldErrors);
@@ -244,7 +253,10 @@ export function BudgetsClient({
   const handleToggleActive = (budgetId: string, nextActive: boolean) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await toggleBudgetActiveAction(budgetId, nextActive);
+      const result = await callAction(() =>
+        toggleBudgetActiveAction(budgetId, nextActive),
+      );
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         return;
@@ -256,7 +268,8 @@ export function BudgetsClient({
   const handleDelete = (budgetId: string) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await deleteBudgetAction(budgetId);
+      const result = await callAction(() => deleteBudgetAction(budgetId));
+      if (!result) return;
       setDeletingBudget(null);
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
@@ -356,7 +369,7 @@ export function BudgetsClient({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="">Semua Pengeluaran</SelectItem>
-                    {categories.map((cat) => (
+                    {activeCategories.map((cat) => (
                       <SelectItem key={cat.id} value={cat.id}>
                         {cat.name}
                       </SelectItem>
@@ -472,9 +485,6 @@ export function BudgetsClient({
             ) : (
               <ul className="divide-y">
                 {budgets.map((budget) => {
-                  const category = budget.category_id
-                    ? categoryMap.get(budget.category_id)
-                    : null;
                   const limit = Number(budget.amount || 0);
                   const spent = computeBudgetSpent(budget, expenses, safeToday);
                   const pct =
@@ -492,7 +502,7 @@ export function BudgetsClient({
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-medium">
-                              {category?.name ?? "Semua Pengeluaran"}
+                              {categoryLabel(budget.category_id)}
                             </span>
                             <StatusBadge variant="neutral">
                               {PERIOD_LABELS[budget.period]}
@@ -649,9 +659,7 @@ export function BudgetsClient({
                       className="flex items-center justify-between gap-2"
                     >
                       <span className="font-medium">
-                        {b.category_id
-                          ? (categoryMap.get(b.category_id)?.name ?? "Kategori")
-                          : "Semua Pengeluaran"}
+                        {categoryLabel(b.category_id)}
                       </span>
                       <StatusBadge variant="expense">
                         Melebihi batas
@@ -723,9 +731,9 @@ export function BudgetsClient({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">Semua Pengeluaran</SelectItem>
-                  {categories.map((cat) => (
+                  {editCategories.map((cat) => (
                     <SelectItem key={cat.id} value={cat.id}>
-                      {cat.name}
+                      {formatArchivable(cat)}
                     </SelectItem>
                   ))}
                 </SelectContent>

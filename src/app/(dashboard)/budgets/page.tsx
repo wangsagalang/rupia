@@ -37,11 +37,11 @@ async function BudgetsContent() {
       .select("*")
       .eq("user_id", userId)
       .order("created_at", { ascending: false }),
+    // Termasuk yang diarsipkan: anggarannya tetap butuh nama aslinya.
     supabase
       .from("categories")
       .select("*")
       .eq("kind", "expense")
-      .eq("is_archived", false)
       .order("name", { ascending: true }),
     fetchAllRows((from, to) =>
       supabase

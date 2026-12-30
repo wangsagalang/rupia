@@ -1,6 +1,7 @@
 "use client";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
+import { callAction } from "@/lib/call-action";
 import { getTodayKey } from "@/lib/date-utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -156,7 +157,10 @@ export function SavingGoalsClient({
   const onCreateGoal = (values: CreateSavingGoalValues) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await createSavingGoalAction(values);
+      const result = await callAction(() => createSavingGoalAction(values), {
+        mayDuplicate: true,
+      });
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         applyFieldErrors(goalForm.setError, result.fieldErrors);
@@ -175,7 +179,10 @@ export function SavingGoalsClient({
   const onAddContribution = (values: AddGoalContributionValues) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await addGoalContributionAction(values);
+      const result = await callAction(() => addGoalContributionAction(values), {
+        mayDuplicate: true,
+      });
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         applyFieldErrors(contribForm.setError, result.fieldErrors);
@@ -197,7 +204,10 @@ export function SavingGoalsClient({
   ) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await updateSavingGoalStatusAction(goalId, nextStatus);
+      const result = await callAction(() =>
+        updateSavingGoalStatusAction(goalId, nextStatus),
+      );
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         return;
@@ -209,7 +219,8 @@ export function SavingGoalsClient({
   const handleDelete = (goalId: string) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await deleteSavingGoalAction(goalId);
+      const result = await callAction(() => deleteSavingGoalAction(goalId));
+      if (!result) return;
       setDeletingGoal(null);
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });

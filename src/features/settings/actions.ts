@@ -1,7 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { failure, success, type ActionResult } from "@/lib/action-result";
+import {
+  failure,
+  sessionExpired,
+  success,
+  type ActionResult,
+} from "@/lib/action-result";
 import { revalidateFinanceRoutes } from "@/lib/revalidate-finance";
 import { getAuthenticatedClient } from "@/lib/supabase/auth";
 import {
@@ -22,7 +27,7 @@ export async function updateProfileSettingsAction(
   const { supabase, userId } = await getAuthenticatedClient();
 
   if (!userId) {
-    return failure("Sesimu sudah habis. Masuk lagi, ya.");
+    return sessionExpired();
   }
 
   const { data: updated, error: updateError } = await supabase

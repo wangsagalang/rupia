@@ -20,6 +20,7 @@ import {
   type Notice,
 } from "@/features/auth/components/auth-ui";
 import { LogoutButton } from "@/features/auth/components/logout-button";
+import { callAction } from "@/lib/call-action";
 import { applyFieldErrors } from "@/lib/forms";
 import {
   onboardingSchema,
@@ -94,7 +95,8 @@ export function OnboardingForm({ defaultValues }: OnboardingFormProps) {
   const onSubmit = (values: OnboardingValues) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await completeOnboardingAction(values);
+      const result = await callAction(() => completeOnboardingAction(values));
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         applyFieldErrors(setError, result.fieldErrors);

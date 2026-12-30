@@ -15,10 +15,15 @@ const baseTransactionObject = z.object({
   transferAccountId: z.string().optional(),
   categoryId: z.string().optional(),
   amount: z.coerce
-    .number({ error: "Nominal harus berupa angka" })
+    .number({ error: "Tulis nominal seperti 25.500" })
     .finite("Nominal tidak valid")
     .int("Nominal Rupiah tidak boleh desimal")
-    .positive("Nominal harus lebih dari 0")
+    .positive({
+      error: (issue) =>
+        Number(issue.input) < 0
+          ? "Tulis nominal tanpa tanda minus"
+          : "Nominal harus lebih dari 0",
+    })
     .max(1_000_000_000_000, "Nominal terlalu besar"),
   occurredOn: z
     .string()

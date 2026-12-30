@@ -111,7 +111,7 @@ export default function PortfolioPage() {
                 </ul>
               </div>
 
-              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border/80 bg-border/70 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border/80 bg-border/70 sm:grid-cols-4 lg:grid-cols-2">
                 {profile.stats.map((stat) => (
                   <div key={stat.label} className="bg-background px-4 py-4">
                     <p className="font-heading text-2xl font-semibold tracking-tight">

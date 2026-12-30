@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
-import { formatDate } from "@/lib/format";
+import { ALREADY_SAVED_CODE } from "@/features/transactions/same-transaction";
+import { callAction, showActionProblem } from "@/lib/call-action";
+import { formatArchivable, formatDate } from "@/lib/format";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
 import { getTodayKey } from "@/lib/date-utils";
@@ -46,13 +48,16 @@ import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { CurrencyInput } from "@/components/shared/currency-input";
 import { EmptyState } from "@/components/shared/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { FormNotice, type Notice } from "@/features/auth/components/auth-ui";
 import {
   createTransactionAction,
   deleteTransactionAction,
-  loadAllTransactionsAction,
   updateTransactionAction,
 } from "@/features/transactions/actions";
+import { includesQuery } from "@/features/transactions/search";
+import { useTransactionSearch } from "@/features/transactions/use-transaction-search";
+import { parseMonthKey } from "@/lib/month-key";
 import { applyFieldErrors } from "@/lib/forms";
 import {
   createTransactionSchema,
@@ -72,11 +77,16 @@ const TYPE_LABELS: Record<TransactionRow["type"], string> = {
   transfer: "Transfer",
 };
 
+const PAGE_SIZE = 100;
+
+const formatCount = (count: number) => count.toLocaleString("id-ID");
+
 interface TransactionsClientProps {
   accounts: AccountRow[];
   categories: CategoryRow[];
   initialTransactions: TransactionRow[];
-  initialHasMore: boolean;
+  /** Jumlah seluruh transaksi; bisa lebih banyak dari `initialTransactions`. */
+  transactionCount: number;
   totals: { income: number; expense: number };
   defaultCurrency: string;
   today: string;
@@ -86,16 +96,11 @@ export function TransactionsClient({
   accounts,
   categories,
   initialTransactions,
-  initialHasMore,
+  transactionCount,
   totals,
   defaultCurrency,
   today,
 }: TransactionsClientProps) {
-  const [allTransactions, setAllTransactions] = useState<
-    TransactionRow[] | null
-  >(null);
-  const transactions = allTransactions ?? initialTransactions;
-  const hasMore = allTransactions === null ? initialHasMore : false;
   const [notice, setNotice] = useState<Notice | null>(null);
   const [filterType, setFilterType] = useState<"all" | TransactionRow["type"]>(
     "all",
@@ -104,7 +109,7 @@ export function TransactionsClient({
   const [filterMonth, setFilterMonth] = useState("");
   const [editingTx, setEditingTx] = useState<TransactionRow | null>(null);
   const [deletingTx, setDeletingTx] = useState<TransactionRow | null>(null);
-  const [visibleLimit, setVisibleLimit] = useState(100);
+  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [isPending, startTransition] = useTransition();
 
@@ -180,71 +185,116 @@ export function TransactionsClient({
   const formatAccountLabel = (id: string | undefined) => {
     if (!id) return undefined;
     const acc = accountMap.get(id);
-    return acc ? `${acc.name} (${acc.currency})` : undefined;
+    if (!acc) return undefined;
+    return acc.is_archived
+      ? `${acc.name} (${acc.currency}, diarsipkan)`
+      : `${acc.name} (${acc.currency})`;
   };
 
   const selectedAccountLabel = formatAccountLabel(selectedAccountId);
   const selectedTransferAccountLabel = formatAccountLabel(
     selectedTransferAccountId,
   );
-  const selectedCategoryLabel = selectedCategoryId
-    ? categoryMap.get(selectedCategoryId)?.name
-    : undefined;
+  const formatCategoryLabel = (id: string | undefined) => {
+    const category = id ? categoryMap.get(id) : undefined;
+    return category ? formatArchivable(category) : undefined;
+  };
+  const selectedCategoryLabel = formatCategoryLabel(selectedCategoryId);
 
   const editAccountLabel = formatAccountLabel(editAccountId);
   const editTransferAccountLabel = formatAccountLabel(editTransferAccountId);
-  const editCategoryLabel = editCategoryId
-    ? categoryMap.get(editCategoryId)?.name
-    : undefined;
+  const editCategoryLabel = formatCategoryLabel(editCategoryId);
 
-  const matchingCategories = categories.filter((cat) =>
-    selectedType === "income" ? cat.kind === "income" : cat.kind === "expense",
+  const matchesKind = (cat: CategoryRow, type: TransactionRow["type"]) =>
+    cat.kind === (type === "income" ? "income" : "expense");
+  const matchingCategories = categories.filter(
+    (cat) => !cat.is_archived && matchesKind(cat, selectedType),
   );
 
-  const editMatchingCategories = categories.filter((cat) =>
-    editType === "income" ? cat.kind === "income" : cat.kind === "expense",
+  // Yang diarsipkan hanya ditawarkan bila memang dipakai transaksi ini.
+  const editAccounts = accounts.filter(
+    (acc) =>
+      !acc.is_archived ||
+      acc.id === editingTx?.account_id ||
+      acc.id === editingTx?.transfer_account_id,
+  );
+  const editMatchingCategories = categories.filter(
+    (cat) =>
+      (!cat.is_archived || cat.id === editingTx?.category_id) &&
+      matchesKind(cat, editType),
   );
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
-  const visibleTransactions = transactions.filter((tx) => {
-    if (filterType !== "all" && tx.type !== filterType) return false;
-    if (filterMonth && !tx.occurred_on.startsWith(filterMonth)) return false;
-    if (normalizedQuery) {
-      const noteText = (tx.note ?? "").toLowerCase();
-      const accName = (accountMap.get(tx.account_id)?.name ?? "").toLowerCase();
-      const targetName = tx.transfer_account_id
-        ? (accountMap.get(tx.transfer_account_id)?.name ?? "").toLowerCase()
-        : "";
-      const catName = tx.category_id
-        ? (categoryMap.get(tx.category_id)?.name ?? "").toLowerCase()
-        : "";
-      const matches =
-        noteText.includes(normalizedQuery) ||
-        accName.includes(normalizedQuery) ||
-        targetName.includes(normalizedQuery) ||
-        catName.includes(normalizedQuery);
-      if (!matches) return false;
-    }
-    return true;
-  });
+  const query = searchQuery.trim();
+  const isFiltered = Boolean(query || filterMonth) || filterType !== "all";
+  // Browser hanya memegang transaksi terbaru. Di luar itu, server yang mencari.
+  const usesServer =
+    transactionCount > initialTransactions.length &&
+    (isFiltered || visibleLimit > initialTransactions.length);
+  const search = useTransactionSearch(
+    {
+      query,
+      month: parseMonthKey(filterMonth, ""),
+      type: filterType,
+      limit: visibleLimit,
+    },
+    { enabled: usesServer, version: initialTransactions },
+  );
 
-  const shownTransactions = visibleTransactions.slice(0, visibleLimit);
+  const accountName = (id: string | null) =>
+    id ? accountMap.get(id)?.name : null;
+  const localMatches = usesServer
+    ? []
+    : initialTransactions.filter(
+        (tx) =>
+          (filterType === "all" || tx.type === filterType) &&
+          (!filterMonth || tx.occurred_on.startsWith(filterMonth)) &&
+          (!query ||
+            includesQuery(tx.note, query) ||
+            includesQuery(accountName(tx.account_id), query) ||
+            includesQuery(accountName(tx.transfer_account_id), query) ||
+            includesQuery(
+              tx.category_id ? categoryMap.get(tx.category_id)?.name : null,
+              query,
+            )),
+      );
+  const matchedCount = !isFiltered
+    ? transactionCount
+    : usesServer
+      ? search.matched
+      : localMatches.length;
+  // Saat memuat di luar transaksi terbaru, yang sudah ada tetap ditampilkan.
+  const shownTransactions = !usesServer
+    ? localMatches.slice(0, visibleLimit)
+    : !isFiltered && search.rows.length === 0
+      ? initialTransactions
+      : search.rows;
+  const isSearching = isFiltered && search.isLoading;
+  const isLoadingMore =
+    usesServer &&
+    shownTransactions.length < Math.min(visibleLimit, matchedCount);
 
   const onSubmit = (values: CreateTransactionValues) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await createTransactionAction({
-        ...values,
-        clientRequestId: requestId,
-      });
+      const result = await callAction(() =>
+        createTransactionAction({
+          ...values,
+          clientRequestId: requestId,
+        }),
+      );
+      if (!result) return;
       if (!result.ok) {
+        if (result.code === ALREADY_SAVED_CODE) {
+          setRequestId(crypto.randomUUID());
+          showActionProblem("Isian ini belum disimpan", result.error);
+          return;
+        }
         setNotice({ type: "error", text: result.error });
         applyFieldErrors(setError, result.fieldErrors);
         return;
       }
       setNotice({ type: "success", text: result.message });
       setRequestId(crypto.randomUUID());
-      setAllTransactions(null);
       reset({
         type: values.type,
         accountId: values.accountId,
@@ -275,41 +325,31 @@ export function TransactionsClient({
   const onEditSubmit = (values: UpdateTransactionValues) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await updateTransactionAction(values);
+      const result = await callAction(() => updateTransactionAction(values));
+      if (!result) return;
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         applyFieldErrors(editForm.setError, result.fieldErrors);
         return;
       }
       setEditingTx(null);
-      setAllTransactions(null);
       setNotice({ type: "success", text: result.message });
-    });
-  };
-
-  const loadAllTransactions = () => {
-    setNotice(null);
-    startTransition(async () => {
-      const result = await loadAllTransactionsAction();
-      if (!result.ok) {
-        setNotice({ type: "error", text: result.error });
-        return;
-      }
-      setAllTransactions(result.transactions);
     });
   };
 
   const handleDelete = (transactionId: string) => {
     setNotice(null);
     startTransition(async () => {
-      const result = await deleteTransactionAction(transactionId);
+      const result = await callAction(() =>
+        deleteTransactionAction(transactionId),
+      );
+      if (!result) return;
       setDeletingTx(null);
       if (!result.ok) {
         setNotice({ type: "error", text: result.error });
         return;
       }
       setNotice({ type: "success", text: result.message });
-      setAllTransactions(null);
     });
   };
 
@@ -610,23 +650,6 @@ export function TransactionsClient({
 
           <div className="space-y-6 xl:col-span-8 2xl:col-span-9">
             {summaryCards}
-            {hasMore ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-muted/30 px-4 py-3 text-xs">
-                <span className="text-muted-foreground">
-                  Menampilkan 1.000 transaksi terbaru. Muat semua untuk mencari
-                  seluruh riwayat.
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isPending}
-                  onClick={loadAllTransactions}
-                >
-                  Muat semua riwayat
-                </Button>
-              </div>
-            ) : null}
             <Card>
               <CardHeader className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -639,9 +662,11 @@ export function TransactionsClient({
                       Riwayat transaksi
                     </CardTitle>
                     <CardDescription>
-                      Menampilkan {shownTransactions.length} dari{" "}
-                      {visibleTransactions.length} transaksi yang cocok (
-                      {transactions.length} total).
+                      {isSearching
+                        ? "Mencari di seluruh riwayat…"
+                        : search.hasFailed && shownTransactions.length === 0
+                          ? "Pencarian belum berhasil."
+                          : `Menampilkan ${formatCount(shownTransactions.length)} dari ${formatCount(matchedCount)} transaksi yang cocok (${formatCount(transactionCount)} total).`}
                     </CardDescription>
                   </div>
                   <div className="flex flex-wrap gap-1 rounded-full border border-border/60 bg-muted/35 p-1">
@@ -658,7 +683,10 @@ export function TransactionsClient({
                         type="button"
                         size="sm"
                         variant={filterType === key ? "default" : "outline"}
-                        onClick={() => setFilterType(key)}
+                        onClick={() => {
+                          setFilterType(key);
+                          setVisibleLimit(PAGE_SIZE);
+                        }}
                       >
                         {label}
                       </Button>
@@ -672,7 +700,11 @@ export function TransactionsClient({
                     <Input
                       type="search"
                       value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setVisibleLimit(PAGE_SIZE);
+                      }}
+                      maxLength={200}
                       placeholder="Cari catatan, rekening, atau kategori..."
                       className="pl-9"
                     />
@@ -681,7 +713,10 @@ export function TransactionsClient({
                     <Input
                       type="month"
                       value={filterMonth}
-                      onChange={(e) => setFilterMonth(e.target.value)}
+                      onChange={(e) => {
+                        setFilterMonth(e.target.value);
+                        setVisibleLimit(PAGE_SIZE);
+                      }}
                       aria-label="Filter bulan transaksi"
                     />
                     {filterMonth ? (
@@ -689,7 +724,10 @@ export function TransactionsClient({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => setFilterMonth("")}
+                        onClick={() => {
+                          setFilterMonth("");
+                          setVisibleLimit(PAGE_SIZE);
+                        }}
                       >
                         Reset
                       </Button>
@@ -699,7 +737,25 @@ export function TransactionsClient({
               </CardHeader>
 
               <CardContent className="xl:max-h-[calc(100dvh-24rem)] xl:overflow-y-auto">
-                {visibleTransactions.length === 0 ? (
+                {isSearching ? (
+                  <div className="space-y-2.5" role="status">
+                    <span className="sr-only">Mencari transaksi</span>
+                    <Skeleton className="h-20 w-full rounded-2xl" />
+                    <Skeleton className="h-20 w-full rounded-2xl" />
+                    <Skeleton className="h-20 w-full rounded-2xl" />
+                  </div>
+                ) : search.hasFailed && shownTransactions.length === 0 ? (
+                  <EmptyState
+                    icon={ReceiptText}
+                    title="Pencarian belum berhasil"
+                    description="Transaksinya mungkin ada, tapi belum bisa dimuat. Periksa internet, lalu coba lagi."
+                    action={
+                      <Button type="button" onClick={search.retry}>
+                        Coba lagi
+                      </Button>
+                    }
+                  />
+                ) : shownTransactions.length === 0 ? (
                   <EmptyState
                     icon={ReceiptText}
                     title="Tidak ada transaksi yang cocok"
@@ -765,7 +821,7 @@ export function TransactionsClient({
                                 </StatusBadge>
                                 {category ? (
                                   <StatusBadge variant="neutral">
-                                    {category.name}
+                                    {formatArchivable(category)}
                                   </StatusBadge>
                                 ) : null}
                               </div>
@@ -773,12 +829,16 @@ export function TransactionsClient({
                                 <span>{formatDate(tx.occurred_on, "UTC")}</span>
                                 <span>·</span>
                                 <span>
-                                  {sourceAccount?.name ?? "Rekening terhapus"}
+                                  {sourceAccount
+                                    ? formatArchivable(sourceAccount)
+                                    : "Rekening terhapus"}
                                 </span>
                                 {tx.type === "transfer" && targetAccount ? (
                                   <>
                                     <ArrowLeftRight className="inline size-3" />
-                                    <span>{targetAccount.name}</span>
+                                    <span>
+                                      {formatArchivable(targetAccount)}
+                                    </span>
                                   </>
                                 ) : null}
                               </p>
@@ -822,15 +882,23 @@ export function TransactionsClient({
                   </ul>
                 )}
 
-                {visibleTransactions.length > visibleLimit ? (
+                {matchedCount > shownTransactions.length &&
+                shownTransactions.length > 0 ? (
                   <div className="flex justify-center border-t border-border/60 pt-4">
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => setVisibleLimit((value) => value + 100)}
+                      disabled={isLoadingMore && !search.hasFailed}
+                      onClick={() =>
+                        search.hasFailed
+                          ? search.retry()
+                          : setVisibleLimit((value) => value + PAGE_SIZE)
+                      }
                     >
-                      Muat 100 transaksi lagi
+                      {isLoadingMore && !search.hasFailed
+                        ? "Memuat…"
+                        : "Muat 100 transaksi lagi"}
                     </Button>
                   </div>
                 ) : null}
@@ -904,9 +972,9 @@ export function TransactionsClient({
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {accounts.map((acc) => (
+                  {editAccounts.map((acc) => (
                     <SelectItem key={acc.id} value={acc.id}>
-                      {acc.name} ({acc.currency})
+                      {formatAccountLabel(acc.id)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -935,9 +1003,9 @@ export function TransactionsClient({
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    {accounts.map((acc) => (
+                    {editAccounts.map((acc) => (
                       <SelectItem key={acc.id} value={acc.id}>
-                        {acc.name} ({acc.currency})
+                        {formatAccountLabel(acc.id)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -968,7 +1036,7 @@ export function TransactionsClient({
                     <SelectItem value="">Tanpa kategori</SelectItem>
                     {editMatchingCategories.map((cat) => (
                       <SelectItem key={cat.id} value={cat.id}>
-                        {cat.name}
+                        {formatArchivable(cat)}
                       </SelectItem>
                     ))}
                   </SelectContent>
