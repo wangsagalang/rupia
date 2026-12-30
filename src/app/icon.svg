@@ -1,13 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Rupia">
-  <rect width="64" height="64" rx="6" fill="#1B6B4A" />
-  <text
-    x="31"
-    y="45"
-    font-family="Georgia, 'Times New Roman', serif"
-    font-size="38"
-    font-weight="600"
-    text-anchor="middle"
-    fill="#EDF4E8"
-  >R</text>
-  <circle cx="48" cy="18" r="3" fill="#B4553A" />
+  <rect width="64" height="64" rx="14" fill="#080A0E" />
+  <path
+    fill="#F8FAFC"
+    fill-rule="evenodd"
+    d="M15 16h16.5a10.5 10.5 0 0 1 4.2 20.1L43.5 48h-9.3l-6.9-11H23v11h-8zM23 23v7.5h7.8a3.75 3.75 0 0 0 0-7.5z"
+  />
+  <circle cx="49.5" cy="44.5" r="3.5" fill="#C5F82A" />
 </svg>
