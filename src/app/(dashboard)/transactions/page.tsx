@@ -1,4 +1,5 @@
 import { ErrorState } from "@/components/shared/error-state";
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
@@ -9,6 +10,8 @@ import { TransactionsClient } from "@/features/transactions/components/transacti
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { toDateKey } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { title: "Transaksi" };
 
 async function TransactionsContent() {
   await connection();
