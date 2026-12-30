@@ -1,16 +1,14 @@
 "use server";
 
 import {
+  ALREADY_SAVED_CODE,
   failure,
   sessionExpired,
   success,
   type ActionFailure,
   type ActionResult,
 } from "@/lib/action-result";
-import {
-  ALREADY_SAVED_CODE,
-  isSameTransaction,
-} from "@/features/transactions/same-transaction";
+import { isSameTransaction } from "@/features/transactions/same-transaction";
 import {
   deletedTransactionSchema,
   type DeletedTransaction,

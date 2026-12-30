@@ -1,18 +1,21 @@
 ﻿"use server";
 
 import {
+  ALREADY_SAVED_CODE,
   failure,
   sessionExpired,
   success,
   type ActionResult,
 } from "@/lib/action-result";
+import { isSameContribution } from "@/features/saving-goals/same-contribution";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { revalidateFinanceRoutes } from "@/lib/revalidate-finance";
 import { getAuthenticatedClient } from "@/lib/supabase/auth";
 import { fetchAllRows } from "@/lib/supabase/paginate";
 import {
-  addGoalContributionSchema,
+  addGoalContributionActionSchema,
   createSavingGoalSchema,
-  type AddGoalContributionValues,
+  type AddGoalContributionActionValues,
   type CreateSavingGoalValues,
 } from "@/lib/validations/saving-goals";
 import type { Tables } from "@/types/db";
@@ -56,9 +59,9 @@ export async function createSavingGoalAction(
 }
 
 export async function addGoalContributionAction(
-  rawInput: AddGoalContributionValues,
+  rawInput: AddGoalContributionActionValues,
 ): Promise<ActionResult> {
-  const parsed = addGoalContributionSchema.safeParse(rawInput);
+  const parsed = addGoalContributionActionSchema.safeParse(rawInput);
   if (!parsed.success) {
     return failure("Periksa kembali nominal atau tanggal setoran.", {
       fieldErrors: parsed.error.flatten().fieldErrors,
@@ -70,19 +73,49 @@ export async function addGoalContributionAction(
     return sessionExpired();
   }
 
-  const { error: rpcError } = await supabase.rpc("add_goal_contribution", {
-    p_goal_id: parsed.data.goalId,
-    p_amount: parsed.data.amount,
-    p_note: parsed.data.note || undefined,
-    p_contributed_on: parsed.data.contributedOn,
-  });
+  // Jangan memakai RPC add_goal_contribution: fungsi itu mengubah updated_at,
+  // kolom yang tidak boleh diubah pengguna, sehingga selalu ditolak (42501).
+  // Trigger tabel ini sudah memastikan targetnya aktif dan memperbarui statusnya.
+  const contribution = {
+    goal_id: parsed.data.goalId,
+    amount: parsed.data.amount,
+    contributed_on: parsed.data.contributedOn,
+    note: parsed.data.note ? parsed.data.note : null,
+  };
+  const { error: insertError } = await supabase
+    .from("goal_contributions")
+    .insert({
+      ...contribution,
+      id: parsed.data.clientRequestId,
+      user_id: userId,
+    });
 
-  if (rpcError) {
+  if (insertError) {
+    // Kiriman yang sama datang lagi: klik ganda, atau balasan sebelumnya hilang.
+    // 23514 (target tidak aktif) juga diperiksa, karena kiriman pertama bisa saja
+    // yang membuat targetnya tercapai.
+    if (insertError.code === "23505" || insertError.code === "23514") {
+      const { data: saved } = await supabase
+        .from("goal_contributions")
+        .select("goal_id, amount, contributed_on, note")
+        .eq("id", parsed.data.clientRequestId)
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (saved) revalidateFinanceRoutes();
+      if (saved && isSameContribution(saved, contribution)) {
+        return success("Setoran sudah tercatat.");
+      }
+      if (saved)
+        return failure(
+          `Setoran ${formatCurrency(Number(saved.amount))} tanggal ${formatDate(saved.contributed_on)} dari percobaan sebelumnya ternyata sudah tersimpan. Isian yang sekarang belum. Kalau ini setoran lain, tekan Tambah setoran lagi.`,
+          { code: ALREADY_SAVED_CODE },
+        );
+    }
     console.error(
       "[saving-goals] gagal mencatat setoran:",
-      rpcError.code ?? rpcError.message,
+      insertError.code ?? insertError.message,
     );
-    if (rpcError.code === "23514") {
+    if (insertError.code === "23514") {
       return failure(
         "Setoran hanya dapat ditambahkan pada target tabungan yang aktif.",
       );

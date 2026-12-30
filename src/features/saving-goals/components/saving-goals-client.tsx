@@ -1,6 +1,7 @@
 "use client";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
+import { ALREADY_SAVED_CODE } from "@/lib/action-result";
 import {
   callAction,
   showActionProblem,
@@ -83,6 +84,9 @@ export function SavingGoalsClient({
 }: SavingGoalsClientProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [contribNotice, setContribNotice] = useState<Notice | null>(null);
+  const [contribRequestId, setContribRequestId] = useState(() =>
+    crypto.randomUUID(),
+  );
   const [deletingGoal, setDeletingGoal] = useState<SavingGoalRow | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -184,16 +188,25 @@ export function SavingGoalsClient({
   const onAddContribution = (values: AddGoalContributionValues) => {
     setContribNotice(null);
     startTransition(async () => {
-      const result = await callAction(() => addGoalContributionAction(values), {
-        mayDuplicate: true,
-      });
+      const result = await callAction(() =>
+        addGoalContributionAction({
+          ...values,
+          clientRequestId: contribRequestId,
+        }),
+      );
       if (!result) return;
       if (!result.ok) {
+        if (result.code === ALREADY_SAVED_CODE) {
+          setContribRequestId(crypto.randomUUID());
+          showActionProblem("Isian ini belum disimpan", result.error);
+          return;
+        }
         setContribNotice({ type: "error", text: result.error });
         applyFieldErrors(contribForm.setError, result.fieldErrors);
         return;
       }
       showActionSuccess(result.message);
+      setContribRequestId(crypto.randomUUID());
       contribForm.reset({
         goalId: values.goalId,
         amount: "" as unknown as number,

@@ -22,6 +22,9 @@ export function failure(
 /** Penanda sesi habis, dipakai `callAction` untuk menawarkan masuk lagi. */
 export const SESSION_EXPIRED_CODE = "session_expired";
 
+/** Kiriman sebelumnya sudah tersimpan, tetapi isiannya kini berbeda. */
+export const ALREADY_SAVED_CODE = "already_saved";
+
 export function sessionExpired(): ActionFailure {
   return failure("Sesimu sudah habis. Masuk lagi, ya.", {
     code: SESSION_EXPIRED_CODE,

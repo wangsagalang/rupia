@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 import {
   addPeriodKey,
   computeBudgetSpent,
@@ -72,6 +73,7 @@ import {
   transactionSearchSchema,
 } from "../src/features/transactions/search.ts";
 import { deletedTransactionSchema } from "../src/features/transactions/restore.ts";
+import { isSameContribution } from "../src/features/saving-goals/same-contribution.ts";
 import { isSameTransaction } from "../src/features/transactions/same-transaction.ts";
 import { safeNextPath } from "../src/lib/auth/redirects.ts";
 import { safeEqualString } from "../src/lib/security.ts";
@@ -1463,6 +1465,40 @@ test("S4: data untuk mengurungkan hapus diperiksa di server", () => {
     { account_id: "bukan-id" },
   ]) {
     assert.equal(parse(bad).success, false, JSON.stringify(bad));
+  }
+});
+
+test("K7: setoran target tidak memakai fungsi database yang selalu ditolak", () => {
+  const source = readFileSync(
+    new URL("../src/features/saving-goals/actions.ts", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(source, /rpc\(\s*"add_goal_contribution"/);
+  assert.match(source, /from\("goal_contributions"\)\s*\.insert\(/);
+});
+
+test("K7: setoran yang dikirim ulang dikenali, yang diubah tidak ditebak", () => {
+  const sent = {
+    goal_id: uuid(1),
+    amount: 250_000,
+    contributed_on: "2026-01-15",
+    note: null,
+  };
+  assert.equal(
+    isSameContribution({ ...sent, amount: "250000.00" }, sent),
+    true,
+  );
+  for (const change of [
+    { goal_id: uuid(2) },
+    { amount: 25_000 },
+    { contributed_on: "2026-01-16" },
+    { note: "lain" },
+  ]) {
+    assert.equal(
+      isSameContribution({ ...sent, ...change }, sent),
+      false,
+      JSON.stringify(change),
+    );
   }
 });
 

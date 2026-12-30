@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import type { DeletedTransaction } from "@/features/transactions/restore";
-import { ALREADY_SAVED_CODE } from "@/features/transactions/same-transaction";
+import { ALREADY_SAVED_CODE } from "@/lib/action-result";
 import {
   callAction,
   showActionProblem,

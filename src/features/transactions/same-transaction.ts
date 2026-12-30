@@ -1,8 +1,5 @@
 import type { Tables } from "@/types/db";
 
-/** Kiriman sebelumnya sudah tersimpan, tetapi isiannya kini berbeda. */
-export const ALREADY_SAVED_CODE = "already_saved";
-
 type TransactionContent = Pick<
   Tables<"transactions">,
   | "type"
