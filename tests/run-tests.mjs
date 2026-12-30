@@ -71,6 +71,7 @@ import {
   buildSearchFilter,
   transactionSearchSchema,
 } from "../src/features/transactions/search.ts";
+import { deletedTransactionSchema } from "../src/features/transactions/restore.ts";
 import { isSameTransaction } from "../src/features/transactions/same-transaction.ts";
 import { safeNextPath } from "../src/lib/auth/redirects.ts";
 import { safeEqualString } from "../src/lib/security.ts";
@@ -1415,6 +1416,54 @@ test("T4/T5: nama yang diarsipkan tetap tampil dengan tanda", () => {
     formatArchivable({ name: "Jenius Lama", is_archived: true }),
     "Jenius Lama (diarsipkan)",
   );
+});
+
+test("S4: data untuk mengurungkan hapus diperiksa di server", () => {
+  const transaction = {
+    id: uuid(1),
+    type: "income",
+    account_id: uuid(2),
+    transfer_account_id: null,
+    category_id: null,
+    amount: 50_000,
+    occurred_on: "2024-02-29",
+    note: null,
+    created_at: "2026-12-29T01:02:03.123456+00:00",
+    client_request_id: null,
+    recurring_income_id: uuid(3),
+    wa_message_id: null,
+  };
+  const contribution = {
+    id: uuid(4),
+    goal_id: uuid(5),
+    amount: 50_000,
+    contributed_on: "2024-02-29",
+    note: null,
+    created_at: "2026-12-29T01:02:03.123456+00:00",
+  };
+  const parse = (change, contributions = [contribution]) =>
+    deletedTransactionSchema.safeParse({
+      transaction: { ...transaction, ...change },
+      contributions,
+    });
+  // Dikembalikan persis, termasuk waktu dibuat sampai mikrodetik.
+  assert.deepEqual(parse({}).data, {
+    transaction,
+    contributions: [contribution],
+  });
+  // Pemilik dari browser tidak pernah diteruskan ke database.
+  assert.equal(
+    "user_id" in parse({ user_id: uuid(9) }).data.transaction,
+    false,
+  );
+  for (const bad of [
+    { amount: -1 },
+    { type: "lain" },
+    { occurred_on: "2023-02-29" },
+    { account_id: "bukan-id" },
+  ]) {
+    assert.equal(parse(bad).success, false, JSON.stringify(bad));
+  }
 });
 
 test("K1: skema pemasukan otomatis menjelaskan nominal yang salah", () => {

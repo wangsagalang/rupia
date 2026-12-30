@@ -41,7 +41,11 @@ import {
   upsertRecurringIncomeAction,
 } from "@/features/recurring-incomes/actions";
 import type { ActionResult } from "@/lib/action-result";
-import { callAction } from "@/lib/call-action";
+import {
+  callAction,
+  showActionProblem,
+  showActionSuccess,
+} from "@/lib/call-action";
 import { applyFieldErrors } from "@/lib/forms";
 import { describeSchedule, isScheduleDueOn, WEEKDAYS } from "@/lib/recurring";
 import {
@@ -153,21 +157,17 @@ export function RecurringIncomesManager({
         applyFieldErrors(form.setError, result.fieldErrors);
         return;
       }
-      setNotice({ type: "success", text: result.message });
+      showActionSuccess(result.message);
       resetForm();
     });
   };
 
   const run = (fn: () => Promise<ActionResult>) => {
-    setNotice(null);
     startTransition(async () => {
       const result = await callAction(fn);
       if (!result) return;
-      setNotice(
-        result.ok
-          ? { type: "success", text: result.message }
-          : { type: "error", text: result.error },
-      );
+      if (result.ok) showActionSuccess(result.message);
+      else showActionProblem(result.error);
     });
   };
 
@@ -221,8 +221,6 @@ export function RecurringIncomesManager({
             className="space-y-4"
             noValidate
           >
-            <FormNotice notice={notice} />
-
             <div className="space-y-1.5">
               <Label htmlFor="ri-title">Judul</Label>
               <Input
@@ -449,6 +447,8 @@ export function RecurringIncomesManager({
                 <p className="text-xs text-expense">{errors.note.message}</p>
               )}
             </div>
+
+            <FormNotice notice={notice} />
 
             <div className="flex gap-2">
               <Button

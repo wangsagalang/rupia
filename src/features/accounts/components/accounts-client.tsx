@@ -33,6 +33,7 @@ import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { CurrencyInput } from "@/components/shared/currency-input";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { StatusProgress } from "@/components/shared/status-progress";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import {
   createAccountAction,
@@ -40,7 +41,12 @@ import {
   updateAccountAction,
 } from "@/features/accounts/actions";
 import { FormNotice, type Notice } from "@/features/auth/components/auth-ui";
-import { callAction } from "@/lib/call-action";
+import {
+  callAction,
+  showActionProblem,
+  showActionSuccess,
+} from "@/lib/call-action";
+import { formatCurrency } from "@/lib/format";
 import { applyFieldErrors } from "@/lib/forms";
 import {
   createAccountSchema,
@@ -76,7 +82,11 @@ export function AccountsClient({
   defaultCurrency,
 }: AccountsClientProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [editNotice, setEditNotice] = useState<Notice | null>(null);
   const [editingAccount, setEditingAccount] = useState<AccountRow | null>(null);
+  const [archivingAccount, setArchivingAccount] = useState<AccountRow | null>(
+    null,
+  );
   const [isPending, startTransition] = useTransition();
 
   const {
@@ -142,13 +152,13 @@ export function AccountsClient({
         applyFieldErrors(setError, result.fieldErrors);
         return;
       }
-      setNotice({ type: "success", text: result.message });
+      showActionSuccess(result.message);
       reset({ name: "", type: values.type, initialBalance: 0 });
     });
   };
 
   const openEditDialog = (acc: AccountRow) => {
-    setNotice(null);
+    setEditNotice(null);
     setEditingAccount(acc);
     editForm.reset({
       id: acc.id,
@@ -159,32 +169,32 @@ export function AccountsClient({
   };
 
   const onEditSubmit = (values: UpdateAccountValues) => {
-    setNotice(null);
+    setEditNotice(null);
     startTransition(async () => {
       const result = await callAction(() => updateAccountAction(values));
       if (!result) return;
       if (!result.ok) {
-        setNotice({ type: "error", text: result.error });
+        setEditNotice({ type: "error", text: result.error });
         applyFieldErrors(editForm.setError, result.fieldErrors);
         return;
       }
       setEditingAccount(null);
-      setNotice({ type: "success", text: result.message });
+      showActionSuccess(result.message);
     });
   };
 
   const handleToggleArchive = (accountId: string, nextArchived: boolean) => {
-    setNotice(null);
     startTransition(async () => {
       const result = await callAction(() =>
         toggleArchiveAccountAction(accountId, nextArchived),
       );
       if (!result) return;
+      setArchivingAccount(null);
       if (!result.ok) {
-        setNotice({ type: "error", text: result.error });
+        showActionProblem(result.error);
         return;
       }
-      setNotice({ type: "success", text: result.message });
+      showActionSuccess(result.message);
     });
   };
 
@@ -229,8 +239,6 @@ export function AccountsClient({
           </CardHeader>
         </Card>
       </div>
-
-      <FormNotice notice={notice} />
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
         <Card className="xl:sticky xl:top-20 xl:col-span-3">
@@ -315,6 +323,7 @@ export function AccountsClient({
                 )}
               </div>
 
+              <FormNotice notice={notice} />
               <Button type="submit" className="w-full" disabled={isPending}>
                 {isPending ? "Menyimpan…" : "Simpan rekening"}
               </Button>
@@ -384,7 +393,9 @@ export function AccountsClient({
                         size="icon-sm"
                         disabled={isPending}
                         onClick={() =>
-                          handleToggleArchive(account.id, !account.is_archived)
+                          account.is_archived
+                            ? handleToggleArchive(account.id, false)
+                            : setArchivingAccount(account)
                         }
                         aria-label={
                           account.is_archived
@@ -562,6 +573,8 @@ export function AccountsClient({
               )}
             </div>
 
+            <FormNotice notice={editNotice} />
+
             <div className="flex justify-end gap-2 pt-2">
               <Button
                 type="button"
@@ -578,6 +591,23 @@ export function AccountsClient({
           </form>
         </DialogContent>
       </Dialog>
+      <ConfirmDialog
+        open={archivingAccount !== null}
+        title={`Arsipkan ${archivingAccount?.name ?? "rekening"}?`}
+        description={
+          archivingAccount
+            ? `Saldo ${formatCurrency(resolveAccountCurrentBalance(archivingAccount))} tidak lagi dihitung di total, dan pemasukan otomatis ke rekening ini berhenti. Riwayatnya tetap tersimpan, dan kamu bisa mengaktifkannya lagi dari daftar rekening.`
+            : ""
+        }
+        confirmLabel="Arsipkan"
+        pendingLabel="Mengarsipkan…"
+        confirmVariant="default"
+        pending={isPending}
+        onConfirm={() => {
+          if (archivingAccount) handleToggleArchive(archivingAccount.id, true);
+        }}
+        onCancel={() => setArchivingAccount(null)}
+      />
     </div>
   );
 }

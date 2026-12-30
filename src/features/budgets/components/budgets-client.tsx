@@ -1,5 +1,9 @@
 "use client";
-import { callAction } from "@/lib/call-action";
+import {
+  callAction,
+  showActionProblem,
+  showActionSuccess,
+} from "@/lib/call-action";
 import { formatArchivable, formatDate } from "@/lib/format";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
@@ -110,6 +114,7 @@ export function BudgetsClient({
   today,
 }: BudgetsClientProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [editNotice, setEditNotice] = useState<Notice | null>(null);
   const [editingBudget, setEditingBudget] = useState<BudgetRow | null>(null);
   const [deletingBudget, setDeletingBudget] = useState<BudgetRow | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -211,7 +216,7 @@ export function BudgetsClient({
         applyFieldErrors(setError, result.fieldErrors);
         return;
       }
-      setNotice({ type: "success", text: result.message });
+      showActionSuccess(result.message);
       reset({
         categoryId: "",
         amount: "" as unknown as number,
@@ -223,7 +228,7 @@ export function BudgetsClient({
   };
 
   const openEditDialog = (budget: BudgetRow) => {
-    setNotice(null);
+    setEditNotice(null);
     setEditingBudget(budget);
     editForm.reset({
       id: budget.id,
@@ -236,46 +241,44 @@ export function BudgetsClient({
   };
 
   const onEditSubmit = (values: UpdateBudgetValues) => {
-    setNotice(null);
+    setEditNotice(null);
     startTransition(async () => {
       const result = await callAction(() => updateBudgetAction(values));
       if (!result) return;
       if (!result.ok) {
-        setNotice({ type: "error", text: result.error });
+        setEditNotice({ type: "error", text: result.error });
         applyFieldErrors(editForm.setError, result.fieldErrors);
         return;
       }
       setEditingBudget(null);
-      setNotice({ type: "success", text: result.message });
+      showActionSuccess(result.message);
     });
   };
 
   const handleToggleActive = (budgetId: string, nextActive: boolean) => {
-    setNotice(null);
     startTransition(async () => {
       const result = await callAction(() =>
         toggleBudgetActiveAction(budgetId, nextActive),
       );
       if (!result) return;
       if (!result.ok) {
-        setNotice({ type: "error", text: result.error });
+        showActionProblem(result.error);
         return;
       }
-      setNotice({ type: "success", text: result.message });
+      showActionSuccess(result.message);
     });
   };
 
   const handleDelete = (budgetId: string) => {
-    setNotice(null);
     startTransition(async () => {
       const result = await callAction(() => deleteBudgetAction(budgetId));
       if (!result) return;
       setDeletingBudget(null);
       if (!result.ok) {
-        setNotice({ type: "error", text: result.error });
+        showActionProblem(result.error);
         return;
       }
-      setNotice({ type: "success", text: result.message });
+      showActionSuccess(result.message);
     });
   };
 
@@ -337,8 +340,6 @@ export function BudgetsClient({
           </CardHeader>
         </Card>
       </div>
-
-      <FormNotice notice={notice} />
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
         <Card className="xl:sticky xl:top-20 xl:col-span-3">
@@ -461,6 +462,7 @@ export function BudgetsClient({
                 </div>
               </div>
 
+              <FormNotice notice={notice} />
               <Button type="submit" className="w-full" disabled={isPending}>
                 {isPending ? "Menyimpan…" : "Simpan anggaran"}
               </Button>
@@ -819,6 +821,8 @@ export function BudgetsClient({
                 )}
               </div>
             </div>
+
+            <FormNotice notice={editNotice} />
 
             <div className="flex justify-end gap-2 pt-2">
               <Button

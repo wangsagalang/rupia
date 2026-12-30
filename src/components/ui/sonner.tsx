@@ -35,6 +35,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+          // Cukup besar untuk disentuh, terutama "Urungkan".
+          actionButton: "h-11! shrink-0 px-4! text-sm!",
         },
       }}
       {...props}

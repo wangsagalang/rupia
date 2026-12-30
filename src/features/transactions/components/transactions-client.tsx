@@ -1,8 +1,14 @@
 "use client";
 import Link from "next/link";
+import type { DeletedTransaction } from "@/features/transactions/restore";
 import { ALREADY_SAVED_CODE } from "@/features/transactions/same-transaction";
-import { callAction, showActionProblem } from "@/lib/call-action";
-import { formatArchivable, formatDate } from "@/lib/format";
+import {
+  callAction,
+  showActionProblem,
+  showActionSuccess,
+  UNDO_SECONDS,
+} from "@/lib/call-action";
+import { formatArchivable, formatCurrency, formatDate } from "@/lib/format";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
 import { getTodayKey } from "@/lib/date-utils";
@@ -53,6 +59,7 @@ import { FormNotice, type Notice } from "@/features/auth/components/auth-ui";
 import {
   createTransactionAction,
   deleteTransactionAction,
+  restoreTransactionAction,
   updateTransactionAction,
 } from "@/features/transactions/actions";
 import { includesQuery } from "@/features/transactions/search";
@@ -79,6 +86,15 @@ const TYPE_LABELS: Record<TransactionRow["type"], string> = {
 
 const PAGE_SIZE = 100;
 
+function describeDeletion(tx: TransactionRow): string {
+  const details = [
+    tx.note,
+    `${TYPE_LABELS[tx.type]} ${formatCurrency(Number(tx.amount))}`,
+    formatDate(tx.occurred_on, "UTC"),
+  ].filter(Boolean);
+  return `${details.join(" · ")}. Setelah dihapus, kamu masih bisa menekan Urungkan selama ${UNDO_SECONDS} detik.`;
+}
+
 const formatCount = (count: number) => count.toLocaleString("id-ID");
 
 interface TransactionsClientProps {
@@ -102,6 +118,7 @@ export function TransactionsClient({
   today,
 }: TransactionsClientProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [editNotice, setEditNotice] = useState<Notice | null>(null);
   const [filterType, setFilterType] = useState<"all" | TransactionRow["type"]>(
     "all",
   );
@@ -293,7 +310,7 @@ export function TransactionsClient({
         applyFieldErrors(setError, result.fieldErrors);
         return;
       }
-      setNotice({ type: "success", text: result.message });
+      showActionSuccess(result.message);
       setRequestId(crypto.randomUUID());
       reset({
         type: values.type,
@@ -308,7 +325,7 @@ export function TransactionsClient({
   };
 
   const openEditDialog = (tx: TransactionRow) => {
-    setNotice(null);
+    setEditNotice(null);
     setEditingTx(tx);
     editForm.reset({
       id: tx.id,
@@ -323,22 +340,36 @@ export function TransactionsClient({
   };
 
   const onEditSubmit = (values: UpdateTransactionValues) => {
-    setNotice(null);
+    setEditNotice(null);
     startTransition(async () => {
       const result = await callAction(() => updateTransactionAction(values));
       if (!result) return;
       if (!result.ok) {
-        setNotice({ type: "error", text: result.error });
+        setEditNotice({ type: "error", text: result.error });
         applyFieldErrors(editForm.setError, result.fieldErrors);
         return;
       }
       setEditingTx(null);
-      setNotice({ type: "success", text: result.message });
+      showActionSuccess(result.message);
+    });
+  };
+
+  const handleRestore = (deleted: DeletedTransaction) => {
+    startTransition(async () => {
+      const result = await callAction(() => restoreTransactionAction(deleted));
+      if (result?.ok) {
+        showActionSuccess(result.message);
+        return;
+      }
+      showActionProblem(
+        "Transaksi belum dikembalikan",
+        result?.error ?? "Periksa internet, lalu coba lagi.",
+        { label: "Coba lagi", onClick: () => handleRestore(deleted) },
+      );
     });
   };
 
   const handleDelete = (transactionId: string) => {
-    setNotice(null);
     startTransition(async () => {
       const result = await callAction(() =>
         deleteTransactionAction(transactionId),
@@ -346,10 +377,13 @@ export function TransactionsClient({
       if (!result) return;
       setDeletingTx(null);
       if (!result.ok) {
-        setNotice({ type: "error", text: result.error });
+        showActionProblem(result.error);
         return;
       }
-      setNotice({ type: "success", text: result.message });
+      showActionSuccess(result.message, {
+        id: transactionId,
+        onClick: () => handleRestore(result.deleted),
+      });
     });
   };
 
@@ -428,7 +462,6 @@ export function TransactionsClient({
   return (
     <div className="space-y-6">
       {" "}
-      <FormNotice notice={notice} />
       {activeAccounts.length === 0 ? (
         <Card>
           <CardContent className="pt-6">
@@ -641,6 +674,7 @@ export function TransactionsClient({
                   )}
                 </div>
 
+                <FormNotice notice={notice} />
                 <Button type="submit" className="w-full" disabled={isPending}>
                   {isPending ? "Menyimpan…" : "Simpan transaksi"}
                 </Button>
@@ -1095,6 +1129,8 @@ export function TransactionsClient({
               )}
             </div>
 
+            <FormNotice notice={editNotice} />
+
             <div className="flex justify-end gap-2 pt-2">
               <Button
                 type="button"
@@ -1114,7 +1150,7 @@ export function TransactionsClient({
       <ConfirmDialog
         open={deletingTx !== null}
         title="Hapus transaksi?"
-        description="Transaksi yang dipilih akan dihapus permanen."
+        description={deletingTx ? describeDeletion(deletingTx) : ""}
         confirmLabel="Hapus"
         pending={isPending}
         onConfirm={() => {
